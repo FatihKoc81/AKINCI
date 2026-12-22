@@ -8,7 +8,9 @@ const NE = (process.env.NE||"savas,denge").split(",");
     p.on("pageerror", e=>hata.push(e.message)); p.on("console", m=>{ if (["error","warning"].includes(m.type()) && !/ERR_|Failed to load|GPU stall|swiftshader|WebGL-0x/i.test(m.text())) hata.push(m.type()+": "+m.text().slice(0,900)); }); p.on("response", r=>{ if (r.status()===404 && !/favicon/.test(r.url())) hata.push("404 "+r.url()); });
     await p.goto("http://localhost:8080/www/"); return p; };
   const gir = async p => { await p.waitForSelector("#adGir"); await p.fill("#adGir","Deneme Bey"); await p.click("#adTamam"); await p.waitForTimeout(900); await p.evaluate(()=>UI.modalKapat()); };
-  const cek = (p,ad)=>p.screenshot({path:`ekran/${ad}.jpg`, type:"jpeg", quality:86, timeout:60000});
+  // WebGL tuvalini resme çevirip çek: yazılım çiziminde ekran görüntüsü takılmaz
+  const cek = async (p,ad)=>{ await p.evaluate(async()=>{ const c=document.getElementById("cv3"); document.querySelectorAll(".testres").forEach(e=>e.remove()); if(!c||!c.clientWidth&&c.style.position!=="fixed") return; Sahne3D.yenile(); const i=new Image(); i.className="testres"; i.src=c.toDataURL("image/jpeg",.93); await i.decode(); i.style.cssText=c.style.cssText; c.parentNode.insertBefore(i,c); c.style.visibility="hidden"; }); await cek0(p,ad); await p.evaluate(()=>{ const c=document.getElementById("cv3"); if(c) c.style.visibility=""; document.querySelectorAll(".testres").forEach(e=>e.remove()); }); };
+  const cek0 = (p,ad)=>p.screenshot({path:`ekran/${ad}.jpg`, type:"jpeg", quality:86, timeout:60000});
   const isler = {
     async savas(){
       const p = await ac(360,800,2.5); const t0 = Date.now(); await gir(p); rapor.push({acilis_ms:Date.now()-t0, uc:await p.evaluate(()=>window.Sahne3D&&Sahne3D.bilgi())});

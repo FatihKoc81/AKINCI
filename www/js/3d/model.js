@@ -25,13 +25,13 @@ export class Kalip {
   ekle(g,o){ const P=g.attributes.position, N=g.attributes.normal, f=typeof o.c==="function"||o.c==="takim"?o.c:null, k=f?null:renk(o.c), A=o.A||YOK, B=o.B||YOK, r=o.r??.85, m=o.m||0;
     for(let i=0;i<P.count;i++){ const x=P.getX(i),y=P.getY(i),z=P.getZ(i),nx=N.getX(i),ny=N.getY(i),nz=N.getZ(i);
       this.p.push(x,y,z); this.n.push(nx,ny,nz); let t=o.t||0, c=k; if(f){ let h=f; while(typeof h==="function") h=h(x,y,z,nx,ny,nz); if(h==="takim"){c=[1,1,1];t=1;} else c=renk(h); }
-      const g0=(.78+.22*(ny*.5+.5))*(o.g||1); this.c.push(c[0]*g0,c[1]*g0,c[2]*g0); this.s.push(r,m,t); this.a.push(...A); this.b.push(...B); }
+      const g0=(.78+.22*(ny*.5+.5))*(o.g||1); this.c.push(c[0]*g0,c[1]*g0,c[2]*g0); this.s.push(r,m,t); this.a.push(...(o.Af?o.Af(x,y,z):A)); this.b.push(...B); }
     if(g.index) for(const q of g.index.array) this.i.push(q+this.v); else for(let q=0;q<P.count;q++) this.i.push(q+this.v);
     this.v+=P.count; return this; }
   bitir(){ const g=new T.BufferGeometry(), F=T.Float32BufferAttribute; g.setAttribute("position",new F(this.p,3)); g.setAttribute("normal",new F(this.n,3)); g.setAttribute("color",new F(this.c,3)); g.setAttribute("aS",new F(this.s,3)); g.setAttribute("aA",new F(this.a,4)); g.setAttribute("aB",new F(this.b,4)); g.setIndex(this.i); return g; }
 }
 
-const TEN="#b98560", CELIK="#b9c0c8", ORGU="#6f757c", ALTIN="#d9a63a", DERI="#5a3a22", KOYU="#1c1512";
+const TEN="#c08a63", CELIK="#b9c0c8", ORGU="#6f757c", ALTIN="#d9a63a", DERI="#5a3a22", KOYU="#1c1512";
 const benek=(a,b)=>(x,y,z)=>{ const h=Math.sin(x*91+y*47)*Math.cos(z*83+y*61+x*13); return h>.25?a:b; };
 
 function insan(b,o){
@@ -43,21 +43,22 @@ function insan(b,o){
   // bacaklar
   for(const s of [-1,1]){ const f=s>0?0:Math.PI;
     if(o.binek){ Y([[s*.12,.98,.05,.13,.14],[s*.27,.86,-.14,.125,.13],[s*.36,.72,-.32,.095,.1]],{c:o.salvar,r:.95}); Y([[s*.36,.76,-.32,.09,.09],[s*.38,.52,-.2,.07,.08],[s*.38,.3,-.12,.055,.06]],{c:o.cizme,r:.6}); Y([[s*.38,.29,-.05,.05,.05],[s*.39,.27,-.2,.055,.045],[s*.4,.27,-.31,.025,.02]],{c:o.cizme,r:.6}); }
-    else { const A=ek(.93,0,.62,f), K=[0,.5+oy,oz,.85];
+    else { const A=ek(.93,0,.52,f), K=[0,.5+oy,oz,.8];
       Y([[s*.09,.99,0,.12,.13],[s*.115,.78,0,.135,.145],[s*.115,.58,-.01,.12,.13],[s*.11,.43,0,.075,.085]],{c:o.salvar,r:.95,A});
       Y([[s*.11,.5,0,.086,.096],[s*.11,.3,.015,.07,.08],[s*.11,.1,.01,.055,.062]],{c:o.cizme,r:.6,A,B:K}); Y([[s*.11,.055,.07,.05,.05],[s*.115,.05,-.09,.056,.048],[s*.118,.035,-.2,.028,.024]],{c:o.cizme,r:.6,A,B:K}); } }
   // etek + gövde
   const et=o.etek??.42, ser=o.serit;
-  const kum=(x,y,z)=> ser&&z-oz<0&&Math.abs(x-ox)<.035 ? ser : ser&&y-oy<et+.05 ? ser : o.kaftan;
-  if(!o.binek) Y([[0,1.08,0,.175,.135],[0,.94,0,.2,.165],[0,.7,.01,.235,.215],[0,et+.06,.02,.265,.255],[0,et,.02,.27,.26]],{c:o.kaftan==="takim"?((x,y)=>y-oy<et+.05&&ser?ser:"takim"):kum,r:o.kr??.9,m:o.km||0,A:ek(1.02,0,.1,0)},14);
+  if(!o.binek){ const Af=(x,y)=>[1.02+oy,oz,.44*Math.min(1,Math.abs(x-ox)/.13)*Math.min(1,(1.05-(y-oy))/.4),x>ox?0:Math.PI];
+    Y([[0,1.08,0,.175,.135],[0,.94,0,.205,.17],[0,.76,.01,.245,.225],[0,et+.06,.02,.285,.28]],{c:o.kaftan,r:o.kr??.92,m:o.km||0,Af},18); Y([[0,et+.065,.02,.287,.282],[0,et,.02,.29,.285]],{c:ser||o.kaftan,r:.8,Af},18);
+    if(ser&&!o.gm){ Y([[0,1.44,-.128,.018,.008],[0,1.29,-.146,.02,.008],[0,1.14,-.132,.02,.008]],{c:ser,r:.5,m:.4},5); for(const s of [-1,1]) for(let i=0;i<4;i++) G(kutu(.075,.012,.012,s*.045,1.17+i*.065,-.137),{c:ser,r:.5,m:.4}); } }
   else for(const s of [-1,1]) Y([[s*.06,1.08,.03,.15,.13],[s*.24,.92,-.05,.16,.17],[s*.38,.66,-.1,.09,.2]],{c:o.kaftan,r:.9});
-  Y([[0,1.0,0,.17,.13],[0,1.14,0,.165,.125],[0,1.29,-.005,.2,.14],[0,1.42,0,.2,.13],[0,1.49,.005,.14,.1],[0,1.55,.01,.07,.075]],{c:(x,y,z)=>ser&&z-oz<-.05&&Math.abs(x-ox)<.03?ser:(o.govde||o.kaftan),r:o.gr??o.kr??.9,m:o.gm||0},12);
+  Y([[0,1.0,0,.17,.13],[0,1.14,0,.165,.125],[0,1.29,-.005,.2,.14],[0,1.42,0,.2,.13],[0,1.49,.005,.14,.1],[0,1.55,.01,.07,.075]],{c:o.govde||o.kaftan,r:o.gr??o.kr??.92,m:o.gm||0},14);
   Y([[0,1.0,0,.182,.142],[0,1.05,0,.19,.15],[0,1.11,0,.18,.14]],{c:o.kusak||DERI,r:.9},12);
   if(o.pelerin) Y([[0,1.47,.07,.2,.06],[0,1.25,.15,.23,.05],[0,.95,.2,.26,.05],[0,.62,.26,.27,.045]],{c:o.pelerin,r:1,A:ek(1.4,.1,.16,1)},9);
   // baş
   Y([[0,1.5,.01,.06,.065],[0,1.6,0,.055,.06]],{c:TEN,r:.7},7);
-  G(kure(.1,0,1.665,0,.94,1.2,1.08,10,8),{c:(x,y,z)=>o.sakal&&(y-oy)<1.655&&(z-oz)<.02?o.sakal:TEN,r:.7}); G(kutu(.028,.05,.04,0,1.665,-.112),{c:TEN,r:.7});
-  if(o.sakal) Y([[0,1.63,-.06,.07,.05],[0,1.57,-.085,.05,.04],[0,1.52,-.08,.015,.02]],{c:o.sakal,r:1},7);
+  G(kure(.1,0,1.665,0,.94,1.2,1.08,10,8),{c:TEN,r:.62}); G(yol([[0,1.7,-.1,.012,.012],[0,1.655,-.118,.02,.018],[0,1.645,-.1,.02,.01]],6),{c:TEN,r:.62}); for(const s of [-1,1]){ G(kutu(.034,.012,.014,s*.038,1.69,-.1),{c:KOYU}); G(kutu(.044,.01,.016,s*.038,1.712,-.1,0,0,s*-.18),{c:o.sakal||"#3a2718"}); }
+  if(o.sakal) { Y([[0,1.625,-.05,.078,.055],[0,1.585,-.07,.064,.045],[0,1.535,-.075,.034,.03],[0,1.5,-.07,.008,.01]],{c:o.sakal,r:1},9); Y([[-.055,1.625,-.092,.008,.01],[0,1.638,-.118,.014,.012],[.055,1.625,-.092,.008,.01]],{c:o.sakal,r:1},5,[0,0,1]); }
   baslik(Y,G,o.bas,o);
   // sağ kol (silah), sol kol
   const kc=o.kolr||o.kaftan, kr=o.gr??.9, km=o.kolm||0;
@@ -89,8 +90,9 @@ function silah(Y,G,o,A,B){
   else if(o.silah==="fitil"){ Y([[.25,.7,-.3,.014,.014],[.25,1.9,-.36,.012,.012]],{c:"#6a4a28",...q},5); G(kure(.04,.25,1.92,-.36),{c:"#ffb45a",r:1,...q}); }
 }
 function kalkan(Y,G,o,A,B){
-  if(o.kalkan==="yuvarlak"){ G(kure(.29,-.27,1.14,-.34,1,1,.22,18,10),{c:(x,y,z)=>{ const r=Math.hypot(x-(o.x||0)+.27,y-(o.y||0)-1.14); return r<.07?ALTIN:r<.13?"#7a1016":r<.17?ALTIN:r<.25?(Math.sin(Math.atan2(y-(o.y||0)-1.14,x-(o.x||0)+.27)*8)>0?"#b3202a":"#8a1219"):ALTIN; },r:.42,m:.35,A,B}); G(kure(.05,-.27,1.14,-.41,1,1,.9,8,6),{c:ALTIN,r:.25,m:1,A,B}); }
-  else if(o.kalkan==="damla"){ Y([[-.27,1.5,-.32,.06,.012],[-.27,1.45,-.335,.17,.03],[-.27,1.3,-.35,.2,.035],[-.27,1.1,-.355,.185,.035],[-.27,.85,-.345,.11,.028],[-.27,.66,-.33,.012,.01]],{c:(x,y,z)=>{ const u=x-(o.x||0)+.27, v=y-(o.y||0); return Math.abs(u)>.15||v>1.46?"#8a8f96":(u>0)!==(v>1.18)?"takim":"#e4dcc8"; },r:.6,A,B},16); G(kure(.045,-.27,1.18,-.39),{c:"#aab0b6",r:.3,m:.9,A,B}); }
+  const X=-.27, q={A,B}; if(o.kalkan==="yuvarlak"){ const Hk=[[.3,-.33,.29,-.352,ALTIN,.3,.9],[.27,-.352,.2,-.378,o.kalkanR||"#8d151c",.75,0],[.2,-.378,.18,-.383,ALTIN,.3,.9],[.18,-.383,.1,-.396,"#1f4a56",.75,0],[.1,-.396,.085,-.4,ALTIN,.3,.9],[.085,-.4,.0,-.44,"#c7ccd2",.25,1]];
+    for(const [r0,z0,r1,z1,c,p,m] of Hk) Y([[X,1.14,z0,r0,r0],[X,1.14,z1,Math.max(.002,r1),Math.max(.002,r1)]],{c,r:p,m,...q},22); G(boru(.29,.29,.012,20,X,1.14,-.325,Math.PI/2),{c:"#4a2f1a",...q}); }
+  else if(o.kalkan==="damla"){ const n=(k,z)=>[[X,1.5,z+.02,.05*k,.01],[X,1.46,z,.165*k,.022],[X,1.3,z-.012,.2*k,.028],[X,1.1,z-.016,.185*k,.028],[X,.85,z-.008,.11*k,.022],[X,.66,z+.01,.01,.008]]; Y(n(1.09,-.325),{c:"#8a8f96",r:.4,m:.85,...q},16); Y(n(.97,-.342),{c:"takim",r:.65,...q},16); Y([[X,1.44,-.366,.022,.006],[X,1.2,-.378,.026,.006],[X,.8,-.366,.018,.006]],{c:"#e4dcc8",r:.6,...q},5); G(kure(.05,X,1.2,-.38),{c:"#c0c5ca",r:.25,m:1,...q}); }
 }
 function at(b,o){
   const e=(n,q,s)=>b.ekle(yol(n,s||9),q), g=o.govde, H={c:g,r:.62}, Nk=[1.3,-.6,.09,1];
@@ -101,8 +103,8 @@ function at(b,o){
   e([[0,1.52,-.42,.02,.08],[0,1.82,-.72,.03,.13],[0,2.1,-.98,.025,.09],[0,2.1,-1.14,.018,.04]],{c:o.yele,r:1,A:Nk},6);
   e([[0,1.36,.85,.05,.05],[0,1.2,1.03,.075,.085],[0,.85,1.12,.07,.08],[0,.48,1.1,.012,.02]],{c:o.yele,r:1,A:[1.35,.86,.28,0]},7);
   const by=o.sekil||0; const bacak=(x,z,f,on)=>{ const A=[1.18,z,.62,f], K=[0,.68,on?z:z+.1,1.15], c={c:(X,y)=>y<.09?"#17110d":by&&y<.42?"#e6e0d6":g,r:.65};
-    if(on){ e([[x,1.28,z,.105,.15],[x,.96,z,.08,.1],[x,.66,z,.052,.062]],{...c,A}); e([[x,.71,z,.055,.062],[x,.42,z+.01,.034,.04],[x,.15,z,.04,.046],[x,.09,z-.02,.052,.06],[x,0,z-.04,.066,.076]],{...c,A,B:K}); }
-    else { e([[x,1.32,z,.14,.22],[x,.98,z+.02,.095,.135],[x,.68,z+.12,.052,.064]],{...c,A}); e([[x,.73,z+.12,.052,.06],[x,.4,z+.1,.035,.042],[x,.14,z+.08,.04,.046],[x,.09,z+.05,.052,.06],[x,0,z+.03,.066,.076]],{...c,A,B:K}); } };
+    if(on){ e([[x,1.28,z,.12,.17],[x,.96,z,.095,.12],[x,.66,z,.064,.074]],{...c,A}); e([[x,.71,z,.066,.074],[x,.42,z+.01,.044,.052],[x,.15,z,.05,.058],[x,.09,z-.02,.062,.072],[x,0,z-.04,.08,.092]],{...c,A,B:K}); }
+    else { e([[x,1.32,z,.155,.25],[x,.98,z+.02,.11,.155],[x,.68,z+.12,.064,.078]],{...c,A}); e([[x,.73,z+.12,.064,.074],[x,.4,z+.1,.045,.054],[x,.14,z+.08,.05,.058],[x,.09,z+.05,.062,.072],[x,0,z+.03,.08,.092]],{...c,A,B:K}); } };
   bacak(.14,-.52,0,1); bacak(-.14,-.52,.7,1); bacak(.15,.56,3.5,0); bacak(-.15,.56,4.2,0);
   if(o.zirh){ e([[0,1.12,.92,.2,.42],[0,1.12,.6,.32,.5],[0,1.08,.1,.33,.5],[0,1.1,-.4,.32,.5],[0,1.2,-.8,.2,.42]],{c:(x,y)=>y<.72?o.ortu2||ALTIN:"takim",r:.9,A:[1.4,0,.03,0]},16); e([[0,1.4,-.66,.17,.31],[0,1.72,-.92,.12,.2],[0,2.0,-1.06,.095,.15],[0,1.92,-1.25,.1,.13],[0,1.8,-1.4,.075,.095]],{c:()=>"takim",r:.9,A:Nk},10); }
   else { e([[0,1.27,.34,.285,.325],[0,1.24,.1,.29,.32],[0,1.24,-.34,.285,.33]],{c:(x,y,z)=>z>.27||z<-.27||y<1.02?ALTIN:o.ortu||"#8f1a20",r:.85},14); }
@@ -121,12 +123,12 @@ function top(b,o){
 }
 
 const O={ // Osmanlı
-  solak:b=>insan(b,{salvar:"#2b4468",cizme:"#b98a2e",kaftan:"#1f3f63",serit:ALTIN,kusak:"#b3202a",sakal:"#1d130c",bas:"sarik",silah:"mizrak",puskul:"#b3202a",vur:.55,kalkan:"yuvarlak",kolluk:"#d8cdb4"}),
+  solak:b=>insan(b,{salvar:"#2b4468",cizme:"#b98a2e",kaftan:"#1f3f63",serit:ALTIN,kusak:"#b3202a",sakal:"#33231a",bas:"sarik",silah:"mizrak",puskul:"#b3202a",vur:.55,kalkan:"yuvarlak",kolluk:"#d8cdb4"}),
   yeniceri:b=>insan(b,{salvar:"#24406e",cizme:"#c79b2c",kaftan:"#a5161d",serit:ALTIN,kusak:"#e3d6b8",sakal:"#2a1a10",bas:"bork",silah:"kilic",kalkan:"yuvarlak",kolluk:"#e6ddc8"}),
-  akinci:b=>{ at(b,{govde:"#6b3f22",yele:"#1a110b",ortu:"#2f5a3a",sekil:1}); insan(b,{binek:1,y:.56,salvar:"#6b2020",cizme:"#5a3a22",kaftan:"#355a34",serit:ALTIN,kusak:"#b3202a",sakal:"#22150c",bas:"kalpak",silah:"yay",kolluk:DERI,vur:.25}); },
-  deli:b=>{ at(b,{govde:"#2e1e16",yele:"#0d0907",ortu:"#8f1a20"}); insan(b,{binek:1,y:.56,salvar:"#8f1a20",cizme:"#c79b2c",kaftan:benek("#2b1a0c","#c08a45"),govde:benek("#2b1a0c","#c08a45"),kusak:"#8f1a20",sakal:"#120b07",bas:"deli",silah:"kargi",puskul:"#b3202a",vur:.3,kalkan:"yuvarlak",kolr:"#a3161c"}); kanat(b,.56); },
+  akinci:b=>{ at(b,{govde:"#6b3f22",yele:"#1a110b",ortu:"#2f5a3a"}); insan(b,{binek:1,y:.56,salvar:"#6b2020",cizme:"#5a3a22",kaftan:"#355a34",serit:ALTIN,kusak:"#b3202a",sakal:"#3b281b",bas:"kalpak",silah:"yay",kolluk:DERI,vur:.25}); },
+  deli:b=>{ at(b,{govde:"#2e1e16",yele:"#0d0907",ortu:"#8f1a20"}); insan(b,{binek:1,y:.56,salvar:"#8f1a20",cizme:"#c79b2c",kaftan:benek("#2b1a0c","#c08a45"),govde:benek("#2b1a0c","#c08a45"),kusak:"#8f1a20",sakal:"#2a1c14",bas:"deli",silah:"kargi",puskul:"#b3202a",vur:.3,kalkan:"yuvarlak",kolr:"#a3161c"}); kanat(b,.56); },
   boru:b=>{ at(b,{govde:"#b8b4ac",yele:"#6b6760",ortu:"#17386a"}); insan(b,{binek:1,y:.56,salvar:"#1a2b48",cizme:"#2a2320",kaftan:"#17386a",serit:"#c9d2da",govde:"#8f979f",gr:.38,gm:.9,kusak:"#c9a24a",sakal:"#2a2018",bas:"cicak",migfer:"#d8b04a",tug:"#e9e4da",silah:"kilic",kalkan:"yuvarlak",pelerin:benek("#6f6c68","#a39f98"),omuz:"#c9d0d6"}); },
-  top:b=>top(b,{metal:"#a17a3c",ekip:[{x:1.05,z:.35,salvar:"#24406e",cizme:"#5a3a22",kaftan:"#a5161d",serit:ALTIN,kusak:"#e3d6b8",sakal:"#1d130c",bas:"kalpak",silah:"fitil",vur:.9},{x:-1.05,z:.7,salvar:"#6b2020",cizme:"#c79b2c",kaftan:"#355a34",kusak:"#b3202a",sakal:"#2a1a10",bas:"sarik",sar1:"#efe9da",sar2:"#cfc6b2",vur:.2}]})
+  top:b=>top(b,{metal:"#a17a3c",ekip:[{x:1.05,z:.35,salvar:"#24406e",cizme:"#5a3a22",kaftan:"#a5161d",serit:ALTIN,kusak:"#e3d6b8",sakal:"#33231a",bas:"kalpak",silah:"fitil",vur:.9},{x:-1.05,z:.7,salvar:"#6b2020",cizme:"#c79b2c",kaftan:"#355a34",kusak:"#b3202a",sakal:"#2a1a10",bas:"sarik",sar1:"#efe9da",sar2:"#cfc6b2",vur:.2}]})
 };
 const D={ // karşı ordular: takım rengini üstlerinde taşır
   solak:b=>insan(b,{salvar:"#4a4238",cizme:"#3a2a1c",kaftan:"takim",serit:"#d9cfb6",etek:.55,govde:ORGU,gr:.5,gm:.75,kusak:DERI,sakal:"#4a3018",bas:"genis",silah:"mizrak",puskul:"#d9cfb6",vur:.55,kalkan:"damla",kolr:ORGU,kolm:.7}),
