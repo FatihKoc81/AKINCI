@@ -157,7 +157,7 @@ UI.EKRAN.saltanatOyun = function(){
   $("scr-ana").innerHTML = `<div class="arka acik" style="background-image:url(img/bg_divan.jpg)"></div>
    <div class="ust"><button class="geri" data-a="geri">‹</button>
     <div class="profil">${yuz(k,44)}<div style="min-width:0"><b>${k.ad}</b><small>${unvanOf(k)} • ${D.ad}</small></div></div>
-    <div style="text-align:right;font-size:11.5px"><b class="serif" style="color:var(--altin);font-size:13px">${d.tarih}</b><div class="emir">${Array.from({length:M.EMIR_MAX},(_,i)=>`<i class="${i<k.emir?"d":""}"></i>`).join("")}</div><div style="color:var(--soluk)">Emir ${k.emir}/${M.EMIR_MAX}</div></div></div>
+    <div style="text-align:right;font-size:11.5px"><b class="serif" style="display:block;color:var(--altin);font-size:13px">${d.tarih}</b><div class="emir">${Array.from({length:M.EMIR_MAX},(_,i)=>`<i class="${i<k.emir?"d":""}"></i>`).join("")}</div><div style="color:var(--soluk)">Emir ${k.emir}/${M.EMIR_MAX}</div></div></div>
    <div class="sekmeler">${(k.rutbe!=null?[["kariyer","Yükseliş"]]:[]).concat([["harita","Harita"],["divan","Divan"],["hanedan","Hanedan"],["vaka","Vakayiname"],["mektup","Mektuplar"]]).map(([a,b])=>`<button class="sekme ${sekme===a?"on":""}" data-a="sSekme:${a}">${b}${a==="mektup"&&bekleyen?` <b style="color:#ff6b6b">●</b>`:""}</button>`).join("")}</div>
    <div class="icerik" id="sIcerik">${({kariyer,harita,divan,hanedan,vaka,mektup})[sekme](d,k,D)}</div>`;
   clearInterval(durum.zam);

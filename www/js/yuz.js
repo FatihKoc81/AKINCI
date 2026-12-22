@@ -8,7 +8,7 @@ const kod = s => { let h = 7; for (const c of String(s)) h = (h*31 + c.charCodeA
 const koyu = (h,k) => "#"+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*k).toString(16).padStart(2,"0")).join("");
 function ciz(k, D, yas){
   const kul = (D&&D.kul) || (D&&D.din==="h"?"rum":"turk"), h = kod(k.id+k.ad), r = (D&&D.renk)||"#777777", ten = (TEN[kul]||TEN.turk)[h%2], kadin = k.cins==="k";
-  const L = SAC[kul]||["#1c1310","#2a1c14","#33221a"], sac = yas>58 ? "#d8d2c8" : yas>46 ? "#7d736a" : L[(h>>>3)%L.length], bas = k.gorev==="hukumdar", soy = ["sehzade","sultan","prenses","hatun","valide"].includes(k.gorev), asker = k.gorev==="serasker"||k.gorev==="asker"||k.gorev==="kaptan", g = kadin&&!bas ? "" : BASLIK[kul]||"sarik", alt = "#d9ad45";
+  const L = SAC[kul]||["#1c1310","#2a1c14","#33221a"], sac = yas>58 ? "#d8d2c8" : yas>46 ? "#7d736a" : L[(h>>>3)%L.length], bas = k.gorev==="hukumdar", soy = ["sehzade","sultan","prenses","hatun","valide"].includes(k.gorev), asker = k.gorev==="serasker"||k.gorev==="kaptan"||(k.gorev==="asker"&&(k.rutbe==null||k.rutbe>1)), g = kadin&&!bas ? "" : BASLIK[kul]||"sarik", alt = "#d9ad45";
   const kum = bas ? koyu(r,.8) : asker ? "#5d6470" : koyu(r,.55), uk = "g"+h.toString(36);
   let b = `<path d="M6 68C7 52 18 47 32 47s25 5 26 21z" fill="${kum}"/>`;
   b += asker ? `<path d="M10 66c2-11 8-15 15-17l7 7 7-7c7 2 13 6 15 17z" fill="#8a929e" opacity=".75"/><path d="M14 62h36M17 57h30" stroke="#4a505a" stroke-width="1"/>` : `<path d="M24 48l8 12 8-12" fill="none" stroke="${bas||soy?alt:"#e8dcc0"}" stroke-width="${bas?4:2.5}"/>` + (bas?`<path d="M8 66c2-10 8-15 14-17l3 19zM56 66c-2-10-8-15-14-17l-3 19z" fill="#efe2c8" opacity=".85"/>`:"");
