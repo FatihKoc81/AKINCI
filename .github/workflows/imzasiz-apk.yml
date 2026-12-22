@@ -30,7 +30,7 @@ jobs:
           cp -rf android-icons/mipmap-* android/app/src/main/res/ && rm -rf android/app/src/main/res/mipmap-anydpi-v26
           sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
           sed -i -E "s/versionCode [0-9]+/versionCode $KOD/; s/versionName \"[^\"]*\"/versionName \"$AD\"/" android/app/build.gradle
-          grep -Eq 'applicationId "com.fetihname.oyun"' android/app/build.gradle
+          grep -Eq 'applicationId "com.akinci.oyun"' android/app/build.gradle
       - run: cd android && ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease
       - name: İmzasız olduğunu denetle ve taslağa koy
         run: |

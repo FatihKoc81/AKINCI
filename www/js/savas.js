@@ -13,13 +13,13 @@ const olay=(ad,v)=>{ if(uc()) window.Sahne3D.olay(ad,v); };
 function ucHazirla(){
   if(!window.Sahne3D||cv3) return Promise.resolve(false);
   cv3=document.createElement("canvas"); cv3.id="cv3"; cv3.style.cssText="position:absolute;left:0;top:0;width:100%;height:100%;display:none"; cv.parentNode.insertBefore(cv3,cv);
-  kamDugme=document.createElement("button"); kamDugme.className="hb"; kamDugme.textContent="🎥"; kamDugme.style.cssText="position:absolute;right:8px;top:8px;width:40px;height:40px;border-radius:50%;background:rgba(20,8,10,.72);box-shadow:0 0 0 1.5px var(--altin);font-size:18px;z-index:2;display:none"; kamDugme.onclick=()=>{ window.Sahne3D.kamera(); Ses.sfx("tik"); }; cv.parentNode.appendChild(kamDugme);
+  kamDugme=document.createElement("button"); kamDugme.className="hb"; kamDugme.innerHTML=Sim('kamera'); kamDugme.style.cssText="position:absolute;right:8px;top:8px;z-index:2;display:none"; kamDugme.onclick=()=>{ window.Sahne3D.kamera(); Ses.sfx("tik"); }; cv.parentNode.appendChild(kamDugme);
   return window.Sahne3D.kur(cv3).catch(e=>{ console.warn("3D sahne açılamadı, 2B savaş kullanılacak:",e&&e.message); return false; });
 }
 function kur(){ cv=$("cv"); cx=cv.getContext("2d");
   cv.addEventListener("pointerdown",e=>{ if(!G) return; Ses.baslat(); const r=cv.getBoundingClientRect(); const px=(e.clientX-r.left)/olcek;
     const y=uc()?window.Sahne3D.yolBul(e.clientX-r.left,e.clientY-r.top):px<DW/3?0:px<DW*2/3?1:2; if(y!==G.yol){G.yol=y;Ses.sfx("tik");} });
-  $("sHiz").onclick=()=>{ if(!G) return; G.hiz=G.hiz===1?2:1; $("sHiz").textContent=G.hiz+"×"; Ses.sfx("tik"); };
+  $("sHiz").onclick=()=>{ if(!G) return; G.hiz=G.hiz===1?2:1; $("sHiz").innerHTML=Sim('hiz'+G.hiz); Ses.sfx("tik"); };
   $("sDur").onclick=()=>duraklat();
   addEventListener("resize",()=>{ if(G) boyutla(); });
   document.addEventListener("visibilitychange",()=>{ if(document.hidden&&G&&!G.bitti&&!G.dur) duraklat(); });
@@ -34,7 +34,7 @@ function bitirSessiz(){ cancelAnimationFrame(dongu); G=null; Ses.mod("menu"); }
 function boyutla(){
   dpr=Math.min(2,window.devicePixelRatio||1);
   const w=cv.clientWidth||360,h=cv.clientHeight||600; cv.width=w*dpr; cv.height=h*dpr; olcek=w/DW; DH=h/olcek;
-  const u3=uc(); if(cv3){ cv3.style.display=u3?"block":"none"; kamDugme.style.display=u3?"block":"none"; }
+  const u3=uc(); if(cv3){ cv3.style.display=u3?"block":"none"; kamDugme.style.display=u3?"flex":"none"; }
   if(u3){ DH=600; G.ustY=78; G.altY=554; return; }
   if(G){G.ustY=Math.round(Math.max(96,Math.min(150,DH*.26)));G.altY=DH-46;} bgHazirla();
 }
@@ -54,7 +54,7 @@ function baslat(c){
   for(const k in jeton) delete jeton[k];
   UI.ekranGoster("savas"); panelKur(); boyutla(); if(uc()) window.Sahne3D.baslat(G);
   $("sBaslik").textContent=c.ad; $("sDusman").textContent=c.dusman; $("sKomutan").style.backgroundImage=`url(img/${KAHRAMAN[P.deste.kahraman].resim}.jpg)`;
-  $("sHiz").textContent="1×"; Ses.mod("savas"); Ses.sfx("boru"); UI.toast(c.ad,1800);
+  $("sHiz").innerHTML=Sim('hiz1'); Ses.mod("savas"); Ses.sfx("boru"); UI.toast(c.ad,1800);
   for(let y=0;y<3;y++){ const u=birimYap(P.deste.birlik[y%P.deste.birlik.length],1,y); u.y-=30; const e=birimYap(y===1?"yeniceri":"solak",-1,y); e.y+=30; }
   son=performance.now(); cancelAnimationFrame(dongu); dongu=requestAnimationFrame(kare);
 }

@@ -121,3 +121,6 @@ function carpanlar(){
     maxEnerji:10 + Math.floor(b.saray/3) + (hb.maxEnerji||0), basEnerji:4 + (hb.basEnerji||0), enerjiHiz:1 + (hb.enerji||0),
     altin:1+(b.hazine-1)*.08 + (hb.odul||0), gelistirIndirim:1-(b.akademi-1)*.05, h:hb};
 }
+/* Kabartma simgeler (www/img/ui) */
+function Sim(ad, stil){ return `<img class="sm" src="img/ui/i_${ad}.webp" alt=""${stil?` style="${stil}"`:""}>`; }
+function Yildiz(dolu, toplam){ let s = ""; for (let i=0;i<Math.max(dolu,toplam||0);i++) s += i<dolu ? Sim("yildiz") : `<img class="sm bos_" src="img/ui/i_yildiz.webp" alt="">`; return s; }
