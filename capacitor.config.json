@@ -1,0 +1,11 @@
+{
+  "appId": "com.fetihname.oyun",
+  "appName": "AKINCI",
+  "webDir": "www",
+  "backgroundColor": "#140a0c",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "backgroundColor": "#140a0c"
+  }
+}

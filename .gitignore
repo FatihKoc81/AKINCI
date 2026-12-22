@@ -1,0 +1,12 @@
+node_modules/
+android/
+sunucu/worker.js
+
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+.env
+.env.*
+!.env.example
