@@ -8,7 +8,7 @@ function rnd(a,b){return a+Math.random()*(b-a);}
 
 // 3D sahne (js/3d/sahne.js). Yüklenemezse ya da kapatılırsa resimli 2B savaş çalışır.
 let cv3=null, kamDugme=null;
-const uc=()=>!!(window.Sahne3D&&window.Sahne3D.hazir&&G&&!G.c.deniz&&P.ayar.uc!==false);
+const uc=()=>!!(window.Sahne3D&&window.Sahne3D.hazir&&G&&P.ayar.uc!==false);
 const olay=(ad,v)=>{ if(uc()) window.Sahne3D.olay(ad,v); };
 function ucHazirla(){
   if(!window.Sahne3D||cv3) return Promise.resolve(false);

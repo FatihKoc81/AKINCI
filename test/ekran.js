@@ -17,13 +17,14 @@ const NE = (process.env.NE||"savas1,savas2,savas3,denge").split(",");
       await p.evaluate(()=>{ if (window.Sahne3D) { Sahne3D.sabit = true; Sahne3D.cizme = true; } window.requestAnimationFrame = () => 0; });
       // zamanı elle yürüt: yazılım çiziminde de aynı kare elde edilir
       const savas = async (ad, o, oran, kam, sure=7, tur) => { const s = await p.evaluate(({o,oran,kam,sure,tur})=>{ Savas.baslat({ad:"Deneme Seferi", dusman:"Bizans Surları", renk:"#7a3fa8", can:9000, guc:1.5, bizCanCarpan:9, bitti(){}, ...o}); const S=window.Sahne3D, d=tur||P.deste.birlik; let a=0; const g=Savas._g();
-          const T0=performance.now(); let n=0; for (let t=0; t<sure; t+=.05) { a+=.05; if (a>.42 && t<sure-1) { a=0; g.enerji=g.maxE; Savas._yol(n%3); Savas._cikar(d[n%d.length]); n++; } if (t>sure-2.2 && g.dCan>g.dMax*oran) g.dCan=g.dMax*oran; Savas._guncelle(.05); if (S&&S.hazir&&!o.deniz) { const r=S._r||(S._r=1); S.ciz(g,.05); } }
-          Savas._yol(1); if (S&&kam!==S.kamMod) S.kamera(); for (let i=0;i<40;i++) { Savas._guncelle(.03); if(S&&S.hazir&&!o.deniz) S.ciz(g,.05); } const T1=performance.now(); Savas._ciz();
+          const T0=performance.now(); let n=0; for (let t=0; t<sure; t+=.05) { a+=.05; if (a>.42 && t<sure-1) { a=0; g.enerji=g.maxE; Savas._yol(n%3); Savas._cikar(d[n%d.length]); n++; } if (t>sure-2.2 && g.dCan>g.dMax*oran) g.dCan=g.dMax*oran; Savas._guncelle(.05); if (S&&S.hazir) { const r=S._r||(S._r=1); S.ciz(g,.05); } }
+          Savas._yol(1); if (S&&kam!==S.kamMod) S.kamera(); for (let i=0;i<40;i++) { Savas._guncelle(.03); if(S&&S.hazir) S.ciz(g,.05); } const T1=performance.now(); Savas._ciz();
           const k=[...document.querySelectorAll(".skart")].map(e=>e.getBoundingClientRect()); return {birim:g.birim.length, sigiyor:Math.max(...k.map(r=>r.bottom))<=innerHeight&&Math.max(...k.map(r=>r.right))<=innerWidth, bilgi:S&&S.bilgi(), js_ms:S&&+(S._cpu||0).toFixed(1), toplam_ms:Math.round(T1-T0)}; }, {o,oran,kam,sure,tur}); await cek(p,ad); rapor.push({ad,...s}); if(!s.sigiyor) hata.push(ad+": kart taşıyor"); };
       const hep=["solak","yeniceri","akinci","deli","top","boru"];
       if (k==="1") { await savas("10-kusatma",{kale:1},.97,0,6); await savas("11-kusatma-yikim",{kale:1},.22,0,8,hep); await savas("12-kusatma-yakin",{kale:1},.5,1,7,hep); }
       if (k==="2") { await savas("13-meydan",{renk:"#3a6fb0"},.6,0,7,hep); await savas("14-meydan-yakin",{renk:"#3a6fb0"},.7,1,7,["yeniceri","deli","akinci"]); }
       if (k==="3") { await savas("15-kar",{arazi:"kar",renk:"#5b8a2a"},.5,0,6); await savas("16-col",{kale:1,arazi:"col",renk:"#c0262d",bizTip:-1,bizRenk:"#2f4fb8",dusTip:1},.7,0,6); }
+      if (k==="4") { await savas("17-deniz",{deniz:1,renk:"#2f6fae"},.95,0,6,hep); await savas("18-deniz-yakin",{deniz:1,renk:"#2f6fae"},.3,1,7,hep); }
     },
     async modeller(){ // birliklere yakından bakış
       const p = await ac(900,620,1.4); await gir(p); await p.evaluate(async()=>{ window.requestAnimationFrame=()=>0; Sahne3D.sabit=true; }); 

@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ne: [ savas1, savas2, savas3, denge, cihan ]
+        ne: [ savas1, savas2, savas3, savas4, denge, cihan ]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
