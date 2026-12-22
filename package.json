@@ -4,11 +4,13 @@
   "description": "AKINCI — çevrim içi Osmanlı fetih, kariyer, darbe ve kart savaşı oyunu (Android)",
   "private": true,
   "scripts": {
-    "build": "echo 'Static www/index.html ready'"
+    "build": "echo 'Static www/index.html ready'",
+    "postinstall": "node araclar/vendor.js"
   },
   "dependencies": {
     "@capacitor/core": "^6.1.2",
-    "@capacitor/android": "^6.1.2"
+    "@capacitor/android": "^6.1.2",
+    "three": "0.169.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.1.2"

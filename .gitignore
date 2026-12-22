@@ -10,3 +10,4 @@ sunucu/worker.js
 .env
 .env.*
 !.env.example
+www/vendor/

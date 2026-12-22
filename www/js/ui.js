@@ -32,14 +32,16 @@ function rozet(){ gorevSifirla(); let n = 0; for (const t of ["gunluk","haftalik
 function yukle(){
   const resimler = ["bg_yukleme","bg_splash","bg_divan","bg_pazar","harita_sefer","harita_dunya","kapak_kusatma","kapak_kale","kapak_meydan","kapak_deniz","kapak_divan","sahne_kusatma","sahne_meydan","sahne_deniz"].concat(
     Object.values(BIRLIK).map(b=>b.resim), Object.values(GUC).map(b=>b.resim), Object.values(KAHRAMAN).map(b=>b.resim));
-  const set = [...new Set(resimler)]; let bitti = 0, hata = 0; const toplam = set.length;
+  const set = [...new Set(resimler)]; let bitti = 0, hata = 0, basladi = false; const toplam = set.length;
   const ilerle = () => { const y = Math.round(bitti/toplam*100); $("yBar").style.width = y+"%"; $("yMetin").textContent = "Yükleniyor… %"+y;
-    if (bitti >= toplam) setTimeout(basla, 350); };
+    if (bitti >= toplam && !basladi) { basladi = true; $("yMetin").textContent = "Savaş meydanı kuruluyor…"; ucKur().then(basla, basla); } };
   set.forEach(r => { const i = new Image(); i.onload = ()=>{bitti++; ilerle();}; i.onerror = ()=>{bitti++; hata++; ilerle();}; i.src = "img/"+r+".jpg"; });
-  if (!toplam) basla();
+  if (!toplam) ucKur().then(basla, basla);
 }
+// modül yüklenene kadar kısa süre bekle, sonra 3D sahneyi kur; olmazsa oyun 2B savaşla açılır
+async function ucKur(){ Savas.kur(); for (let i=0; i<40 && !window.Sahne3D; i++) await new Promise(r=>setTimeout(r,100)); return Promise.race([Savas.ucHazirla(), new Promise(r=>setTimeout(r,15000))]); }
 function basla(){
-  gorevSifirla(); kaydet(); Savas.kur();
+  gorevSifirla(); if (P.ayar.uc === undefined) P.ayar.uc = true; kaydet();
   document.addEventListener("pointerdown", ()=>Ses.baslat(), {once:true});
   if (!P.ad) { isimSor(); return; }
   Net.hesap().catch(()=>{});
@@ -273,6 +275,7 @@ EKRAN.ayarlar = function(){
     <div class="ayar">Oyuncu adı<b style="color:var(--altin)">${P.ad}</b></div>
     <div class="ayar">Ses efektleri<button class="anah ${P.ayar.ses?"on":""}" data-a="ayar:ses"></button></div>
     <div class="ayar">Müzik (mehter)<button class="anah ${P.ayar.muzik?"on":""}" data-a="ayar:muzik"></button></div>
+    <div class="ayar">3D savaş<button class="anah ${P.ayar.uc!==false?"on":""}" data-a="ayar:uc"></button></div>
     <div class="ayar">Hesap<span style="font-size:12px;color:var(--soluk)">${P.oyuncu?"Sunucuya bağlı":"Çevrim dışı"}</span></div></div>
     <button class="btn koyu" data-a="nasil">Nasıl oynanır?</button><button class="btn koyu" data-a="sifirla" style="font-size:14px">İlerlemeyi sıfırla</button>
     <p class="bos">AKINCI • sürüm 2.2</p></div>`;

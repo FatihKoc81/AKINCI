@@ -1,0 +1,8 @@
+# Üçüncü taraf bileşenler ve görseller
+| Bileşen | Kaynak | Lisans | Kullanım |
+|---|---|---|---|
+| three.js 0.169.0 | npm `three` | MIT (`www/vendor/three-LICENSE.txt` olarak pakete girer) | 3D savaş çizimi |
+| Capacitor 6/8 | npm `@capacitor/*` | MIT | Android kabuğu |
+| Natural Earth | naturalearthdata.com | Kamu malı | Harita kıyıları |
+
+3D asker, at, top, çadır, kale ve bayrak modelleri `www/js/3d/` içinde kodla üretilir; dışarıdan model alınmamıştır. `www/img/3d/` dokuları depo sahibinin Canva'da ürettiği görsellerden ve kodla üretilen desenlerden yapılmıştır.
