@@ -76,7 +76,7 @@ EKRAN.baskent = function(){
     <span class="pr"><i class="i-altin"></i>${fmt(P.altin)}</span><span class="pr"><i class="i-elmas"></i>${fmt(P.elmas)}</span>
     <button class="ikbtn" data-a="git:ayarlar">${Sim('disli')}</button>
   </div>
-  <div style="text-align:center;margin-top:4px"><div class="logo" style="font-size:34px">AKINCI</div><div class="serif" style="color:#fff3d0;font-size:13px;text-shadow:0 1px 3px #000;letter-spacing:2px">BAŞKENT • ${P.bina.saray>=5?"DERSAADET":"PAYİTAHT"}</div></div>
+  <div style="text-align:center;margin-top:4px"><div class="logo" style="font-size:clamp(22px,7vw,34px);letter-spacing:.02em">World of Empires</div><div class="serif" style="color:#fff3d0;font-size:13px;text-shadow:0 1px 3px #000;letter-spacing:2px">BAŞKENT • ${P.bina.saray>=5?"DERSAADET":"PAYİTAHT"}</div></div>
   <div class="sehir">${Object.entries(BINA).map(([k,b])=>{ const f = binaFiyat(P.bina[k]); const ok = P.bina[k]<10 && P.altin>=f.altin && P.elmas>=f.elmas;
     return `<button class="bina" style="left:${b.x}%;top:${b.y}%" data-a="bina:${k}"><b>${b.ad}</b><small>Seviye ${P.bina[k]}</small>${ok?`<span class="ok">${Sim('oynat')}</span>`:""}</button>`; }).join("")}</div>
   <div class="hub">
@@ -279,7 +279,7 @@ EKRAN.ayarlar = function(){
     <div class="ayar">3D savaş<button class="anah ${P.ayar.uc!==false?"on":""}" data-a="ayar:uc"></button></div>
     <div class="ayar">Hesap<span style="font-size:12px;color:var(--soluk)">${P.oyuncu?"Sunucuya bağlı":"Çevrim dışı"}</span></div></div>
     <button class="btn koyu" data-a="nasil">Nasıl oynanır?</button><button class="btn koyu" data-a="sifirla" style="font-size:14px">İlerlemeyi sıfırla</button>
-    <p class="bos">AKINCI • sürüm ${window.AKINCI_SURUM||""}</p></div>`;
+    <p class="bos">World of Empires • sürüm ${window.AKINCI_SURUM||""}</p></div>`;
 };
 function nasil(){ modal(`<h3>Nasıl Oynanır?</h3><p style="text-align:left">${Sim('kilic')} <b>Savaş:</b> Sahada bir yola dokunarak yolu seç, alttaki kartla birliği o yola çıkar. Enerji kendiliğinden dolar. Düşman otağını ya da kalesini yık.<br><br>${Sim('kalkan')} <b>Üstünlükler:</b> Mızrakçı süvariyi, okçu piyadeyi, süvari okçuyu yener. Şahi Topu kaleyi döver.<br><br>${Sim('dunya')} <b>Cihan:</b> Dünya haritasından bir devlet, sonra bir karakter seç ya da kendi karakterini oluştur. Her 10 dakikada bir oyun ayı geçer ve 1 emir hakkı dolar. Divanda atamalar, evlilikler, entrikalar ve seferlerle hanedanını büyüt. Diğer oyuncular da aynı dünyada başka karakterleri oynar.</p><button class="btn" onclick="UI.modalKapat()">Anladım</button>`); }
 
