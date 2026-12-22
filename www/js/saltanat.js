@@ -94,12 +94,12 @@ async function cihanGir(){ const s = P.sonCihan, m = P.sonMod==="cevrim" && SUNU
 UI.EKRAN.cihan = async function(){
   if (!durum.sid || !M.SUNUCULAR[durum.sid].cihan) { const sid = P.sonCihan||"s1"; durum = {mod:SUNUCU_URL?"cevrim":"yerel", sid, d:null, sekme:null, il:null}; }
   const s = M.SUNUCULAR[durum.sid], ana = $("scr-ana");
-  ana.innerHTML = `<div class="cihanUst"><button class="geri" data-a="geri">${Sim('geri')}</button><div class="serif cihanBas"><b>${s.yil}</b><small id="cMod">${durum.mod==="cevrim"?"Çevrim içi":"Tek kişilik"} • Hangi devlette doğacaksın?</small></div><button class="kbtn gr" data-a="git:saltanatAna">${sunAd(durum.sid)} </button></div>
+  ana.innerHTML = `<div class="cihanUst"><button class="geri" data-a="geri">${Sim('geri')}</button><div class="serif cihanBas"><b>${s.yil}</b><small id="cMod">${durum.mod==="cevrim"?"Çevrim içi":"Tek kişilik"} • Devletini seç</small></div><button class="kbtn gr" data-a="git:saltanatAna">${sunAd(durum.sid)} </button></div>
    <div class="cihanTam" id="cKap"></div>
    <div class="cihanYan"><button data-a="cZoom:1.7">${Sim('arti')}</button><button data-a="cZoom:0.6">${Sim('eksi')}</button></div>
    <div class="cihanAlt" id="cAlt"></div>`;
   try { if (!durum.d) durum.d = await dunyaAl(durum.mod, durum.sid); }
-  catch(e){ if (durum.mod!=="cevrim") { UI.toast("Bağlanılamadı: "+e.message, 2200); return; } UI.toast(e.message+" Tek kişilik dünya açıldı.", 3200); durum = {mod:"yerel", sid:durum.sid, d:await dunyaAl("yerel", durum.sid), sekme:null, il:null}; if ($("cMod")) $("cMod").textContent = "Tek kişilik • Hangi devlette doğacaksın?"; }
+  catch(e){ if (durum.mod!=="cevrim") { UI.toast("Bağlanılamadı: "+e.message, 2200); return; } UI.toast(e.message+" Tek kişilik dünya açıldı.", 3200); durum = {mod:"yerel", sid:durum.sid, d:await dunyaAl("yerel", durum.sid), sekme:null, il:null}; if ($("cMod")) $("cMod").textContent = "Tek kişilik • Devletini seç"; }
   P.sonMod = durum.mod; P.sonCihan = durum.sid; kaydet();
   const kap = $("cKap"); if (!kap) return; const d = durum.d; durum.sec = durum.sec && d.devletler[durum.sec] && M.devletIlleri(d,durum.sec).length ? durum.sec : null;
   durum.har = DunyaHarita.kur(kap, {iller:d.iller, devletler:d.devletler, secili:durum.sec, gorus:true, z:.3, sec:(il,dv)=>devletGoster(dv)}); devletGoster(durum.sec, true);
