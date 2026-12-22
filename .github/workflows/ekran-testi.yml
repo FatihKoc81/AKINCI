@@ -28,10 +28,12 @@ jobs:
           sh sunucu/derle.sh && cd sunucu
           npm install --no-save --no-audit --no-fund --prefix /tmp/wr wrangler@4 >/dev/null
           W=/tmp/wr/node_modules/.bin/wrangler
+          # yayına gidecek küçültülmüş dosya denenir
+          /tmp/wr/node_modules/.bin/esbuild worker.js --minify --charset=utf8 --target=es2022 --format=esm --outfile=/tmp/w.js && mv /tmp/w.js worker.js && mkdir -p ../ekran && cp worker.js ../ekran/worker.min.js
           $W d1 execute saltanat-db --local --file sema.sql
           ($W dev --port 8787 --local > /tmp/wrangler.log 2>&1 &)
           for i in $(seq 40); do curl -sf http://localhost:8787/api/v2/ && break; sleep 1; done
-          cd .. && node test/cevrim.js http://localhost:8787 || { tail -40 /tmp/wrangler.log; exit 1; }
+          cd .. && node test/cevrim.js http://localhost:8787 && node test/yuk.js http://localhost:8787 || { tail -40 /tmp/wrangler.log; exit 1; }
       - run: |
           python3 -m http.server 8080 >/dev/null 2>&1 &
           sleep 1; if [ "${{ matrix.ne }}" = cevrim ]; then export SUNUCU=http://localhost:8787; fi; NE=${{ matrix.ne }} timeout 420 node test/ekran.js
