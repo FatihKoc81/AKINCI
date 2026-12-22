@@ -42,12 +42,13 @@ const tepe=(x,y,cx,cy,sx,sy)=>Math.exp(-(((x-cx)/sx)**2+((y-cy)/sy)**2));
 /* ---- baş: tek yüzeyden şekillenen kafatası, çene, burun, göz çukuru ve dudak ---- */
 const KY=1.66;
 function kafaGeo(o,kabuk){ // kabuk: (u,v,z)=>[dışa itme, aşağı uzama] ; saç ve sakal aynı yüzeyden çıkar
-  const U=o.hd?52:18, V=o.hd?42:14, kd=o.kadin, bn=o.burun??1, g=new T.SphereGeometry(1,U,V), P=g.attributes.position;
+  const U=o.hd?52:kabuk?12:14, V=o.hd?42:kabuk?10:12, gizli=[], kd=o.kadin, bn=o.burun??1, g=new T.SphereGeometry(1,U,V), P=g.attributes.position;
   for(let i=0;i<P.count;i++){ const x=P.getX(i), y=P.getY(i), z=P.getZ(i), ax=Math.abs(x), s=Math.max(0,-y), on=Math.max(0,-z), f=Math.min(1,on*on*1.7);
     let X=x*.093, Y=y*(y>0?.12:.128), Z=z*(z>0?.114:.1); X*=1-(kd?.42:.3)*Math.pow(s,1.8); if(z>0) Z*=1-.34*s; X*=1-.06*yum(.3,.9,y);
     let d=(kd?.022:.03)*bn*tepe(x,y,0,-.15,.1,.13)+.013*tepe(x,y,0,.06,.085,.17)+.006*tepe(ax,y,.13,-.2,.07,.07)-.013*tepe(ax,y,.37,.1,.17,.1)+(kd?.003:.008)*tepe(ax,y,.34,.27,.22,.07)+.008*tepe(ax,y,.55,-.13,.2,.16)+.008*tepe(x,y,0,-.5,.3,.085)-.006*tepe(x,y,0,-.5,.27,.018)+.012*tepe(x,y,0,-.85,.24,.13)-.004*tepe(x,y,0,-.66,.2,.06);
-    if(kabuk){ const [ds,as]=kabuk(x,y,z,ax); X+=x*ds; Y+=y*ds*.7-as; Z+=z*ds; d*=.6; }
+    if(kabuk){ const [ds,as]=kabuk(x,y,z,ax); gizli[i]=ds<=-.0199; X+=x*ds; Y+=y*ds*.7-as; Z+=z*ds; d*=.6; }
     P.setXYZ(i,X,KY+Y,Z-d*f); }
+  if(kabuk){ const I=g.index.array, y=[]; for(let i=0;i<I.length;i+=3) if(!(gizli[I[i]]&&gizli[I[i+1]]&&gizli[I[i+2]])) y.push(I[i],I[i+1],I[i+2]); g.setIndex(y); } // deri altında kalan yüzler çizilmez
   g.computeVertexNormals(); return g; }
 const uv0=(x,y)=>[x/.093,(y-KY)/(y>KY?.12:.128)];
 function kafa(b,o,ox,oy,oz){
@@ -56,7 +57,7 @@ function kafa(b,o,ox,oy,oz){
     if(!kd&&!o.sakalsiz) c=kar(c,sac,on*.26*yum(-.2,-.45,v)); if(on) c=kar(c,kd?(o.dudak||"#a8322c"):[ten[0]*.78,ten[1]*.44,ten[2]*.4],Math.min(1,1.5*tepe(u,v,0,-.5,.235,.062))*(kd?.85:.8)); if(on) c=kar(c,[ten[0]*.2,ten[1]*.12,ten[2]*.1],.9*tepe(u,v,0,-.5,.25,.013));
     if(hd&&yasli&&on) c=kar(c,[ten[0]*.6,ten[1]*.52,ten[2]*.48],.35*Math.max(0,Math.sin(v*62))*yum(.36,.5,v)+.45*tepe(a-.18+(v+.3)*-.5,v,.12,-.3,.03,.14)); if(o.boya&&on) c=kar(c,o.boya,(Math.abs(v+.12)<.045&&a>.3&&a<.75)||(Math.abs(v+.28)<.03&&a>.34&&a<.7)?.9:0); return c; };
   E(kafaGeo(o),{c:cilt,r:.58});
-  for(const s of [-1,1]){ E(kure(.024,s*.092,KY-.008,.012,.42,1.25,.8,hd?12:6,hd?10:5),{c:[ten[0]*.9,ten[1]*.78,ten[2]*.72],r:.6}); if(o.kupe) E(kure(.008,s*.098,KY-.045,.006,1,1.5,1,7,6),{c:ALTIN,r:.25,m:1}); }
+  for(const s of [-1,1]){ E(kure(.024,s*.092,KY-.008,.012,.42,1.25,.8,hd?12:5,hd?10:4),{c:[ten[0]*.9,ten[1]*.78,ten[2]*.72],r:.6}); if(o.kupe) E(kure(.008,s*.098,KY-.045,.006,1,1.5,1,7,6),{c:ALTIN,r:.25,m:1}); }
   const gz=.0345, gy=KY+.012;
   if(hd) for(const s of [-1,1]){ const X=s*gz, Z=-.0722, r=.0168; E(kure(r,X,gy,Z,1,1,1,18,14),{c:"#d8cfc4",r:.25}); E(kure(.0086,X,gy-.0004,Z-r+.0046,1,1,.62,16,12),{c:o.goz||"#4a2a14",r:.15}); E(kure(.0042,X,gy-.0004,Z-r+.0014,1,1,.6,12,9),{c:"#050303",r:.1}); E(kure(.0013,X-.0028,gy+.0034,Z-r-.0014,1,1,.6,6,5),{c:[4,4,4],r:.1});
       const kp=(t,rx,k)=>{ const g=new T.SphereGeometry(r*1.075,20,10,0,Math.PI*2,0,t); g.applyMatrix4(_m.compose(_p.set(X,gy,Z),_q.setFromEuler(_e.set(rx,0,s*(dar?.12:.04))),_s.set(1.06,1,1))); E(g,{c:k,r:.6}); };
@@ -93,7 +94,7 @@ function insan(b,o){
   if(!o.binek){ const Af=(x,y)=>[.95+oy,oz,.5*Math.min(1,Math.abs(x-ox)/.1)*Math.min(1,Math.max(0,(1.0-(y-oy))/.3)),x>ox?0:Math.PI];
     if(o.kusak2){ Y([[0,1.02,0,.172,.135],[0,.93,0,.186,.158],[0,.84,0,.19,.17]],{c:o.kaftan,r:.9,Af},14); for(const z of [-.165,.17]) Y([[0,1.0,z*.86,.075,.012],[0,.74,z*1.06,.085,.012],[0,.55,z*1.12,.08,.01]],{c:o.kusak2,r:.95,Af},8); }
     else if(o.levha){ Y([[0,1.05,0,.176,.138],[0,.9,0,.2,.175]],{c:o.salvar,r:.9,Af},12); for(let i=0;i<9;i++){ const a=i/9*Math.PI*2, c=Math.sin(a), d=Math.cos(a); b.ekle(yer(new T.BoxGeometry(.135,.28,.022,1,4,1),c*.215+ox,.885+oy,d*.185+oz,-.14*d,a,0),{c:o.levha,r:.45,m:.35,Af}); } }
-    else { Y([[0,1.08,0,.172,.135],[0,.95,0,.2,.17],[0,.8,.01,.235,.215],[0,.62,.015,.268,.255],[0,et+.05,.02,.292,.285]],{c:o.kaftan,r:o.kr??.92,m:o.km||0,Af},27,null,[9,.085]); Y([[0,et+.055,.02,.294,.287],[0,et,.02,.297,.292]],{c:ser||o.kaftan,r:.8,Af},27,null,[9,.085,1]);
+    else { Y([[0,1.08,0,.172,.135],[0,.95,0,.2,.17],[0,.8,.01,.235,.215],[0,.62,.015,.268,.255],[0,et+.05,.02,.292,.285]],{c:o.kaftan,r:o.kr??.92,m:o.km||0,Af},o.hd?27:24,null,[8,.085]); Y([[0,et+.055,.02,.294,.287],[0,et,.02,.297,.292]],{c:ser||o.kaftan,r:.8,Af},24,null,[8,.085,1]);
       if(ser) for(const s of [-1,1]) Y([[s*.012,1.06,-.137,.01,.006],[s*.02,.8,-.222,.012,.006],[s*.03,et+.04,-.292,.013,.006]],{c:ser,r:.5,m:.35,Af},4); }
     if(ser&&!o.gm&&!o.levha&&!o.kusak2){ Y([[0,1.46,-.126,.016,.007],[0,1.31,-.15,.018,.008],[0,1.14,-.133,.018,.008]],{c:ser,r:.5,m:.4},5); for(const s of [-1,1]) for(let i=0;i<5;i++) G(kutu(.08-.006*Math.abs(i-3),.011,.01,s*.048,1.16+i*.058,-.139-.012*Math.sin(i),0,s*.18),{c:ser,r:.5,m:.4}); } }
   else for(const s of [-1,1]) Y([[s*.06,1.08,.03,.15,.13],[s*.24,.93,-.05,.165,.17],[s*.37,.78,-.1,.12,.19],[s*.41,.6,-.08,.07,.17]],{c:o.kaftan,r:.9},10);
@@ -112,7 +113,7 @@ function insan(b,o){
   kafa(b,o,ox,oy,oz); baslik(Y,G,o.bas,o);
   if(o.bust&&!o.kollu) return;
   // sağ kol (silah), sol kol
-  const kc=o.kolr||o.kaftan, kr=o.gr??.9, km=o.kolm||0, el=(x,y,z,A,B)=>{ G(kure(.043,x,y,z,.95,1.05,1.1,8,6),{c:tn,r:.68,A,B}); G(yol([[x*.98,y+.028,z+.012,.014,.014],[x*.86,y+.03,z-.022,.014,.014],[x*.83,y+.008,z-.036,.009,.009]],5),{c:tn,r:.68,A,B}); G(kutu(.058,.013,.03,x,y-.008,z-.036),{c:kar(tn,"#2a1206",.25),r:.7,A,B}); };
+  const kc=o.kolr||o.kaftan, kr=o.gr??.9, km=o.kolm||0, el=(x,y,z,A,B)=>{ G(kure(.043,x,y,z,.95,1.05,1.1,7,5),{c:tn,r:.68,A,B}); G(yol([[x*.98,y+.028,z+.012,.014,.014],[x*.86,y+.03,z-.022,.014,.014],[x*.83,y+.008,z-.036,.009,.009]],5),{c:tn,r:.68,A,B}); G(kutu(.058,.013,.03,x,y-.008,z-.036),{c:kar(tn,"#2a1206",.25),r:.7,A,B}); };
   Y([[.165,1.45,0,.08,.085],[.225,1.385,.008,.09,.095],[.262,1.26,.022,.072,.078],[.28,1.14,.03,.058,.062]],{c:kc,r:kr,m:km,A:kol1,B:V},9); Y([[.28,1.165,.04,.058,.06],[.272,1.1,-.06,.058,.056],[.262,1.1,-.16,.048,.046],[.25,1.1,-.25,.036,.036]],{c:o.kolluk||kc,r:kr,m:km,A:kol1,B:V},9); Y([[.256,1.1,-.215,.046,.046],[.251,1.1,-.25,.046,.046]],{c:o.manset||ALTIN,r:.45,m:.5,A:kol1,B:V},8); el(.25,1.1,-.29,kol1,V);
   if(o.silah==="yay"){ const q=ek(1.42,0,.05,0); Y([[-.165,1.45,0,.08,.085],[-.21,1.38,-.2,.074,.074],[-.2,1.36,-.42,.055,.055],[-.18,1.36,-.57,.04,.04]],{c:kc,r:kr,A:q},9); G(kure(.043,-.18,1.36,-.62,1,1.05,1.05,8,6),{c:tn,r:.68,A:q});
     const Q={c:o.yayr||"#6b3d1a",r:.5,A:q}; Y([[-.18,1.95,-.5,.008,.01],[-.18,1.86,-.64,.014,.02],[-.18,1.6,-.72,.016,.026],[-.18,1.36,-.64,.018,.026],[-.18,1.12,-.72,.016,.026],[-.18,.86,-.64,.014,.02],[-.18,.77,-.5,.008,.01]],Q,5);
