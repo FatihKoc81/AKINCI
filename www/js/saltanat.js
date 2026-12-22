@@ -231,13 +231,25 @@ function ilSec(id){
   const hedef = seferHedefleri(d,k).includes(id), bizim = s.sahip===k.devlet, huk = dev(k.devlet).hukumdar===k.id;
   UI.modal(`<div class="ust-y">${S.ad.toLocaleUpperCase("tr")}</div><h3>${I.ad}</h3>
    <div class="stat">Sahibi <span style="color:${S.renk};font-weight:800">${S.ad}</span></div><div class="stat">Hükümdarı <span>${hk?hk.ad:"—"}</span></div>
-   <div class="stat">Yıllık gelir <span>${fmt(I.gelir*300)} akçe</span></div><div class="stat">Kale <span>${s.kale}/12</span></div><div class="stat">${S.id===k.devlet?"Sancakbeyi":"Ordusu"} <span>${S.id===k.devlet?(vali?vali.ad:"boş"):fmt(S.ordu)}</span></div>
+   <div class="stat">Yıllık gelir <span>${fmt(M.gelir(d,id)*300)} akçe</span></div><div class="stat">Kale <span>${s.kale}/12</span></div><div class="stat">${S.id===k.devlet?"Sancakbeyi":"Ordusu"} <span>${S.id===k.devlet?(vali?vali.ad:"boş"):fmt(S.ordu)}</span></div>
    ${S.ittifak&&S.ittifak[k.devlet]?`<p>Bu devletle akrabalık ittifakın var.</p>`:""}
    ${hedef?`<button class="btn mavi" data-a="sefer:${id}">${Sim('kilic')} Sefere çık (2 emir)</button>`:""}
+   ${bizim?imarHtml(d,k,id):""}
+   ${!bizim?`<button class="btn koyu" data-a="elciAc:${S.id}">${Sim('tomar')} Elçi gönder</button>`:""}
    ${bizim&&huk&&S.baskent!==id?`<button class="btn koyu" data-a="sancakVer:${id}">Sancağı birine ver</button>`:""}
    <button class="btn koyu" onclick="UI.modalKapat()">Kapat</button>`);
   const el = document.querySelector(".il.secili"); if (el) el.classList.remove("secili");
 }
+const YAPI_SIM = {carsi:"kese", kisla:"kilic", sur:"kale"};
+function imarHtml(d,k,il){ const l = Object.keys(M.YAPI).map(t=>[t,M.imarDurum(d,k,il,t)]).filter(x=>x[1]); if (!l.length) return "";
+  return `<div class="bolum" style="margin-top:10px">İmar (1 emir)</div><div class="imar">${l.map(([t,y])=>`<button data-a="imar:${il}:${t}" ${y.dolu||!y.yeter?"disabled":""}><span>${Sim(YAPI_SIM[t])}</span><b>${y.ad} ${y.n}/${y.en}</b><small>${y.etki}</small><em>${y.dolu?"Tamam":fmt(y.bedel)+" akçe"}</em></button>`).join("")}</div>`; }
+function elciAc(id){ const d = durum.d, k = ben(), S = dev(id), y = M.elciDurum(d,k,id), yetki = ["hukumdar","sadrazam","vezir"].includes(k.gorev); if (!y) return; const yz = x=>"%"+Math.round(x*100), h = d.karakterler[S.hukumdar];
+  UI.modal(`${h?`<div style="display:flex;justify-content:center;margin-bottom:6px">${yuz(h,84)}</div>`:""}<div class="ust-y">ELÇİLİK</div><h3>${S.ad}</h3>
+   <div class="stat">Dostluk <span>${y.dost>0?"+":""}${y.dost}</span></div><div class="stat">Ordusu <span>${fmt(S.ordu)}</span></div>${y.muttefik?`<p>Bu devletle ittifakın var.</p>`:""}
+   ${!yetki?`<p>Elçiyi hükümdar, sadrazam ya da vezir gönderir. Yükseldikçe bu kapı sana da açılır.</p>`:y.oyuncu?`<p>Bu devletin başında bir oyuncu var. Siyasi evlilikle yakınlaşabilirsin.</p>`:`
+   <button class="btn koyu" data-a="elci:${id}:hediye">Hediye gönder (${fmt(M.ELCI_BEDEL)} akçe)</button>
+   ${y.muttefik?"":`<button class="btn mavi" data-a="elci:${id}:ittifak">İttifak öner (şans ${yz(y.ittifakSans)})</button><button class="btn" data-a="elci:${id}:harac" ${y.haracSans?"":"disabled"}>Haraç iste (${y.haracSans?"şans "+yz(y.haracSans):"ordun yetmiyor"})</button>`}`}
+   <button class="btn koyu" onclick="UI.modalKapat()">Kapat</button>`); }
 function divan(d,k,D){
   const ks = Object.values(d.karakterler).filter(c=>canli(c)&&c.devlet===D.id);
   const sira = {hukumdar:0,valide:1,sadrazam:2,vezir:3,kaptan:4,serasker:5,seyh:6,sehzade:7,hatun:8,sultan:9,prenses:10,bey:11};
@@ -305,14 +317,16 @@ function olayGoster(){ const k = ben(); if (!k || !k.olay) return; const o = k.o
 
 /* ---------- savaş bağlantısı ---------- */
 // kartlardaki birlik adları kültüre göre
-const BIRLIK_AD = Object.fromEntries(Object.entries({bati:["Mızraklı Piyade","Kılıçlı Muhafız","Atlı Okçu","Şövalye","Bombard","Kraliyet Süvarisi"], mogol:["Mızraklı Nöker","Keşig Muhafızı","Bozkır Okçusu","Ağır Süvari","Kuşatma Topu","Tümen Süvarisi"], arap:["Mızraklı Piyade","Saray Muhafızı","Atlı Okçu","Memlük Süvarisi","Kuşatma Topu","Hassa Süvarisi"], dogu:["Mızraklı Piyade","Kılıç Kalkanlı","Atlı Okçu","Zırhlı Süvari","Ateş Topu","İmparator Muhafızı"], japon:["Yari Aşigaru","Samuray","Atlı Okçu","Atlı Samuray","Taş Top","Hatamoto"], hint:["Mızraklı Piyade","Raca Muhafızı","Atlı Okçu","Zırhlı Süvari","Kuşatma Topu","Hassa Süvarisi"], yerli:["Mızraklı Savaşçı","Jaguar Savaşçısı","Okçular","Kartal Savaşçısı","Sapancılar","Reis ve Muhafızları"]}).map(([k,v])=>[k,Object.fromEntries(["solak","yeniceri","akinci","deli","top","boru"].map((b,i)=>[b,v[i]]))]));
+const BIRLIK_AD = Object.fromEntries(Object.entries({bati:["Mızraklı Piyade","Kılıçlı Muhafız","Atlı Okçu","Şövalye","Bombard","Kraliyet Süvarisi"], mogol:["Mızraklı Nöker","Keşig Muhafızı","Bozkır Okçusu","Ağır Süvari","Kuşatma Topu","Tümen Süvarisi"], arap:["Mızraklı Piyade","Saray Muhafızı","Atlı Okçu","Memlük Süvarisi","Kuşatma Topu","Hassa Süvarisi"], dogu:["Mızraklı Piyade","Kılıç Kalkanlı","Atlı Okçu","Zırhlı Süvari","Ateş Topu","İmparator Muhafızı"], japon:["Yari Aşigaru","Samuray","Atlı Okçu","Atlı Samuray","Taş Top","Hatamoto"], hint:["Mızraklı Piyade","Raca Muhafızı","Atlı Okçu","Zırhlı Süvari","Kuşatma Topu","Savaş Fili"], yerli:["Mızraklı Savaşçı","Jaguar Savaşçısı","Okçular","Kartal Savaşçısı","Sapancılar","Reis ve Muhafızları"]}).map(([k,v])=>[k,Object.fromEntries(["solak","yeniceri","akinci","deli","top","boru"].map((b,i)=>[b,v[i]]))]));
 // savaşta iki tarafın giysisi ve sancağı kendi kültürüne göre
-function giysi(sv){ const D = dev(ben().devlet), X = sv.dusDev ? dev(sv.dusDev) : D, TK = {japon:2, cin:3, kore:3, viet:3, nahua:4, kecua:4, kuzey:4, guney:4, okyanus:4, hint:5, tay:5, afrika:6}, t = E => TK[E.kul] || (E.din==="m" || E.kul==="mogol" ? 1 : -1); return {bizTip:t(D), dusTip:t(X), bizRenk:D.id==="osmanli"?null:D.renk, adlar:BIRLIK_AD[({turk:"-",mogol:"mogol",arap:"arap",fars:"arap",afrika:"arap",malay:"arap",cin:"dogu",kore:"dogu",viet:"dogu",japon:"japon",hint:"hint",tay:"hint",nahua:"yerli",kecua:"yerli",kuzey:"yerli",guney:"yerli",okyanus:"yerli"})[D.kul]||"bati"]}; }
+function giysi(sv){ const D = dev(ben().devlet), X = sv.dusDev ? dev(sv.dusDev) : D, TK = {japon:2, cin:3, kore:3, viet:3, nahua:4, kecua:4, kuzey:4, guney:4, okyanus:4, hint:5, tay:5, afrika:6}, t = E => TK[E.kul] || (E.din==="m" || E.kul==="mogol" ? (E.id==="osmanli" ? 1 : 7) : -1), T2 = t(X); return {bizTip:t(D), dusTip:X===D&&T2===1?7:T2, bizRenk:D.id==="osmanli"?null:D.renk, adlar:BIRLIK_AD[({turk:"-",mogol:"mogol",arap:"arap",fars:"arap",afrika:"arap",malay:"arap",cin:"dogu",kore:"dogu",viet:"dogu",japon:"japon",hint:"hint",tay:"hint",nahua:"yerli",kecua:"yerli",kuzey:"yerli",guney:"yerli",okyanus:"yerli"})[D.kul]||"bati"]}; }
 function savasBaslat(sv){
+  const b_ = ben(), bD = dev(b_.devlet), bY = yas(b_), kural = M.ILLER[sv.il]&&M.ILLER[sv.il].dunya||M.SUNUCULAR[durum.sid].cihan, rz = Math.random();
+  const vakit = sv.darbe ? "gece" : rz<.2 ? "gece" : rz<.42 ? "yagmur" : "";
   const oran = Math.max(.3, Math.min(3, (sv.ordu+2000)/(sv.bizOrdu+2000)));
   const guc = Math.max(.8, Math.min(2.8, .7 + oran*.6 + sv.kale*.04));
   const bizCan = Math.max(.7, Math.min(1.6, 1/Math.sqrt(oran)));
-  Savas.baslat({ad:sv.darbe?"Saray Darbesi":sv.isyan?"Taht Kavgası":sv.akin?sv.ad+" Akını":sv.bagimsizlik?"Bağımsızlık Savaşı":sv.ad+" Seferi", dusman:sv.dusman, renk:sv.renk||"#777", can:Math.round(500 + sv.kale*90 + Math.sqrt(sv.ordu)*3), guc, kale:sv.kale>=6, deniz:sv.deniz, ...(M.ILLER[sv.il]&&M.ILLER[sv.il].dunya||M.SUNUCULAR[durum.sid].cihan ? giysi(sv) : {}), arazi:M.ILLER[sv.il]&&M.ILLER[sv.il].dunya ? M.ILLER[sv.il].arazi : ["sam","kahire","kudus","bagdat","halep","diyarbakir"].includes(sv.il)?"col":["erzurum","tebriz","kirim","kefe"].includes(sv.il)?"kar":"", bizCanCarpan:bizCan,
+  Savas.baslat({ad:sv.darbe?"Saray Darbesi":sv.isyan?"Taht Kavgası":sv.akin?sv.ad+" Akını":sv.bagimsizlik?"Bağımsızlık Savaşı":sv.ad+" Seferi", dusman:sv.dusman, renk:sv.renk||"#777", can:Math.round(500 + sv.kale*90 + Math.sqrt(sv.ordu)*3), guc, kale:sv.kale>=6, deniz:sv.deniz, vakit, komutan:kural?(b_.portre?{u:`img/${b_.portre}.jpg`}:{yz:Yuz.anahtar(b_,bD,bY), u:Yuz(b_,bD,bY)}):null, ...(M.ILLER[sv.il]&&M.ILLER[sv.il].dunya||M.SUNUCULAR[durum.sid].cihan ? giysi(sv) : {}), arazi:M.ILLER[sv.il]&&M.ILLER[sv.il].dunya ? M.ILLER[sv.il].arazi : ["sam","kahire","kudus","bagdat","halep","diyarbakir"].includes(sv.il)?"col":["erzurum","tebriz","kirim","kefe"].includes(sv.il)?"kar":"", bizCanCarpan:bizCan,
     cekil:()=>sonucGonder(false, 1, true),
     bitti:(z,y,ist)=>sonucGonder(z, 1-ist.oran, false, ist)});
 }
@@ -343,7 +357,7 @@ const A = {
   emir:t=>calistir({tur:t}), emirK:(t,kim)=>calistir({tur:t, kim}),
   isyan:()=>UI.modal(`<h3>İsyan</h3><p>Tahtı zorla almak istiyorsun. Kazanırsan hükümdar olursun; kaybedersen kellen gider.</p><button class="btn mavi" data-a="isyanOnay">İsyan bayrağını aç</button><button class="btn koyu" onclick="UI.modalKapat()">Vazgeç</button>`),
   isyanOnay:()=>calistir({tur:"isyan"}),
-  sefer:il=>calistir({tur:"sefer", il}),
+  sefer:il=>calistir({tur:"sefer", il}), elciAc, elci:(dv,is)=>calistir({tur:"elci", dev:dv, is}), imar:(il,yapi)=>calistir({tur:"imar", il, yapi}, ()=>{ UI.yenile(); ilSec(il); }),
   kisi:kisiEylem, ata:(kim,gorev)=>calistir({tur:"ata", kim, gorev}),
   idam:kim=>{ const c = durum.d.karakterler[kim]; UI.modal(`<h3>Ferman</h3><p>${c.ad} için idam fermanı yazılsın mı? Bu geri alınamaz.</p><button class="btn mavi" data-a="idamOnay:${kim}">Fermanı mühürle</button><button class="btn koyu" onclick="UI.modalKapat()">Vazgeç</button>`); },
   idamOnay:kim=>calistir({tur:"idam", kim}),

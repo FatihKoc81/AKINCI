@@ -126,15 +126,16 @@ EKRAN.seferDetay = function(i){
 };
 function desteOzet(){ return `<div class="bolum">Destem <button class="kbtn gr" style="float:right;font-size:12px;padding:5px 10px" data-a="git:deste">Değiştir</button></div>
   <div class="izgara kucuk" style="grid-template-columns:repeat(7,1fr);gap:5px">${[P.deste.kahraman,...P.deste.birlik,...P.deste.guc].map(k=>kartHtml(k)).join("")}</div>`; }
+const KARSI_TIP = ad=>/Safev|Meml|Karaman|Akkoyun|Timur|Karesi|Germiyan|Dulkadir/i.test(ad) ? {dusTip:7} : {};
 function seferBasla(i){
   const s = SEFER[i];
-  Savas.baslat({ad:s.ad+" "+s.yil, dusman:s.dusman, renk:s.renk, can:s.can, guc:s.guc, kale:s.kale, deniz:s.deniz, arazi:s.arazi,
+  Savas.baslat({ad:s.ad+" "+s.yil, dusman:s.dusman, renk:s.renk, can:s.can, guc:s.guc, kale:s.kale, deniz:s.deniz, arazi:s.arazi, vakit:{2:"gece",7:"gece",10:"yagmur"}[i], ...KARSI_TIP(s.dusman),
     bitti:(z,y,ist)=>sonuc({tur:"sefer", i, zafer:z, yildiz:y, ist, guc:s.guc})});
 }
 function hizli(){
   const lv = seviye(), dusmanlar = [["Haçlı Ordusu","#c8ccd6"],["Bizans Tekfurları","#7a3fa8"],["Safevî Süvarileri","#1f9a8a"],["Memlük Ordusu","#cf9a2a"],["Macar Şövalyeleri","#5b8a2a"],["Venedik Levendleri","#2f6fae"]];
   const d = dusmanlar[Math.random()*dusmanlar.length|0], guc = Math.min(2.6, .9 + lv*.09);
-  Savas.baslat({ad:"Hızlı Savaş", dusman:d[0], renk:d[1], can:Math.round(650+lv*55), guc, deniz:Math.random()<.15, arazi:["","","col","kar"][Math.random()*4|0],
+  Savas.baslat({ad:"Hızlı Savaş", dusman:d[0], renk:d[1], can:Math.round(650+lv*55), guc, deniz:Math.random()<.15, arazi:["","","col","kar"][Math.random()*4|0], vakit:["","","gece","yagmur"][Math.random()*4|0], kale:Math.random()<.4, ...KARSI_TIP(d[0]),
     bitti:(z,y,ist)=>sonuc({tur:"hizli", zafer:z, yildiz:y, ist, guc})});
 }
 function sonuc(r){

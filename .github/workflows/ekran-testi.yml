@@ -14,13 +14,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ne: [ savas1, savas2, savas3, savas4, denge, cihan, arayuz, modeller ]
+        ne: [ savas1, savas2, savas3, savas4, savas5, savas6, denge, cihan, arayuz, modeller ]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
       - run: npm install --no-audit --no-fund && npm install --no-save --no-audit --no-fund --ignore-scripts playwright-core@1
+      - run: node test/kurallar.js
       - run: |
           python3 -m http.server 8080 >/dev/null 2>&1 &
           sleep 1; NE=${{ matrix.ne }} timeout 420 node test/ekran.js

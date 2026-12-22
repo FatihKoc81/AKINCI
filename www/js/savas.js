@@ -38,6 +38,9 @@ function boyutla(){
   if(u3){ DH=600; G.ustY=78; G.altY=554; return; }
   if(G){G.ustY=Math.round(Math.max(96,Math.min(150,DH*.26)));G.altY=DH-46;} bgHazirla();
 }
+const vakitAd=()=>{ const c=G&&G.c||{}; return c.vakit==="gece"&&!c.deniz?"gece":c.vakit==="yagmur"&&!c.arazi?"yagmur":""; };
+// ülkenin kendi askeriyle çizilmiş kart resmi (Türk kartlarının özgün resimleri kalır)
+const kartlar={}; function kartResmi(k){ const c=G&&G.c||{}, z=`url(img/${BIRLIK[k].resim}.jpg)`; if(!c.bizTip||c.bizTip===1||!uc()) return z; const a=k+c.bizTip+c.bizRenk; if(!(a in kartlar)){ try{ kartlar[a]=window.Sahne3D.kart(k,c.bizTip,c.bizRenk); }catch(e){ console.warn("kart: "+e.message); kartlar[a]=null; } } return kartlar[a]?`url(${kartlar[a]})`:z; }
 function birimOzellik(tur){
   const b=BIRLIK[tur], c=G.car, h=c.h, sv=(P.kartlar[tur]||{sv:1}).sv, svc=1+(sv-1)*.08;
   let can=b.can*c.can*svc, hasar=b.hasar*c.hasar*svc, menzil=b.menzil, hiz=b.hiz*(1+(h.hiz||0)), enerji=b.enerji;
@@ -53,14 +56,16 @@ function baslat(c){
   G.pCan=G.pMax; G.dCan=G.dMax;
   for(const k in jeton) delete jeton[k];
   UI.ekranGoster("savas"); panelKur(); boyutla(); if(uc()) window.Sahne3D.baslat(G);
-  $("sBaslik").textContent=c.ad; $("sDusman").textContent=c.dusman; $("sKomutan").style.backgroundImage=`url(img/${KAHRAMAN[P.deste.kahraman].resim}.jpg)`;
-  $("sHiz").innerHTML=Sim('hiz1'); Ses.mod("savas"); Ses.sfx("boru"); UI.toast(c.ad,1800);
+  $("sBaslik").textContent=c.ad; $("sDusman").textContent=c.dusman; { const ko=$("sKomutan"); if(c.komutan&&c.komutan.yz) ko.dataset.yz=c.komutan.yz; else delete ko.dataset.yz; ko.style.backgroundImage=c.komutan?`url("${c.komutan.u}")`:`url(img/${KAHRAMAN[P.deste.kahraman].resim}.jpg)`; }
+  $("sHiz").innerHTML=Sim('hiz1'); Ses.mod("savas"); Ses.sfx("boru"); UI.toast(c.ad,1800); { const v=vakitAd(), g0=G; if(v) setTimeout(()=>{ if(G===g0&&!G.bitti) UI.toast(v==="gece"?"Gece savaşı: okçuların menzili kısa":"Yağmur: okçular ve toplar zayıf",2200); },2100); }
   for(let y=0;y<3;y++){ const u=birimYap(P.deste.birlik[y%P.deste.birlik.length],1,y); u.y-=30; const e=birimYap(y===1?"yeniceri":"solak",-1,y); e.y+=30; }
   son=performance.now(); cancelAnimationFrame(dongu); dongu=requestAnimationFrame(kare);
 }
 function birimYap(tur,taraf,yol){
   const b=BIRLIK[tur], biz=taraf===1;
   const oz=biz?birimOzellik(tur):{can:b.can*(.7+G.c.guc*.17),hasar:b.hasar*(.75+G.c.guc*.12),menzil:b.menzil,hiz:b.hiz,enerji:b.enerji};
+  // hava ve vakit iki tarafı da etkiler: yağmurda yay kirişi ıslanır, gece uzak görünmez
+  if(b.okcu&&G.c.vakit==="yagmur"&&!G.c.arazi) oz.hasar*=.85; if(b.okcu&&G.c.vakit==="gece"&&!G.c.deniz) oz.menzil*=.85;
   const u={tur,b,oz,taraf,yol,x:YOLLAR[yol]*DW+rnd(-11,11),y:biz?G.altY-10:G.ustY+12,can:oz.can,max:oz.can,bek:rnd(0,.3),dur:false,vurT:0,adim:Math.random()*6,olum:0};
   G.birim.push(u); return u;
 }
@@ -160,7 +165,7 @@ function gucKullan(k){
   panelYenile();
 }
 function panelKur(){
-  $("sBirlik").innerHTML=P.deste.birlik.map(k=>{const b=BIRLIK[k];return `<button class="skart n-${b.n}" data-b="${k}" style="background-image:url(img/${b.resim}.jpg)"><span class="sen">${birimOzellik(k).enerji}</span><span class="sad">${(G&&G.c.adlar&&G.c.adlar[k])||b.ad}</span><i class="sort"></i></button>`;}).join("");
+  $("sBirlik").innerHTML=P.deste.birlik.map(k=>{const b=BIRLIK[k];return `<button class="skart n-${b.n}" data-b="${k}" style="background-image:${kartResmi(k)}"><span class="sen">${birimOzellik(k).enerji}</span><span class="sad">${(G&&G.c.adlar&&G.c.adlar[k])||b.ad}</span><i class="sort"></i></button>`;}).join("");
   $("sGuc").innerHTML=P.deste.guc.map(k=>{const g=GUC[k];return `<button class="skart guc n-${g.n}" data-g="${k}" style="background-image:url(img/${g.resim}.jpg)"><span class="sen">${g.enerji}</span><span class="sad">${g.ad}</span><i class="sort"></i></button>`;}).join("");
   document.querySelectorAll("#sBirlik .skart").forEach(b=>b.onpointerdown=e=>{e.preventDefault();Ses.baslat();oyuncuCikar(b.dataset.b);});
   document.querySelectorAll("#sGuc .skart").forEach(b=>b.onpointerdown=e=>{e.preventDefault();gucKullan(b.dataset.g);});
@@ -174,7 +179,7 @@ function panelYenile(){
   $("sPHpT").textContent=Math.ceil(G.pCan)+" / "+Math.round(G.pMax); $("sDHpT").textContent=Math.ceil(G.dCan)+" / "+Math.round(G.dMax);
   document.querySelectorAll("#sBirlik .skart").forEach(b=>{ const e=birimOzellik(b.dataset.b).enerji; b.classList.toggle("yok",G.enerji<e); b.querySelector(".sort").style.height=Math.max(0,1-G.enerji/e)*100+"%"; });
   document.querySelectorAll("#sGuc .skart").forEach(b=>{ const g=GUC[b.dataset.g], bk=G.bekle[b.dataset.g]||0; b.classList.toggle("yok",G.enerji<g.enerji||bk>0); b.querySelector(".sort").style.height=(bk>0?bk/(g.bekle*(1-(G.car.h.gucBekle||0)))*100:Math.max(0,1-G.enerji/g.enerji)*100)+"%"; });
-  $("sDurum").textContent=G.mehterT>0?`Mehter ${Math.ceil(G.mehterT)} sn`:G.kalkanT>0?`Kalkan ${Math.ceil(G.kalkanT)} sn`:"";
+  $("sDurum").textContent=G.mehterT>0?`Mehter ${Math.ceil(G.mehterT)} sn`:G.kalkanT>0?`Kalkan ${Math.ceil(G.kalkanT)} sn`:vakitAd()==="gece"?"Gece":vakitAd()==="yagmur"?"Yağmur":"";
 }
 
 /* ---------- ÇİZİM ---------- */
@@ -286,7 +291,7 @@ function surCiz(){ // düşman hattı: can azaldıkça yangın büyür
 }
 function ustCiz(){ // 3D sahnenin üstüne can çubukları ve hasar sayıları
   const S=window.Sahne3D, k=olcek*dpr; cx.setTransform(1,0,0,1,0,0); cx.clearRect(0,0,cv.width,cv.height); cx.setTransform(dpr,0,0,dpr,0,0);
-  for(const u of G.birim){ if(u.olum) continue; const at=u.b.cls==="cav"||u.b.cls==="eli"||u.b.cls==="rng", [x,y,on]=S.ekran(u.x,u.y,at?4.6:u.tur==="top"?3.2:3.9); if(!on) continue; const w=30, o=Math.max(0,u.can/u.max);
+  for(const u of G.birim){ if(u.olum) continue; const [x,y,on]=S.ekran(u.x,u.y,S.boyu(u)); if(!on) continue; const w=30, o=Math.max(0,u.can/u.max);
     cx.fillStyle="rgba(8,5,4,.72)"; cx.fillRect(x-w/2-1,y-1,w+2,5.5); cx.fillStyle=u.taraf===1?"#58d06f":"#f0553f"; cx.fillRect(x-w/2,y,w*o,3.5); cx.fillStyle="rgba(255,255,255,.28)"; cx.fillRect(x-w/2,y,w*o,1.2); }
   cx.font="bold 13px sans-serif"; cx.textAlign="center"; cx.lineWidth=3; cx.strokeStyle="rgba(0,0,0,.75)";
   for(const y of G.yazi){ const [px,py,on]=S.ekran(y.x,y.y+12,3.2+(.7-y.t)*3); if(!on) continue; cx.globalAlpha=Math.min(1,y.t*2); cx.strokeText(y.s,px,py); cx.fillStyle=y.r; cx.fillText(y.s,px,py); } cx.globalAlpha=1;

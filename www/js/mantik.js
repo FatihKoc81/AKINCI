@@ -250,7 +250,8 @@ function birAy(d){
   // devletler
   for (const D of Object.values(d.devletler)) {
     if (!toprak[D.id]) continue; const iller = toprak[D.id].filter(i=>d.iller[i].sahip===D.id); if (!iller.length) continue;
-    D.hazine += iller.reduce((t,il)=>t+ILLER[il].gelir,0) * 25;
+    D.hazine += Math.round(iller.reduce((t,il)=>t+gelir(d,il),0) * 25);
+    for (const il of iller) { const y = d.iller[il].yapi; if (y && y.kisla) D.ordu += y.kisla * 45; }
     for (const a in D.ittifak) if (D.ittifak[a] <= d.ay) delete D.ittifak[a];
     const h = d.karakterler[D.hukumdar];
     if (!canli(h)) { veraset(d, D); continue; }
@@ -322,6 +323,8 @@ function veraset(d, D){
 function yzDevlet(d, D, iller, grup){
   // ordu besle
   if (D.hazine > 6000) { const h = Math.floor((D.hazine-4000)/2); D.hazine -= h; D.ordu += Math.floor(h/2); }
+  // zaman zaman imar eder
+  if (D.hazine > 5000 && Math.random() < 0.015) { const il = sec(iller), y = d.iller[il].yapi = d.iller[il].yapi||{}, t = Math.random()<.6?"carsi":"kisla"; if ((y[t]||0) < 3) { y[t] = (y[t]||0)+1; D.hazine -= 1500*y[t]; } }
   // boş makamları doldur
   const kisiler = grup.filter(c=>canli(c)&&c.devlet===D.id);
   if (!kisiler.some(c=>c.gorev==="sadrazam")) {
@@ -404,6 +407,21 @@ const OLAY_R = [
 ];
 function olayUret(d, k){ const D = d.devletler[k.devlet]; const L = D && D.hukumdar===k.id ? OLAY_H : (k.rutbe!=null && k.rutbe<=5 && Math.random()<.65) ? OLAY_R : OLAY_K; const o = JSON.parse(JSON.stringify(sec(L))); o.id = "o"+d.ay+"_"+(Math.random()*1e4|0); return o; }
 
+/* ---------------- İMAR VE ELÇİLİK ---------------- */
+const YAPI = {
+  carsi:{ad:"Çarşı",  en:5, bedel:n=>1500*(n+1), etki:"Vilayetin geliri +%20"},
+  kisla:{ad:"Kışla",  en:5, bedel:n=>2000*(n+1), etki:"Her ay +45 asker"},
+  sur:  {ad:"Surlar", en:12, bedel:n=>700*(n+1), etki:"Kale bir kademe güçlenir"}
+};
+function gelir(d, il){ const y = (d.iller[il]||{}).yapi; return ILLER[il].gelir * (1 + .2*((y&&y.carsi)||0)); }
+// hükümdar hazineden, sancak sahibi kendi kesesinden (dörtte bir bedelle) yaptırır
+function imarDurum(d, k, il, tur){ const s = d.iller[il], Y = YAPI[tur], D = d.devletler[k.devlet]; if (!s || !Y || s.sahip!==D.id) return null; const huk = D.hukumdar===k.id; if (!huk && k.il!==il) return null;
+  const n = tur==="sur" ? s.kale : ((s.yapi||{})[tur]||0), b = Y.bedel(n), bedel = huk ? b : Math.round(b/4); return {n, en:Y.en, dolu:n>=Y.en, bedel, kasa:huk?"hazine":"kese", yeter:(huk?D.hazine:(k.kese||0))>=bedel, ad:Y.ad, etki:Y.etki}; }
+const ELCI_BEDEL = 1500;
+function elciDurum(d, k, id){ const D = d.devletler[k.devlet], S = d.devletler[id]; if (!S || S===D || !devletIlleri(d,id).length) return null;
+  const dost = (D.dost||{})[id]||0, ben_ = devletIlleri(d,D.id).length, o = devletIlleri(d,id).length, h = d.karakterler[S.hukumdar];
+  return {dost, muttefik:(D.ittifak[id]||0)>d.ay, ittifakSans:Math.max(.03, Math.min(.92, .1 + dost*.011 + (D.din===S.din?.12:-.04) + Math.min(.15,(ben_-o)*.012) + k.siyaset*.015)), haracSans:D.ordu < S.ordu*1.5 ? 0 : Math.min(.85, .15 + (D.ordu/(S.ordu+3000)-1.5)*.14 + k.siyaset*.01), oyuncu:!!(h&&h.oyuncu)}; }
+
 /* ---------------- EYLEMLER ---------------- */
 const YETKI = {
   sefer:["hukumdar","sadrazam","vezir","kaptan","serasker"],
@@ -438,9 +456,31 @@ function eylem(d, oyuncu, e, simdi){
       if (!YETKI.vergi.includes(k.gorev) && !vali) return hata("Vergi toplamaya yetkin yok.");
       if (!harca(1)) return hata("Emir hakkın yok.");
       const iller = YETKI.vergi.includes(k.gorev) ? devletIlleri(d, D.id) : [k.il];
-      const m = Math.round(iller.reduce((t,i)=>t+ILLER[i].gelir,0) * (8 + k.siyaset));
+      const m = Math.round(iller.reduce((t,i)=>t+gelir(d,i),0) * (8 + k.siyaset));
       D.hazine += m; k.nufuz = Math.max(0, k.nufuz-1);
       return {ok:true, mesaj:`${m.toLocaleString("tr-TR")} akçe vergi toplandı.`}; }
+    case "imar": { const y = imarDurum(d, k, e.il, e.yapi); if (!y) return hata("Bu vilayette imar yetkin yok.");
+      if (y.dolu) return hata(`${y.ad} en üst kademede.`);
+      if (!y.yeter) return hata(`${y.kasa==="hazine"?"Hazinede":"Kesende"} yeterli akçe yok (${y.bedel.toLocaleString("tr-TR")}).`);
+      if (!harca(1)) return hata("Emir hakkın yok.");
+      if (y.kasa==="hazine") D.hazine -= y.bedel; else k.kese -= y.bedel; const s = d.iller[e.il];
+      if (e.yapi==="sur") s.kale++; else { s.yapi = s.yapi||{}; s.yapi[e.yapi] = y.n+1; }
+      k.nufuz = Math.min(100, k.nufuz+2); if (k.rutbe!=null && D.hukumdar!==k.id) itibarVer(k, 4);
+      if (y.n+1===y.en) vaka(d, `${ILLER[e.il].ad} şehrinin ${y.ad.toLocaleLowerCase("tr")} yapısı ${k.ad} eliyle tamamlandı.`, "divan");
+      return {ok:true, mesaj:`${ILLER[e.il].ad}: ${y.ad} ${y.n+1}. kademe. ${y.etki}.`}; }
+    case "elci": { if (!YETKI.vergi.includes(k.gorev)) return hata("Elçiyi hükümdar, sadrazam ya da vezir gönderir.");
+      const y = elciDurum(d, k, e.dev), S = d.devletler[e.dev]; if (!y) return hata("Bu devlete elçi gönderilemez.");
+      if (y.oyuncu) return hata("Bu devletin başında bir oyuncu var; evlilik teklifiyle yakınlaşabilirsin.");
+      D.dost = D.dost||{}; const kay = n => { D.dost[S.id] = Math.max(-50, Math.min(80, y.dost+n)); };
+      if (e.is==="hediye") { if (D.hazine < ELCI_BEDEL) return hata(`Hediye için hazinede ${ELCI_BEDEL} akçe gerekir.`); if (!harca(1)) return hata("Emir hakkın yok.");
+        const n = Math.round(12 + k.siyaset + rnd(0,8)); D.hazine -= ELCI_BEDEL; S.hazine += ELCI_BEDEL; kay(n); return {ok:true, mesaj:`${S.ad} hediyeni kabul etti. Dostluk +${n}.`}; }
+      if (e.is==="ittifak") { if (y.muttefik) return hata("Zaten müttefiksiniz."); if (!harca(1)) return hata("Emir hakkın yok.");
+        if (Math.random() < y.ittifakSans) { D.ittifak[S.id] = d.ay+60; S.ittifak[D.id] = d.ay+60; kay(10); vaka(d, `${D.ad} ile ${S.ad} beş yıllık ittifak imzaladı.`, "divan"); return {ok:true, mesaj:`${S.ad} ittifakı kabul etti! Beş yıl birbirinize saldırmazsınız.`}; }
+        kay(-4); return {ok:true, mesaj:`${S.ad} ittifakı şimdilik istemiyor. Hediyeyle gönüllerini al.`}; }
+      if (e.is==="harac") { if (y.muttefik) return hata("Müttefikinden haraç isteyemezsin."); if (!y.haracSans) return hata("Haraç istemek için ordun onlarınkinin en az bir buçuk katı olmalı."); if ((S.haracAy||0) > d.ay) return hata("Bu devlet yakın zamanda haraç ödedi."); if (!harca(1)) return hata("Emir hakkın yok.");
+        kay(-15); if (Math.random() < y.haracSans) { const g = Math.round(Math.max(800, S.hazine*.4)); S.hazine = Math.max(0, S.hazine-g); S.haracAy = d.ay+12; D.hazine += g; k.nufuz = Math.min(100, k.nufuz+4); vaka(d, `${S.ad}, ${D.ad} devletine haraç ödedi.`, "divan"); return {ok:true, mesaj:`${S.ad} boyun eğdi: ${g.toLocaleString("tr-TR")} akçe haraç geldi. Nüfuz +4.`}; }
+        k.nufuz = Math.max(0, k.nufuz-2); return {ok:true, mesaj:`${S.ad} haraç istediğini reddetti. Nüfuz -2.`}; }
+      return hata("Elçiye ne söyleyeceğini seç."); }
     case "asker": { if (!YETKI.asker.includes(k.gorev)) return hata("Asker toplamaya yetkin yok.");
       if (D.hazine < 2000) return hata("Hazinede yeterli akçe yok (2.000).");
       if (!harca(1)) return hata("Emir hakkın yok.");
@@ -698,7 +738,7 @@ function gorunum(d, oyuncuId){
 }
 function ozet(d){ const ks = Object.values(d.karakterler); return {ad:d.ad, tarih:tarih(d), oyuncu:ks.filter(k=>canli(k)&&k.oyuncu).length, karakter:ks.filter(canli).length}; }
 
-const M = {OKYANUS, sinir, ISIM, rutbeler, cihanMi, AY_MS, EMIR_MAX, RUTBE, ESIK, BASLA_KOLAY, BASLA_KREDI, rutbeAd, ILLER, KOMSU, SUNUCULAR, DEVLET_TANIM, dunyaKur, ilerlet, birAy, eylem, gorunum, ozet, tarih, yas, unvan, canli, seferHedefleri, devletIlleri, oyuncuKarakteri};
+const M = {YAPI, ELCI_BEDEL, gelir, imarDurum, elciDurum, OKYANUS, sinir, ISIM, rutbeler, cihanMi, AY_MS, EMIR_MAX, RUTBE, ESIK, BASLA_KOLAY, BASLA_KREDI, rutbeAd, ILLER, KOMSU, SUNUCULAR, DEVLET_TANIM, dunyaKur, ilerlet, birAy, eylem, gorunum, ozet, tarih, yas, unvan, canli, seferHedefleri, devletIlleri, oyuncuKarakteri};
 kok.Mantik = M;
 if (typeof module !== "undefined" && module.exports) module.exports = M;
 })(typeof globalThis !== "undefined" ? globalThis : this);
