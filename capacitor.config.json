@@ -1,6 +1,6 @@
 {
-  "appId": "com.akinci.oyun",
-  "appName": "AKINCI",
+  "appId": "com.fatihkoc.akinci",
+  "appName": "World of Empires",
   "webDir": "www",
   "backgroundColor": "#140a0c",
   "android": {
