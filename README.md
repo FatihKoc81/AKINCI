@@ -1,1 +1,1 @@
-AKINCI 1.3.0 indirme dosyaları: AKINCI.apk telefona kurmak, AKINCI.aab Play Console'a yüklemek içindir.
+World of Empires indirme dosyaları: AKINCI.apk (1.4.0, deneme) telefona kurmak, AKINCI.aab (1.3.0) Play Console'a yüklemek içindir.
