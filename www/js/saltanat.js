@@ -8,14 +8,15 @@ const Net = (function(){
     try {
       const h = {"Content-Type":"application/json"}; if (P.oyuncu) h["X-Oyuncu"] = P.oyuncu.id+":"+P.oyuncu.anahtar;
       const r = await fetch(SUNUCU_URL+yol, {method:govde?"POST":"GET", headers:h, body:govde?JSON.stringify(govde):undefined, signal:ctl.signal});
-      const j = await r.json(); if (!r.ok) throw new Error(j.hata||("Sunucu hatası "+r.status)); return j;
-    } finally { clearTimeout(z); }
+      let j; try { j = await r.json(); } catch(e) { throw new Error("Sunucu şu an yoğun, biraz sonra dene."); }
+      if (r.status===401 && P.oyuncu) { P.oyuncu = null; kaydet(); } if (!r.ok) throw new Error(j.hata||("Sunucu hatası "+r.status)); return j;
+    } catch(e) { throw e.name==="AbortError"||e instanceof TypeError ? new Error("İnternet bağlantısı kurulamadı.") : e; } finally { clearTimeout(z); }
   }
-  async function hesap(){ if (P.oyuncu || !P.ad) return P.oyuncu; const j = await istek("/api/kayit", {ad:P.ad}); P.oyuncu = {id:j.id, anahtar:j.anahtar}; kaydet(); return P.oyuncu; }
+  async function hesap(){ if (P.oyuncu || !P.ad) return P.oyuncu; const j = await istek("/api/v2/kayit", {ad:P.ad}); P.oyuncu = {id:j.id, anahtar:j.anahtar}; kaydet(); return P.oyuncu; }
   return {
     istek, hesap,
-    skor: async()=>{ await hesap(); return istek("/api/skor", {ad:P.ad, guc:gucPuani(), zafer:P.zafer, sv:seviye()}); },
-    siralama: t=>istek("/api/siralama?t="+t),
+    sil: async()=>{ if (P.oyuncu && SUNUCU_URL) await istek("/api/v2/hesapsil", {s:Object.keys(P.cevrim||{})}, 20000); P.oyuncu = null; P.cevrim = {}; delete P.bekleyenSavas; if (P.sonMod==="cevrim") P.sonMod = "yerel"; kaydet(); },
+    siralama: t=>istek("/api/v2/siralama?t="+t),
     mektupVar: ()=>sonMektup, mektupAyarla: v=>{ sonMektup = v; }
   };
 })();
@@ -40,12 +41,23 @@ function cihanNot(sid, d, k){ if (!M.cihanMi(d)) return; P.cihan = P.cihan||{}; 
   if (JSON.stringify(P.cihan[sid]||null) !== JSON.stringify(y)) { if (y) P.cihan[sid] = y; else delete P.cihan[sid]; kaydet(); } }
 async function dunyaAl(mod, sid){
   if (mod==="yerel") { const d = Yerel.yukle(sid); const o = M.oyuncuKarakteri(d,"yerel"); if (o || !M.cihanMi(d)) Yerel.sakla(sid, d); cihanNot(sid, d, o); return M.gorunum(d, "yerel"); }
-  await Net.hesap(); return Net.istek("/api/dunya?s="+sid);
+  await Net.hesap(); if (P.bekleyenSavas && P.bekleyenSavas.s===sid) await bekleyenGonder().then(r=>r&&UI.toast(r.sonuc.mesaj, 3000)).catch(()=>{});
+  const v = Cev.sid===sid && Cev.ortak ? Cev.v : "", r = await Net.istek("/api/v2/dunya?s="+sid+(v?"&v="+v:"")); if (r.ayni && v) { Cev.ozel.ayKalan = r.ayKalan; return M.birlestir(Cev.ortak, Cev.ozel); } return cevAl(sid, r);
 }
+/* çevrim içi dünyanın son hâli bellekte durur; değişmediyse sunucu yalnız "aynı" der */
+const Cev = {sid:null, v:"", ortak:null, ozel:null};
+function cevAl(sid, r){ Cev.sid = sid; Cev.v = r.v; Cev.ortak = r.dunya; Cev.ozel = r.ozel; const d = M.birlestir(r.dunya, r.ozel); cevNot(sid, d); return d; }
+function cevNot(sid, d){ const k = d.benim && d.karakterler[d.benim]; P.cevrim = P.cevrim||{}; const D = k && d.devletler[k.devlet], y = k ? {ad:k.ad, unvan:M.unvan(d,k), dev:D.ad, renk:D.renk, n:M.devletIlleri(d,D.id).length, t:d.tarih} : null;
+  if (JSON.stringify(P.cevrim[sid]||null) !== JSON.stringify(y)) { if (y) P.cevrim[sid] = y; else delete P.cevrim[sid]; kaydet(); } }
+/* biten savaş önce telefona yazılır: bağlantı kopsa da sonuç kaybolmaz, yeniden gönderilir */
+async function bekleyenGonder(){ const b = P.bekleyenSavas; if (!b) return null; if (Date.now()-b.t > 18e5) { delete P.bekleyenSavas; kaydet(); return null; }
+  const r = await Net.istek("/api/v2/emir", {s:b.s, e:b.e}, 20000); delete P.bekleyenSavas; kaydet(); return {sonuc:r.sonuc, dunya:cevAl(b.s, r)}; }
+const SAVASLI = ["sefer","isyan","darbe","bagimsizlik","olay"];
 async function emirVer(e){
   const {mod, sid} = durum; let r;
   if (mod==="yerel") { const d = Yerel.yukle(sid); if (e.tur==="bekle") e.yerel = 1; const s = M.eylem(d, Yerel.oyuncu(), e, Date.now()); Yerel.sakla(sid, d); cihanNot(sid, d, M.oyuncuKarakteri(d,"yerel")); r = {sonuc:s, dunya:M.gorunum(d,"yerel")}; }
-  else r = await Net.istek("/api/eylem", {s:sid, e});
+  else if (e.tur==="savasSonuc") { P.bekleyenSavas = {s:sid, e:{tur:e.tur, log:e.log, cekil:e.cekil}, t:Date.now()}; kaydet(); r = await bekleyenGonder(); }
+  else { if (SAVASLI.includes(e.tur) || e.is==="akin") e.ordu = Motor.ordu(P); const j = await Net.istek("/api/v2/emir", {s:sid, e}); r = {sonuc:j.sonuc, dunya:cevAl(sid, j)}; }
   durum.d = r.dunya; Net.mektupAyarla((r.dunya.mektup||[]).length>0 || (r.dunya.teklifler||[]).some(t=>t.karar===r.dunya.benim));
   if (r.sonuc.ok && !["sec","cevap","olay","birak","bekle","savasSonuc"].includes(e.tur)) { gorevArt("g_saltanat"); kaydet(); }
   return r.sonuc;
@@ -66,27 +78,29 @@ function kisiSatir(k, sag){ const D = dev(k.devlet);
 const sunAd = id => { const s = M.SUNUCULAR[id]; return s.cihan ? `${s.no}. ${s.ad}` : s.ad.replace(" Sunucusu",""); };
 UI.EKRAN.saltanatAna = function(){
   const ana = $("scr-ana"), not = P.cihan||{}, bagli = !!SUNUCU_URL, eski = Object.keys(M.SUNUCULAR).filter(i=>!M.SUNUCULAR[i].cihan && Yerel.eskiVar(i));
-  const satir = (id,mod)=>{ const s = M.SUNUCULAR[id], n = mod==="yerel" && not[id]; return `<div class="satir"><div class="portre" style="background-image:url(img/${s.resim}.jpg)"></div><div class="bilgi"><div class="bas serif">${sunAd(id)}</div>
+  const satir = (id,mod)=>{ const s = M.SUNUCULAR[id], n = mod==="yerel" ? not[id] : (P.cevrim||{})[id]; return `<div class="satir"><div class="portre" style="background-image:url(img/${s.resim}.jpg)"></div><div class="bilgi"><div class="bas serif">${sunAd(id)}</div>
      ${n?`<div class="alt"><b style="color:#fff3d0">${n.unvan} ${n.ad}</b><br><i class="renk" style="background:${n.renk}"></i>${n.dev} • ${n.n} vilayet • ${n.t}</div>`:`<div class="alt">${s.aciklama}</div>`}<div><span class="etiket">${s.yil} yılı</span><span id="son_${mod}_${id}"></span></div></div><button class="kbtn ${n||mod==="cevrim"?"":"gr"}" data-a="sunGir:${mod}:${id}">${n?"Devam":"Gir"}</button></div>`; };
   ana.innerHTML = `<div class="arka acik" style="background-image:url(img/bg_divan.jpg)"></div>${UI.ust("Sunucular",false)}<div class="icerik">
    <div class="satir"><div class="bilgi"><div class="bas serif">On sunucu, on ayrı tarih</div><div class="alt">Aynı hükümdar ve aynı şehir her sunucuda ayrı yaşar. Birinde Roma'yı alırsan orada senin olur, diğerlerinde yerinde durur.</div></div></div>
-   ${bagli?`<div class="bolum">Çevrim içi</div><div id="sunDurum"></div>${M.CIHAN.sunucular.map(i=>satir(i,"cevrim")).join("")}<div class="bolum">Tek kişilik (internetsiz)</div>`:`<p class="bos" style="padding:2px 4px 10px">Bu sürümde sunucular telefonunda, tek kişilik çalışır.</p>`}
+   ${bagli?`<div class="bolum">Çevrim içi • gerçek oyuncularla</div><div id="sunDurum"></div>${M.CIHAN.sunucular.map(i=>satir(i,"cevrim")).join("")}<div class="bolum">Tek kişilik (internetsiz)</div>`:`<p class="bos" style="padding:2px 4px 10px">Bu sürümde sunucular telefonunda, tek kişilik çalışır.</p>`}
    ${M.CIHAN.sunucular.map(i=>satir(i,"yerel")).join("")}
    ${eski.length?`<div class="bolum">Önceki dünyaların</div>${eski.map(i=>satir(i,"yerel")).join("")}`:""}</div>`;
-  if (bagli) Net.hesap().then(()=>Net.istek("/api/sunucular")).then(j=>j.liste.forEach(x=>{ const e = $("son_cevrim_"+x.id); if (e) e.innerHTML = `<span class="etiket">${x.tarih}</span><span class="etiket oy">${x.oyuncu} oyuncu</span>`; }))
+  if (bagli) Net.hesap().then(()=>Net.istek("/api/v2/sunucular")).then(j=>j.liste.forEach(x=>{ const e = $("son_cevrim_"+x.id); if (e) e.innerHTML = `<span class="etiket">${x.tarih}</span><span class="etiket oy">${x.oyuncu} oyuncu</span>`; }))
     .catch(()=>{ const e = $("sunDurum"); if (e) e.innerHTML = `<p class="bos">Sunucuya şu an ulaşılamıyor. Aşağıdaki tek kişilik dünyalarda oynayabilirsin.</p>`; });
 };
 /* ---------- dünya haritasından devlet seçimi ---------- */
 const KITA = {"Avrupa":["w_viyana",.72],"Anadolu":["w_ankara",1.3],"Asya":["w_gansu",.36],"Afrika":["w_kongo",.34],"Amerika":["w_muiska",.24],"Okyanusya":["w_arnhem",.45]};
-async function cihanGir(){ const s = P.sonCihan; if (s && (P.cihan||{})[s]) return sunGir("yerel", s); durum.sid = null; UI.git("cihan"); }
+async function cihanGir(){ const s = P.sonCihan, m = P.sonMod==="cevrim" && SUNUCU_URL ? "cevrim" : "yerel"; if (s && ((m==="cevrim"?P.cevrim:P.cihan)||{})[s]) return sunGir(m, s); durum.sid = null; UI.git("cihan"); }
 UI.EKRAN.cihan = async function(){
-  if (!durum.sid || !M.SUNUCULAR[durum.sid].cihan) { const sid = P.sonCihan||"s1"; durum = {mod:"yerel", sid, d:null, sekme:null, il:null}; }
+  if (!durum.sid || !M.SUNUCULAR[durum.sid].cihan) { const sid = P.sonCihan||"s1"; durum = {mod:SUNUCU_URL?"cevrim":"yerel", sid, d:null, sekme:null, il:null}; }
   const s = M.SUNUCULAR[durum.sid], ana = $("scr-ana");
-  ana.innerHTML = `<div class="cihanUst"><button class="geri" data-a="geri">${Sim('geri')}</button><div class="serif cihanBas"><b>${s.yil}</b><small>Hangi devlette doğacaksın?</small></div><button class="kbtn gr" data-a="git:saltanatAna">${sunAd(durum.sid)} </button></div>
+  ana.innerHTML = `<div class="cihanUst"><button class="geri" data-a="geri">${Sim('geri')}</button><div class="serif cihanBas"><b>${s.yil}</b><small id="cMod">${durum.mod==="cevrim"?"Çevrim içi":"Tek kişilik"} • Hangi devlette doğacaksın?</small></div><button class="kbtn gr" data-a="git:saltanatAna">${sunAd(durum.sid)} </button></div>
    <div class="cihanTam" id="cKap"></div>
    <div class="cihanYan"><button data-a="cZoom:1.7">${Sim('arti')}</button><button data-a="cZoom:0.6">${Sim('eksi')}</button></div>
    <div class="cihanAlt" id="cAlt"></div>`;
-  try { if (!durum.d) durum.d = await dunyaAl(durum.mod, durum.sid); } catch(e){ UI.toast("Bağlanılamadı: "+e.message, 2200); return; }
+  try { if (!durum.d) durum.d = await dunyaAl(durum.mod, durum.sid); }
+  catch(e){ if (durum.mod!=="cevrim") { UI.toast("Bağlanılamadı: "+e.message, 2200); return; } UI.toast(e.message+" Tek kişilik dünya açıldı.", 3200); durum = {mod:"yerel", sid:durum.sid, d:await dunyaAl("yerel", durum.sid), sekme:null, il:null}; if ($("cMod")) $("cMod").textContent = "Tek kişilik • Hangi devlette doğacaksın?"; }
+  P.sonMod = durum.mod; P.sonCihan = durum.sid; kaydet();
   const kap = $("cKap"); if (!kap) return; const d = durum.d; durum.sec = durum.sec && d.devletler[durum.sec] && M.devletIlleri(d,durum.sec).length ? durum.sec : null;
   durum.har = DunyaHarita.kur(kap, {iller:d.iller, devletler:d.devletler, secili:durum.sec, gorus:true, z:.3, sec:(il,dv)=>devletGoster(dv)}); devletGoster(durum.sec, true);
 };
@@ -122,7 +136,7 @@ UI.EKRAN.karakterYarat = function(id){
 };
 async function sunGir(mod, sid){
   UI.toast("Dünya yükleniyor…", 900);
-  try { durum = {mod, sid, d:await dunyaAl(mod, sid), sekme:null, il:null}; if (mod==="cevrim") { P.sonSunucu = sid; kaydet(); } if (M.SUNUCULAR[sid].cihan) { P.sonCihan = sid; kaydet(); } }
+  try { durum = {mod, sid, d:await dunyaAl(mod, sid), sekme:null, il:null}; if (mod==="cevrim") { P.sonSunucu = sid; kaydet(); } if (M.SUNUCULAR[sid].cihan) { P.sonCihan = sid; P.sonMod = mod; kaydet(); } }
   catch(e){ UI.toast("Bağlanılamadı: "+e.message, 2200); return; }
   if (!durum.d.benim) UI.git(M.SUNUCULAR[sid].cihan?"cihan":"karakterSec"); else UI.git("saltanatOyun");
 }
@@ -161,8 +175,8 @@ UI.EKRAN.saltanatOyun = function(){
    <div class="sekmeler">${(k.rutbe!=null?[["kariyer","Yükseliş"]]:[]).concat([["harita","Harita"],["divan","Divan"],["hanedan","Hanedan"],["vaka","Vakayiname"],["mektup","Mektuplar"]]).map(([a,b])=>`<button class="sekme ${sekme===a?"on":""}" data-a="sSekme:${a}">${b}${a==="mektup"&&bekleyen?`<i class="nok"></i>`:""}</button>`).join("")}</div>
    <div class="icerik" id="sIcerik">${({kariyer,harita,divan,hanedan,vaka,mektup})[sekme](d,k,D)}</div>`;
   clearInterval(durum.zam);
-  durum.zam = setInterval(async ()=>{ if (!$("sIcerik")) { clearInterval(durum.zam); return; } if (!document.getElementById("modal").classList.contains("gizli")) return;
-    try { durum.d = await dunyaAl(durum.mod, durum.sid); if (durum.sekme==="harita" && $("cKap") && durum.har && durum.d.benim) { const b = ben(); durum.har.guncelle({iller:durum.d.iller, devletler:durum.d.devletler, hedef:new Set(seferHedefleri(durum.d,b))}); return; } const sc = $("sIcerik").scrollTop; UI.EKRAN.saltanatOyun(); $("sIcerik").scrollTop = sc; } catch(e){} }, durum.mod==="cevrim"?25000:60000);
+  durum.zam = setInterval(async ()=>{ if (!$("sIcerik")) { clearInterval(durum.zam); return; } if (document.hidden || $("sIcerik").offsetParent===null || !document.getElementById("modal").classList.contains("gizli")) return;
+    try { durum.d = await dunyaAl(durum.mod, durum.sid); if (durum.sekme==="harita" && $("cKap") && durum.har && durum.d.benim) { const b = ben(); durum.har.guncelle({iller:durum.d.iller, devletler:durum.d.devletler, hedef:new Set(seferHedefleri(durum.d,b))}); return; } const sc = $("sIcerik").scrollTop; UI.EKRAN.saltanatOyun(); $("sIcerik").scrollTop = sc; } catch(e){} }, durum.mod==="cevrim"?45000:60000);
   if (k.olay && sekme!=="divan") setTimeout(()=>olayGoster(), 300);
 };
 function kariyer(d,k,D){
@@ -321,18 +335,14 @@ const BIRLIK_AD = Object.fromEntries(Object.entries({bati:["Mızraklı Piyade","
 // savaşta iki tarafın giysisi ve sancağı kendi kültürüne göre
 function giysi(sv){ const D = dev(ben().devlet), X = sv.dusDev ? dev(sv.dusDev) : D, TK = {japon:2, cin:3, kore:3, viet:3, nahua:4, kecua:4, kuzey:4, guney:4, okyanus:4, hint:5, tay:5, afrika:6}, t = E => TK[E.kul] || (E.din==="m" || E.kul==="mogol" ? (E.id==="osmanli" ? 1 : 7) : -1), T2 = t(X); return {bizTip:t(D), dusTip:X===D&&T2===1?7:T2, bizRenk:D.id==="osmanli"?null:D.renk, adlar:BIRLIK_AD[({turk:"-",mogol:"mogol",arap:"arap",fars:"arap",afrika:"arap",malay:"arap",cin:"dogu",kore:"dogu",viet:"dogu",japon:"japon",hint:"hint",tay:"hint",nahua:"yerli",kecua:"yerli",kuzey:"yerli",guney:"yerli",okyanus:"yerli"})[D.kul]||"bati"]}; }
 function savasBaslat(sv){
-  const b_ = ben(), bD = dev(b_.devlet), bY = yas(b_), kural = M.ILLER[sv.il]&&M.ILLER[sv.il].dunya||M.SUNUCULAR[durum.sid].cihan, rz = Math.random();
-  const vakit = sv.darbe ? "gece" : rz<.2 ? "gece" : rz<.42 ? "yagmur" : "";
-  const oran = Math.max(.3, Math.min(3, (sv.ordu+2000)/(sv.bizOrdu+2000)));
-  const guc = Math.max(.8, Math.min(2.8, .7 + oran*.6 + sv.kale*.04));
-  const bizCan = Math.max(.7, Math.min(1.6, 1/Math.sqrt(oran)));
-  Savas.baslat({ad:sv.darbe?"Saray Darbesi":sv.isyan?"Taht Kavgası":sv.akin?sv.ad+" Akını":sv.bagimsizlik?"Bağımsızlık Savaşı":sv.ad+" Seferi", dusman:sv.dusman, renk:sv.renk||"#777", can:Math.round(500 + sv.kale*90 + Math.sqrt(sv.ordu)*3), guc, kale:sv.kale>=6, deniz:sv.deniz, vakit, komutan:kural?(b_.portre?{u:`img/${b_.portre}.jpg`}:{yz:Yuz.anahtar(b_,bD,bY), u:Yuz(b_,bD,bY)}):null, ...(M.ILLER[sv.il]&&M.ILLER[sv.il].dunya||M.SUNUCULAR[durum.sid].cihan ? giysi(sv) : {}), arazi:M.ILLER[sv.il]&&M.ILLER[sv.il].dunya ? M.ILLER[sv.il].arazi : ["sam","kahire","kudus","bagdat","halep","diyarbakir"].includes(sv.il)?"col":["erzurum","tebriz","kirim","kefe"].includes(sv.il)?"kar":"", bizCanCarpan:bizCan,
+  const b_ = ben(), bD = dev(b_.devlet), bY = yas(b_), kural = M.ILLER[sv.il]&&M.ILLER[sv.il].dunya||M.SUNUCULAR[durum.sid].cihan;
+  Savas.baslat({ad:sv.darbe?"Saray Darbesi":sv.isyan?"Taht Kavgası":sv.akin?sv.ad+" Akını":sv.bagimsizlik?"Bağımsızlık Savaşı":sv.ad+" Seferi", dusman:sv.dusman, renk:sv.renk||"#777", ...sv.ayar, tohum:sv.tohum, ordu:sv.ordum, cevrim:durum.mod==="cevrim", komutan:kural?(b_.portre?{u:`img/${b_.portre}.jpg`}:{yz:Yuz.anahtar(b_,bD,bY), u:Yuz(b_,bD,bY)}):null, ...(M.ILLER[sv.il]&&M.ILLER[sv.il].dunya||M.SUNUCULAR[durum.sid].cihan ? giysi(sv) : {}),
     cekil:()=>sonucGonder(false, 1, true),
     bitti:(z,y,ist)=>sonucGonder(z, 1-ist.oran, false, ist)});
 }
 async function sonucGonder(zafer, kayip, cekildi, ist){
-  let s; try { s = await emirVer({tur:"savasSonuc", zafer, kayip}); } catch(e){ s = {ok:false, mesaj:"Sonuç gönderilemedi: "+e.message}; }
-  const kazandi = zafer && s.ok && !/geçersiz/.test(s.mesaj);
+  let s; try { s = await emirVer({tur:"savasSonuc", zafer, kayip, log:ist&&ist.log, cekil:cekildi}); } catch(e){ s = {ok:false, mesaj:e.message+(P.bekleyenSavas?" Sonuç telefonunda duruyor, dünyaya girince yeniden gönderilir.":"")}; }
+  const kazandi = (s.zafer ?? zafer) && s.ok && !/geçersiz/.test(s.mesaj);
   if (kazandi && !/^(Akın püskür|Durum)/.test(s.mesaj)) { P.zafer++; P.xp += 30; gorevArt("g_zafer"); gorevArt("h_zafer"); P.altin += 150; kaydet(); }
   durum.sekme = null; UI.git("saltanatOyun");
   UI.modal(`<div class="ust-y">${kazandi?"ZAFER":cekildi?"GERİ ÇEKİLDİN":"SAVAŞ SONUCU"}</div><h3>${kazandi?"Zafer!":"Ordu geri döndü"}</h3><p>${s.mesaj}</p>${kazandi?UI.oduller({altin:150}):""}<button class="btn" onclick="UI.modalKapat()">Tamam</button>`);
@@ -340,8 +350,9 @@ async function sonucGonder(zafer, kayip, cekildi, ist){
 
 function tazele(f){ const e = document.querySelector("#scr-ana .icerik"), t = e?e.scrollTop:0; f(); const y = document.querySelector("#scr-ana .icerik"); if (y) y.scrollTop = t; }
 /* ---------- eylemler ---------- */
-async function calistir(e, sonra){
-  try { const s = await emirVer(e); UI.modalKapat(); if (s.savas) { savasBaslat(s.savas); return; } UI.toast(s.mesaj, 2200); if (sonra) sonra(s); else UI.yenile(); }
+let mesgul = false;
+async function calistir(e, sonra){ if (mesgul) return; mesgul = true;
+  try { const s = await emirVer(e).finally(()=>{ mesgul = false; }); UI.modalKapat(); if (s.savas) { savasBaslat(s.savas); return; } UI.toast(s.mesaj, 2200); if (sonra) sonra(s); else UI.yenile(); }
   catch(err){ UI.toast("Bağlantı hatası: "+err.message, 2200); }
 }
 const A = {

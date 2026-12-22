@@ -150,7 +150,7 @@ function sonuc(r){
     if (!eski) { gorevArt("h_sefer"); (SEFER_ODUL[r.i]||[]).forEach(k=>{ if (kartVer(k,1)) yeni.push(k); }); if (r.i===6) gorevAyarla("b_istanbul",1); }
     gorevAyarla("b_yildiz", P.yildiz.reduce((t,y)=>t+(y||0),0)); }
   if (Math.random() < .4) { const havuz = Object.keys(P.kartlar); const k = havuz[Math.random()*havuz.length|0]; kartVer(k, 1+(Math.random()*2|0)); odul.kart = k; }
-  P.altin += odul.altin; P.elmas += odul.elmas; kaydet(); Net.skor().catch(()=>{});
+  P.altin += odul.altin; P.elmas += odul.elmas; kaydet();
   const sonraki = r.tur==="sefer" && r.i+1 < SEFER.length;
   modal(`<div class="ust-y">ZAFER</div><h3>${r.tur==="sefer"?SEFER[r.i].ad+" alındı!":"Düşman bozguna uğradı!"}</h3><div class="yildizlar">${Yildiz(r.yildiz,3)}</div>
     <p>Düşen düşman: <b>${r.ist.olu}</b> • Kaybın: <b>${r.ist.kayip}</b></p>${oduller(odul)}
@@ -265,9 +265,9 @@ function etkinlikSavas(){
 
 /* ---------------- SIRALAMA ---------------- */
 EKRAN.siralama = function(t){ t = t||"genel";
-  ana().innerHTML = `${ust("Sıralama")}<div class="sekmeler"><button class="sekme ${t==="genel"?"on":""}" data-a="git:siralama:genel">Güç Sıralaması</button><button class="sekme ${t==="zafer"?"on":""}" data-a="git:siralama:zafer">Zafer Sıralaması</button></div><div class="icerik" id="sirListe"><p class="bos">Yükleniyor…</p></div>`;
-  Net.skor().catch(()=>{}).then(()=>Net.siralama(t)).then(l=>{ const el = $("sirListe"); if (!el) return;
-    el.innerHTML = l.liste.map((s,i)=>`<div class="satir ${s.ben?"one":""}"><div class="sira" style="background-image:url(img/ui/${["m_kizil","m_mavi","m_zumrut"][i]||"m_gece"}.webp)">${i+1}</div><div class="bilgi"><div class="bas">${s.ad}</div><div class="alt">Seviye ${s.sv}</div></div><b style="color:var(--altin)">${fmt(t==="genel"?s.guc:s.zafer)}</b></div>`).join("") || `<p class="bos">Henüz kimse yok.</p>`;
+  ana().innerHTML = `${ust("Sıralama")}<div class="sekmeler"><button class="sekme ${t==="genel"?"on":""}" data-a="git:siralama:genel">Zafer Sıralaması</button><button class="sekme ${t==="fetih"?"on":""}" data-a="git:siralama:fetih">Fetih Sıralaması</button></div><div class="icerik" id="sirListe"><p class="bos">Yükleniyor…</p></div>`;
+  Net.hesap().catch(()=>{}).then(()=>Net.siralama(t)).then(l=>{ const el = $("sirListe"); if (!el) return;
+    el.innerHTML = l.liste.map((s,i)=>`<div class="satir ${s.ben?"one":""}"><div class="sira" style="background-image:url(img/ui/${["m_kizil","m_mavi","m_zumrut"][i]||"m_gece"}.webp)">${i+1}</div><div class="bilgi"><div class="bas">${s.ad}</div><div class="alt">${s.zafer} zafer • ${s.fetih} fetih</div></div><b style="color:var(--altin)">${fmt(t==="fetih"?s.fetih:s.zafer)}</b></div>`).join("") || `<p class="bos">Çevrim içi dünyalarda henüz zafer kazanan yok. İlk sen ol.</p>`;
   }).catch(()=>{ const el = $("sirListe"); if (el) el.innerHTML = `<p class="bos">Sunucuya ulaşılamadı. İnternet bağlantını kontrol et.<br><br>Senin gücün: <b style="color:var(--altin)">${fmt(gucPuani())}</b></p>`; });
 };
 
@@ -279,7 +279,7 @@ EKRAN.ayarlar = function(){
     <div class="ayar">Müzik (mehter)<button class="anah ${P.ayar.muzik?"on":""}" data-a="ayar:muzik"></button></div>
     <div class="ayar">3D savaş<button class="anah ${P.ayar.uc!==false?"on":""}" data-a="ayar:uc"></button></div>
     <div class="ayar">Hesap<span style="font-size:12px;color:var(--soluk)">${P.oyuncu?"Sunucuya bağlı":"Çevrim dışı"}</span></div></div>
-    <button class="btn koyu" data-a="nasil">Nasıl oynanır?</button><button class="btn koyu" data-a="sifirla" style="font-size:14px">İlerlemeyi sıfırla</button>
+    <button class="btn koyu" data-a="nasil">Nasıl oynanır?</button><button class="btn koyu" data-a="sifirla" style="font-size:14px">İlerlemeyi sıfırla</button>${P.oyuncu?`<button class="btn koyu" data-a="hesapSil" style="font-size:14px">Çevrim içi hesabımı sil</button>`:""}
     <p class="bos">World of Empires • sürüm ${window.AKINCI_SURUM||""}</p></div>`;
 };
 function nasil(){ modal(`<h3>Nasıl Oynanır?</h3><p style="text-align:left">${Sim('kilic')} <b>Savaş:</b> Sahada bir yola dokunarak yolu seç, alttaki kartla birliği o yola çıkar. Enerji kendiliğinden dolar. Düşman otağını ya da kalesini yık.<br><br>${Sim('kalkan')} <b>Üstünlükler:</b> Mızrakçı süvariyi, okçu piyadeyi, süvari okçuyu yener. Şahi Topu kaleyi döver.<br><br>${Sim('dunya')} <b>Cihan:</b> Dünya haritasından bir devlet, sonra bir karakter seç ya da kendi karakterini oluştur. Her 10 dakikada bir oyun ayı geçer ve 1 emir hakkı dolar. Divanda atamalar, evlilikler, entrikalar ve seferlerle hanedanını büyüt. Diğer oyuncular da aynı dünyada başka karakterleri oynar.</p><button class="btn" onclick="UI.modalKapat()">Anladım</button>`); }
@@ -290,8 +290,10 @@ const A = {
   kilit:()=>toast("Önceki aşamayı kazan"), gorevAl, etkinlikSavas, nasil,
   takas:()=>{ if (P.elmas<50) return; P.elmas -= 50; P.altin += 2500; kaydet(); Ses.sfx("altin"); yenile(); },
   ayar:k=>{ P.ayar[k] = !P.ayar[k]; kaydet(); Ses.ayar(); yenile(); },
+  hesapSil:()=>{ modal(`<h3>Çevrim içi hesabını sil</h3><p>Sunuculardaki karakterlerini bırakırsın, zaferlerin sıralamadan ve adın hesaplardan silinir. Bu geri alınamaz. Telefonundaki kartların kalır.</p><button class="btn mavi" id="sHs">Evet, sil</button><button class="btn koyu" onclick="UI.modalKapat()">Vazgeç</button>`);
+    $("sHs").onclick = async ()=>{ modalKapat(); try { await Net.sil(); toast("Hesabın silindi.", 2000); } catch(e) { toast(e.message, 2400); } git("ayarlar"); }; },
   sifirla:()=>{ modal(`<h3>Emin misin?</h3><p>Kartlar, altın, elmas ve sefer ilerlemen silinecek. Saltanat dünyasındaki karakterin silinmez.</p><button class="btn mavi" id="sEv">Evet, sıfırla</button><button class="btn koyu" onclick="UI.modalKapat()">Vazgeç</button>`);
-    $("sEv").onclick = ()=>{ const ad = P.ad, o = P.oyuncu, a = P.ayar; P = yeniProfil(); P.ad = ad; P.oyuncu = o; P.ayar = a; kaydet(); modalKapat(); gecmis = []; git("baskent"); }; }
+    $("sEv").onclick = ()=>{ const ad = P.ad, o = P.oyuncu, a = P.ayar, c = P.cevrim, sm = P.sonMod, sc = P.sonCihan; P = yeniProfil(); P.cevrim = c; P.sonMod = sm; P.sonCihan = sc; P.ad = ad; P.oyuncu = o; P.ayar = a; kaydet(); modalKapat(); gecmis = []; git("baskent"); }; }
 };
 $("app").addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; const [f, ...a] = b.dataset.a.split(":");
   Ses.sfx("tik"); if (A[f]) A[f](...a); else if (Saltanat.A[f]) Saltanat.A[f](...a); });

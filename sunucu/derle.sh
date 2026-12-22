@@ -1,3 +1,3 @@
 #!/bin/sh
-# Worker dosyasını üretir: ortak mantık + sunucu gövdesi
-cd "$(dirname "$0")" && cat ../www/js/mantik.js ../www/js/cihan.js worker-govde.js > worker.js && echo "worker.js hazır"
+# Worker'ı üretir: worker.js (on yeni dünya) ve eski.js (eski üç dünyanın kodu)
+cd "$(dirname "$0")" && { echo 'import { DurableObject } from "cloudflare:workers"; import eski from "./eski.js";'; cat ../www/js/motor.js ../www/js/mantik.js ../www/js/cihan.js dunya.js; } > worker.js && cat ../www/js/mantik.js ../www/js/cihan.js worker-govde.js > eski.js && echo "worker.js ve eski.js hazır"

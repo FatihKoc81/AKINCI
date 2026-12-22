@@ -14,17 +14,27 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ne: [ savas1, savas2, savas3, savas4, savas5, savas6, denge, cihan, arayuz, modeller ]
+        ne: [ savas1, savas2, savas3, savas4, savas5, savas6, denge, cihan, arayuz, modeller, cevrim ]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
       - run: npm install --no-audit --no-fund && npm install --no-save --no-audit --no-fund --ignore-scripts playwright-core@1
-      - run: node test/kurallar.js
+      - run: node test/kurallar.js && node test/motor.js
+      - name: Çevrim içi sunucu (iki oyuncu, hile denemeleri)
+        if: matrix.ne == 'cevrim'
+        run: |
+          sh sunucu/derle.sh && cd sunucu
+          npm install --no-save --no-audit --no-fund --prefix /tmp/wr wrangler@4 >/dev/null
+          W=/tmp/wr/node_modules/.bin/wrangler
+          $W d1 execute saltanat-db --local --file sema.sql
+          ($W dev --port 8787 --local > /tmp/wrangler.log 2>&1 &)
+          for i in $(seq 40); do curl -sf http://localhost:8787/api/v2/ && break; sleep 1; done
+          cd .. && node test/cevrim.js http://localhost:8787 || { tail -40 /tmp/wrangler.log; exit 1; }
       - run: |
           python3 -m http.server 8080 >/dev/null 2>&1 &
-          sleep 1; NE=${{ matrix.ne }} timeout 420 node test/ekran.js
+          sleep 1; if [ "${{ matrix.ne }}" = cevrim ]; then export SUNUCU=http://localhost:8787; fi; NE=${{ matrix.ne }} timeout 420 node test/ekran.js
       - name: Çıktıyı taslak sürüme koy (herkese açık değildir)
         if: always()
         run: |

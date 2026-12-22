@@ -1,0 +1,11 @@
+// Worker'ı Cloudflare olmadan çalıştıran küçük taklit (yalnız hızlı yerel deneme için): node test/taklit.mjs 8787
+import http from "node:http"; import {DatabaseSync} from "node:sqlite"; import {readFileSync, writeFileSync, mkdtempSync} from "node:fs"; import {pathToFileURL} from "node:url"; import path from "node:path"; import os from "node:os";
+const kok = path.resolve(import.meta.dirname, "../sunucu"), dizin = mkdtempSync(path.join(os.tmpdir(), "taklit-"));
+writeFileSync(path.join(dizin,"cf.mjs"), "export class DurableObject { constructor(c,e){ this.ctx=c; this.env=e; } }"); writeFileSync(path.join(dizin,"package.json"), '{"type":"module"}');
+writeFileSync(path.join(dizin,"eski.js"), readFileSync(path.join(kok,"eski.js"))); writeFileSync(path.join(dizin,"worker.js"), readFileSync(path.join(kok,"worker.js"),"utf8").replace("cloudflare:workers","./cf.mjs"));
+const W = await import(pathToFileURL(path.join(dizin,"worker.js")));
+const vt = new DatabaseSync(":memory:"); vt.exec(readFileSync(path.join(kok,"sema.sql"),"utf8"));
+const hazir = (q,a=[])=>({bind:(...b)=>hazir(q,b), first:async()=>vt.prepare(q).get(...a)||null, all:async()=>({results:vt.prepare(q).all(...a)}), run:async()=>({meta:{changes:Number(vt.prepare(q).run(...a).changes)}})});
+const DB = {prepare:q=>hazir(q), batch:l=>Promise.all(l.map(x=>x.run()))}, nesne = new Map(), env = {DB};
+env.DUNYA = {idFromName:n=>n, get:n=>{ let o = nesne.get(n); if (!o) { const s = new DatabaseSync(":memory:"); let zincir = Promise.resolve(); const k = new W.Dunya({storage:{sql:{exec:(q,...a)=>{ const p = s.prepare(q), l = /^\s*SELECT/i.test(q) ? p.all(...a) : (p.run(...a),[]); return {toArray:()=>l}; }}}, waitUntil:p=>p}, env); const sira = ad=>(...a)=>zincir = zincir.catch(()=>{}).then(()=>k[ad](...a)); o = {bak:sira("bak"), emir:sira("emir"), sil:sira("sil")}; nesne.set(n,o); } return o; }};
+http.createServer(async (q,y)=>{ const p = []; for await (const b of q) p.push(b); const r = await W.default.fetch(new Request("http://x"+q.url, {method:q.method, headers:q.headers, body:p.length?Buffer.concat(p):undefined}), env, {waitUntil(){}}); y.writeHead(r.status, Object.fromEntries(r.headers)); y.end(Buffer.from(await r.arrayBuffer())); }).listen(+process.argv[2]||8787, ()=>console.log("taklit hazır"));

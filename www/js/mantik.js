@@ -438,7 +438,19 @@ function seferHedefleri(d, k){
 }
 function seferGucu(d, il){ const s = d.iller[il], S = d.devletler[s.sahip]; return {ordu:S.ordu, kale:s.kale, devlet:S.id}; }
 
+/* savaşın kuralları burada belirlenir; telefon da sunucu da aynı savaşı aynı ayarla yürütür */
+const COL_ = ["sam","kahire","kudus","bagdat","halep","diyarbakir"], KAR_ = ["erzurum","tebriz","kirim","kefe"];
+function savasAyar(sv){
+  const I = ILLER[sv.il]||{}, rz = Math.random(), oran = Math.max(.3, Math.min(3, (sv.ordu+2000)/(sv.bizOrdu+2000)));
+  return {can:Math.round(500 + sv.kale*90 + Math.sqrt(sv.ordu)*3), guc:Math.max(.8, Math.min(2.8, .7 + oran*.6 + sv.kale*.04)), kale:sv.kale>=6, deniz:!!sv.deniz,
+    vakit:sv.darbe||rz<.2 ? "gece" : rz<.42 ? "yagmur" : "", arazi:I.dunya ? I.arazi||"" : COL_.includes(sv.il) ? "col" : KAR_.includes(sv.il) ? "kar" : "", bizCanCarpan:Math.max(.7, Math.min(1.6, 1/Math.sqrt(oran)))};
+}
 function eylem(d, oyuncu, e, simdi){
+  const s = emir(d, oyuncu, e, simdi);
+  if (s.savas) { const k = oyuncuKarakteri(d, oyuncu.id); s.savas.ayar = savasAyar(s.savas); s.savas.tohum = Math.random()*4294967296>>>0; k.sefer.ayar = s.savas.ayar; k.sefer.tohum = s.savas.tohum; if (e.ordu) k.sefer.ordu = s.savas.ordum = e.ordu; }
+  return s;
+}
+function emir(d, oyuncu, e, simdi){
   if (!e || !e.tur) return hata("Geçersiz emir");
   if (e.tur === "sec") return karakterSec(d, oyuncu, e.kim);
   if (e.tur === "kariyer") return kariyerBasla(d, oyuncu, e);
@@ -448,7 +460,7 @@ function eylem(d, oyuncu, e, simdi){
   const harca = n => { if ((k.emir||0) < n) return false; k.emir -= n; return true; };
   const hedef = e.kim ? d.karakterler[e.kim] : null;
   switch (e.tur) {
-    case "birak": k.oyuncu = null; vaka(d, `${oyuncu.ad}, ${k.ad} karakterini bıraktı.`); return {ok:true, mesaj:"Karakter bırakıldı."};
+    case "birak": k.oyuncu = null; k.sefer = null; vaka(d, `${oyuncu.ad}, ${k.ad} karakterini bıraktı.`); return {ok:true, mesaj:"Karakter bırakıldı."};
     case "arz": { if (!harca(1)) return hata("Emir hakkın yok.");
       const art = Math.round(2 + k.siyaset*0.6 + rnd(0,3)); k.nufuz = Math.min(100, k.nufuz + art); k.sadakat = Math.min(100, k.sadakat+3);
       return {ok:true, mesaj:`Divana arz sundun. Nüfuzun +${art}.`}; }
@@ -616,7 +628,7 @@ function eylem(d, oyuncu, e, simdi){
       if (f.savas) k.savas = Math.min(10, k.savas + f.savas);
       if (f.kardesKatli) { const ks = Object.values(d.karakterler).filter(c=>canli(c)&&c.devlet===D.id&&c.cins==="e"&&c.baba&&c.baba===k.baba&&c.id!==k.id);
         ks.forEach(c=>olum(d, c, "idam")); vaka(d, `${k.ad} nizam-ı âlem için ${ks.length} kardeşinin kellesini aldırdı.`, "kelle"); }
-      if (f.isyan) { k.emir = Math.max(k.emir, 2); return eylem(d, oyuncu, {tur:"isyan"}, simdi); }
+      if (f.isyan) { k.emir = Math.max(k.emir, 2); return emir(d, oyuncu, {tur:"isyan"}, simdi); }
       return {ok:true, mesaj:"Karar verildi."}; }
     case "hizmet": { if (k.rutbe == null) return hata("Bu karakterin bir rütbe yolu yok.");
       const is = e.is;
@@ -683,10 +695,10 @@ function kariyerBasla(d, oyuncu, e){
   const D = d.devletler[e.devlet]; if (!D || !devletIlleri(d, D.id).length) return hata("Bu devlet artık yok.");
   const r = Math.max(0, Math.min(5, e.rutbe|0));
   const ad = temizAd(e.ad, 18) || sec((ISIM[D.kul]||ISIM[D.din==="h"?"h":"m"]).e);
-  const eski = oyuncuKarakteri(d, oyuncu.id); if (eski) eski.oyuncu = null;
+  const eski = oyuncuKarakteri(d, oyuncu.id); if (eski) { eski.oyuncu = null; eski.sefer = null; }
   const k = K("k"+(d.sonId++), ad, "e", yil(d) - BASLA_YAS[r] - Math.floor(rnd(0,2)), D.id, "asker",
     {nufuz:[5,8,15,25,40,45][r], savas:Math.min(10,Math.ceil(rnd(2,5))+r), siyaset:Math.ceil(rnd(2,6))+(r===5?2:0), sadakat:r===5?45:70, rutbe:r, itibar:0, kolay:BASLA_KOLAY[r], kese:[50,100,300,800,2000,3000][r], asker:r===5?2500:0, emir:4});
-  if (r === 5) { const bos = devletIlleri(d, D.id).filter(i=>i!==D.baskent); if (!bos.length) return hata("Bu devlette derebeyiliğe uygun bir toprak yok.");
+  if (r === 5) { const bos = devletIlleri(d, D.id).filter(i=>{ const v = d.iller[i].vali && d.karakterler[d.iller[i].vali]; return i!==D.baskent && !(v && canli(v) && v.oyuncu && v.oyuncu.id!==oyuncu.id); }); if (!bos.length) return hata("Bu devlette derebeyiliğe uygun bir toprak yok.");
     const il = bos.filter(i=>!d.iller[i].vali)[0] || sec(bos); const eV = d.iller[il].vali && d.karakterler[d.iller[il].vali]; if (eV) eV.il = null;
     d.iller[il].vali = k.id; k.il = il; k.gorev = "bey"; k.derebeyi = 1; }
   if (KOKEN[e.koken]) KOKEN[e.koken](k);
@@ -725,20 +737,21 @@ function karakterSec(d, oyuncu, kim){
   if (!k || !canli(k)) return hata("Bu karakter yaşamıyor.");
   if (k.oyuncu && k.oyuncu.id !== oyuncu.id) return hata(`Bu karakter ${k.oyuncu.ad} tarafından oynanıyor.`);
   if (yas(d,k) < 12) return hata("Bu karakter henüz çocuk.");
-  const eski = oyuncuKarakteri(d, oyuncu.id); if (eski && eski.id!==k.id) eski.oyuncu = null;
-  k.oyuncu = {id:oyuncu.id, ad:oyuncu.ad}; k.emir = Math.max(k.emir||0, 4);
+  const eski = oyuncuKarakteri(d, oyuncu.id); if (eski && eski.id!==k.id) { eski.oyuncu = null; eski.sefer = null; } if (!k.oyuncu) k.sefer = null;
+  k.oyuncu = {id:oyuncu.id, ad:oyuncu.ad}; if (k.emir == null) k.emir = 4;
   vaka(d, `${oyuncu.ad}, ${unvan(d,k)} ${k.ad} olarak tarihe adım attı.`, "oyuncu");
   return {ok:true, mesaj:`Artık ${k.ad} sensin.`};
 }
-// istemciye gönderilecek görünüm
-function gorunum(d, oyuncuId){
-  return {sunucu:d.sunucu, ad:d.ad, tarih:tarih(d), yilNow:d.yil + (d.ayBas+d.ay)/12, ay:d.ay, ayKalan:Math.max(0, AY_MS-(Date.now()-d.tSon)),
-    karakterler:d.karakterler, devletler:d.devletler, iller:d.iller, teklifler:d.teklifler.filter(t=>t.durum==="bekliyor"),
-    vaka:d.vaka.slice(0,80), mektup:(d.mektup[oyuncuId]||[]).slice(0,30), benim:(oyuncuKarakteri(d,oyuncuId)||{}).id||null};
-}
+// istemciye gönderilecek görünüm. Ortak kısım herkese aynıdır; başkasının kimliği, süren savaşı ve karar anı içinde yer almaz
+function kamu(d){ const ks = {}; for (const id in d.karakterler) { const k = d.karakterler[id]; ks[id] = k.oyuncu||k.sefer||k.olay ? Object.assign({}, k, {sefer:null, olay:null, oyuncu:k.oyuncu?{ad:k.oyuncu.ad}:null}) : k; }
+  return {sunucu:d.sunucu, ad:d.ad, tarih:tarih(d), yilNow:d.yil + (d.ayBas+d.ay)/12, ay:d.ay, karakterler:ks, devletler:d.devletler, iller:d.iller, vaka:d.vaka.slice(0,80)}; }
+function ozel(d, oid, simdi){ const b = oyuncuKarakteri(d, oid), id = b ? b.id : null;
+  return {ayKalan:Math.max(0, AY_MS-((simdi||Date.now())-d.tSon)), teklifler:d.teklifler.filter(t=>t.durum==="bekliyor"&&id&&(t.karar===id||t.kimden===id)), mektup:(d.mektup[oid]||[]).slice(0,30), benim:id, kendim:b?Object.assign({}, b, {oyuncu:{ad:b.oyuncu.ad}}):null}; }
+function birlestir(o, z){ const g = Object.assign({}, o, z); if (z.kendim) g.karakterler = Object.assign({}, o.karakterler, {[z.benim]:z.kendim}); delete g.kendim; return g; }
+function gorunum(d, oyuncuId){ return birlestir(kamu(d), ozel(d, oyuncuId)); }
 function ozet(d){ const ks = Object.values(d.karakterler); return {ad:d.ad, tarih:tarih(d), oyuncu:ks.filter(k=>canli(k)&&k.oyuncu).length, karakter:ks.filter(canli).length}; }
 
-const M = {YAPI, ELCI_BEDEL, gelir, imarDurum, elciDurum, OKYANUS, sinir, ISIM, rutbeler, cihanMi, AY_MS, EMIR_MAX, RUTBE, ESIK, BASLA_KOLAY, BASLA_KREDI, rutbeAd, ILLER, KOMSU, SUNUCULAR, DEVLET_TANIM, dunyaKur, ilerlet, birAy, eylem, gorunum, ozet, tarih, yas, unvan, canli, seferHedefleri, devletIlleri, oyuncuKarakteri};
+const M = {kamu, ozel, birlestir, savasAyar, hata, vaka, mektup, KOKEN, YAPI, ELCI_BEDEL, gelir, imarDurum, elciDurum, OKYANUS, sinir, ISIM, rutbeler, cihanMi, AY_MS, EMIR_MAX, RUTBE, ESIK, BASLA_KOLAY, BASLA_KREDI, rutbeAd, ILLER, KOMSU, SUNUCULAR, DEVLET_TANIM, dunyaKur, ilerlet, birAy, eylem, gorunum, ozet, tarih, yas, unvan, canli, seferHedefleri, devletIlleri, oyuncuKarakteri};
 kok.Mantik = M;
 if (typeof module !== "undefined" && module.exports) module.exports = M;
 })(typeof globalThis !== "undefined" ? globalThis : this);
