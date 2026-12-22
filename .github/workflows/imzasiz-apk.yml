@@ -2,7 +2,6 @@ name: İmzasız APK
 # Paketi derler ve İMZASIZ olarak taslak sürüme koyar. İmza anahtarı bu depoya, günlüklere ya da çıktılara hiç girmez.
 on:
   workflow_dispatch:
-  workflow_call:
   push:
     branches: [ main ]
     paths: [ "www/**", "package.json", "surum.txt", ".github/workflows/imzasiz-apk.yml" ]
@@ -43,9 +42,3 @@ jobs:
           mkdir -p apk && cp "$F" "apk/AKINCI-$AD-imzasiz.apk" && (cd apk && zip -q0 ../apk.zip *)
           gh release create "test-${{ github.run_id }}-apk" apk.zip --draft --title "İmzasız $AD" --notes "Geçici" --target "$GITHUB_SHA"
         env: { GH_TOKEN: "${{ github.token }}" }
-      - name: İmzasız AAB'yi imza işine aktar
-        if: github.workflow == 'Play için imzalı AAB'
-        run: cp apk/AKINCI-*-imzasiz.aab AKINCI-imzasiz.aab
-      - uses: actions/upload-artifact@v4
-        if: github.workflow == 'Play için imzalı AAB'
-        with: { name: imzasiz-aab, path: AKINCI-imzasiz.aab, if-no-files-found: error, retention-days: 1 }

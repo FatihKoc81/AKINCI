@@ -13,8 +13,5 @@
 ## Teknik
 - `www/` Capacitor web uygulaması; `js/mantik.js` dünya mantığı hem istemcide (tek kişilik dünya) hem sunucuda çalışır.
 - `sunucu/` Cloudflare Worker + D1 (`derle.sh` → `worker.js`).
-- Bu deponun derlemesi varsayılan olarak çevrimdışıdır; tek kişilik oyun çalışır. Çevrim içi oyun için yalnızca kendi HTTPS Worker sunucunuzun kök adresini `www/index.html` içindeki `akinci-sunucu` meta alanına girin. API anahtarlarını, veritabanı bağlantı bilgilerini, parolaları veya açık (şifresiz) imzalama dosyalarını istemciye ya da depoya koymayın. Tek istisna, aşağıdaki şifreli yükleme anahtarıdır.
-- **İmzasız Android paketi** iş akışları API 36 için imzasız APK ve AAB üretir; içlerinde anahtar olmadığı denetlenir.
-- **Play yükleme anahtarı:** *Yükleme anahtarını üret (bir kez)* iş akışı AKINCI'ya özel anahtarı üretir ve depoya yalnız şifreli `release.keystore.enc` dosyasını koyar. Parola yalnız `KEYSTORE_PASS` depo gizli değerindedir; dosyaya, günlüğe ya da çıktıya yazılmaz. Açık anahtar hiçbir zaman depoya ya da çıktılara girmez. Deneme APK'larının test anahtarı ayrıdır ve bu depoya girmez.
-- **Play için imzalı AAB** iş akışı elle çalışır, AAB'yi bu anahtarla imzalayıp taslak sürüme koyar; Play Console'a bir şey yüklemez.
-- İki imza iş akışı da depo özel (private) değilse, `KEYSTORE_PASS` boşsa ya da `main` dışında çalıştırılırsa durur; anahtar bir kez üretildiyse yenisi üretilmez.
+- Bu deponun derlemesi varsayılan olarak çevrimdışıdır; tek kişilik oyun çalışır. Çevrim içi oyun için yalnızca kendi HTTPS Worker sunucunuzun kök adresini `www/index.html` içindeki `akinci-sunucu` meta alanına girin. API anahtarlarını, veritabanı bağlantı bilgilerini veya özel imzalama dosyalarını istemciye ya da depoya koymayın.
+- **İmzasız Android paketi** iş akışı elle çalıştırıldığında API 36 için bir AAB üretir. Play'e yüklenebilir bir imzalı paket veya otomatik yayımlanan APK üretmez. Yayın imzası bu depodan ayrı yönetilmelidir.
