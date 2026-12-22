@@ -3,8 +3,9 @@
 Çevrim içi, uzun soluklu Osmanlı fetih, saltanat ve savaş oyunu (Android, Türkçe).
 
 ## Oyun
-- **Saltanat (çevrim içi):** Kuruluş (1299), Fetih (1451) ve Muhteşem Yüzyıl (1520) sunucuları. Her tarihî karakteri bir sunucuda yalnız bir oyuncu oynar. 10 dakikada bir oyun ayı geçer. Divan atamaları, azil, sancak, kelle fermanı, entrika, himaye, siyasi evlilik ve ittifak, doğan şehzadeler, veraset, taht kavgası ve isyan, harita üzerinde vilayet fethi, vakayiname ve mektuplar.
-- **Savaş:** 3 yollu canlı kart savaşı. Enerjiyle birlik kartı (Solak, Yeniçeri, Akıncı Okçu, Deli, Şahi Topu, Börü Akıncıları) ve güç kartı (Sancak Emri, Mehter Hücumu, Ok Yağmuru, Hükümdar Buyruğu) oynanır. Kahraman kartı bütün savaşa özel yetenek verir.
+- **Cihan:** Açılışta dünya haritası. 1300, 1451 ya da 1520 yılında 172 vilayet ve 80'den fazla devletten biri seçilir; o devletin hükümdarı, hanedanı, komutanı ya da askeri olunur veya yeni karakter oluşturulur. On sunucunun her biri ayrı dünyadır: birindeki fetih, evlilik ya da ölüm diğerlerini etkilemez. Bu sürümde on sunucu da cihazda, tek kişilik çalışır.
+- **Saltanat kuralları:** Divan atamaları, azil, sancak, kelle fermanı, entrika, siyasi evlilik, veraset, taht kavgası, darbe, bağımsızlık, vilayet fethi, vakayiname ve mektuplar.
+- **Savaş:** 3 yollu canlı kart savaşı. Enerjiyle birlik kartı (Solak, Yeniçeri, Akıncı Okçu, Deli, Şahi Topu, Börü Akıncıları) ve güç kartı (Sancak Emri, Mehter Hücumu, Ok Yağmuru, Hükümdar Buyruğu) oynanır. Kahraman kartı bütün savaşa özel yetenek verir. Kuşatma ve meydan savaşları 3D sahnede (three.js) oynanır; ayarlardan kapatılabilir.
 - **Sefer haritası:** Koyunhisar'dan Preveze'ye 12 aşama, yıldızlar ve kahraman ödülleri.
 - **Başkent:** Kışla, Saray, Atölye, Karargâh, Hazine, Akademi geliştirmeleri.
 - **Kartlar, Kahramanlar, Deste, Pazar (oyun içi altın/elmas), Görevler, Etkinlik, Sıralama.** Gerçek parayla satın alma yoktur.
