@@ -1,0 +1,42 @@
+name: İmzasız APK
+# Paketi derler ve İMZASIZ olarak taslak sürüme koyar. İmza anahtarı bu depoya, günlüklere ya da çıktılara hiç girmez.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths: [ "www/**", "package.json", "surum.txt", ".github/workflows/imzasiz-apk.yml" ]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: android-actions/setup-android@v3
+        with: { packages: "platform-tools platforms;android-36 build-tools;36.0.0" }
+      - name: Android projesini üret
+        run: |
+          read -r KOD AD < surum.txt; echo "KOD=$KOD" >> "$GITHUB_ENV"; echo "AD=$AD" >> "$GITHUB_ENV"
+          npm pkg set 'dependencies.@capacitor/core=8.0.0' 'dependencies.@capacitor/android=8.0.0' 'devDependencies.@capacitor/cli=8.0.0'
+          npm install --no-audit --no-fund
+          test -s www/vendor/three.module.min.js || test -s www/vendor/three.module.js
+          npx --no-install cap add android && npx --no-install cap sync android
+          cp -rf android-icons/mipmap-* android/app/src/main/res/ && rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
+          sed -i -E "s/versionCode [0-9]+/versionCode $KOD/; s/versionName \"[^\"]*\"/versionName \"$AD\"/" android/app/build.gradle
+          grep -Eq 'applicationId "com.fetihname.oyun"' android/app/build.gradle
+      - run: cd android && ./gradlew --no-daemon :app:assembleRelease
+      - name: İmzasız olduğunu denetle ve taslağa koy
+        run: |
+          F=android/app/build/outputs/apk/release/app-release-unsigned.apk; test -s "$F"
+          if unzip -Z1 "$F" | grep -Ei '^META-INF/[^/]+\.(RSA|DSA|EC)$|keystore'; then exit 1; fi
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -p 4 "$F" || { "$ANDROID_HOME/build-tools/36.0.0/zipalign" -p 4 "$F" h.apk; mv h.apk "$F"; }
+          mkdir -p apk && cp "$F" "apk/AKINCI-$AD-imzasiz.apk" && (cd apk && zip -q0 ../apk.zip *.apk)
+          gh release create "test-${{ github.run_id }}-apk" apk.zip --draft --title "İmzasız $AD" --notes "Geçici" --target "$GITHUB_SHA"
+        env: { GH_TOKEN: "${{ github.token }}" }
