@@ -82,8 +82,8 @@ async function kimlik(req, env){
   if (!r || Date.now() - r.t > 6e5) { r = await env.DB.prepare("SELECT ad, anahtar FROM oyuncular WHERE id=?").bind(m[1]).first(); if (!r) return null; if (TANIDIK.size > 5000) TANIDIK.clear(); TANIDIK.set(m[1], r = {ad:r.ad, anahtar:r.anahtar, t:Date.now()}); }
   return r.anahtar === oz ? {id:m[1], ad:r.ad} : null;
 }
-const KAYIT = new Map();      // adres başına saatte en çok 8 yeni hesap; adres saklanmaz, yalnız bellekte sayılır
-function kayitDolu(ip){ const s = Date.now(); let k = KAYIT.get(ip); if (!k || s - k.t > 36e5) { if (KAYIT.size > 5000) KAYIT.clear(); KAYIT.set(ip, k = {t:s, n:0}); } return ++k.n > 8; }
+const KAYIT = new Map();      // adres başına saatte en çok 40 yeni hesap (telefon şebekelerinde çok kişi aynı adresi paylaşır); adres saklanmaz, yalnız bellekte sayılır
+function kayitDolu(ip){ const s = Date.now(); let k = KAYIT.get(ip); if (!k || s - k.t > 36e5) { if (KAYIT.size > 5000) KAYIT.clear(); KAYIT.set(ip, k = {t:s, n:0}); } return ++k.n > 40; }
 async function govde(req){ const t = await req.text(); if (t.length > 65536) return null; try { const j = JSON.parse(t); return j && typeof j === "object" ? j : null; } catch (e) { return null; } }
 
 async function yeni(req, env, url){

@@ -695,13 +695,13 @@ function kariyerBasla(d, oyuncu, e){
   const D = d.devletler[e.devlet]; if (!D || !devletIlleri(d, D.id).length) return hata("Bu devlet artık yok.");
   const r = Math.max(0, Math.min(5, e.rutbe|0));
   const ad = temizAd(e.ad, 18) || sec((ISIM[D.kul]||ISIM[D.din==="h"?"h":"m"]).e);
-  const eski = oyuncuKarakteri(d, oyuncu.id); if (eski) { eski.oyuncu = null; eski.sefer = null; }
   const k = K("k"+(d.sonId++), ad, "e", yil(d) - BASLA_YAS[r] - Math.floor(rnd(0,2)), D.id, "asker",
     {nufuz:[5,8,15,25,40,45][r], savas:Math.min(10,Math.ceil(rnd(2,5))+r), siyaset:Math.ceil(rnd(2,6))+(r===5?2:0), sadakat:r===5?45:70, rutbe:r, itibar:0, kolay:BASLA_KOLAY[r], kese:[50,100,300,800,2000,3000][r], asker:r===5?2500:0, emir:4});
   if (r === 5) { const bos = devletIlleri(d, D.id).filter(i=>{ const v = d.iller[i].vali && d.karakterler[d.iller[i].vali]; return i!==D.baskent && !(v && canli(v) && v.oyuncu && v.oyuncu.id!==oyuncu.id); }); if (!bos.length) return hata("Bu devlette derebeyiliğe uygun bir toprak yok.");
     const il = bos.filter(i=>!d.iller[i].vali)[0] || sec(bos); const eV = d.iller[il].vali && d.karakterler[d.iller[il].vali]; if (eV) eV.il = null;
     d.iller[il].vali = k.id; k.il = il; k.gorev = "bey"; k.derebeyi = 1; }
   if (KOKEN[e.koken]) KOKEN[e.koken](k);
+  const eski = oyuncuKarakteri(d, oyuncu.id); if (eski) { eski.oyuncu = null; eski.sefer = null; }
   k.oyuncu = {id:oyuncu.id, ad:oyuncu.ad}; d.karakterler[k.id] = k;
   vaka(d, `${oyuncu.ad}, ${D.ad} topraklarında ${rutbeAd(d,k).toLowerCase()} ${k.ad} olarak yola çıktı.`, "oyuncu");
   mektup(d, oyuncu.id, r===5 ? `${ILLER[k.il].ad} senin toprağın. Kalen, hazinen ve ${k.asker} kişilik kendi askerin var. Haraç topla, asker besle; ister devlete hizmet et, ister bağımsızlığını ilan et.` : r===0 ? "Bir köyde doğdun. Çalış, talim yap, ocağa gir; belki bir gün paşa, belki sultan olursun." : `${rutbeAd(d,k)} olarak göreve başladın. Yükselişin daha hızlı olacak.`);
