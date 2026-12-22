@@ -1,0 +1,40 @@
+name: Play için imzalı AAB
+# Elle çalışır. Play Console'a hiçbir şey yüklemez; imzalı dosyayı taslak sürüme koyar.
+# Derleme ayrı işte, anahtarsız yapılır: npm ve Gradle kodu parolayı ve anahtarı görmez.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: imza, cancel-in-progress: false }
+jobs:
+  denetim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: araclar/imza/kapi.sh imzala
+        env: { KEYSTORE_PASS: "${{ secrets.KEYSTORE_PASS }}", GH_TOKEN: "${{ github.token }}" }
+  derle:
+    needs: denetim
+    uses: ./.github/workflows/imzasiz-apk.yml
+  imzala:
+    needs: derle
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: imzasiz-aab, path: gelen }
+      - name: Koşullar hâlâ geçerli mi
+        run: araclar/imza/kapi.sh imzala
+        env: { KEYSTORE_PASS: "${{ secrets.KEYSTORE_PASS }}", GH_TOKEN: "${{ github.token }}" }
+      - name: İmzala ve denetle
+        run: araclar/imza/imzala.sh gelen/AKINCI-imzasiz.aab "$RUNNER_TEMP/AKINCI.aab"
+        env: { KEYSTORE_PASS: "${{ secrets.KEYSTORE_PASS }}" }
+      - name: Taslak sürüme koy
+        run: |
+          read -r KOD AD < surum.txt; cd "$RUNNER_TEMP"; sha256sum AKINCI.aab > AKINCI.aab.sha256
+          gh release create "play-$AD-$KOD-$GITHUB_RUN_ID" AKINCI.aab AKINCI.aab.sha256 -R "$GITHUB_REPOSITORY" --draft --title "AKINCI $AD Play (imzalı AAB)" --notes "Sürüm kodu $KOD. Konsola elle yüklenir." --target "$GITHUB_SHA"
+        env: { GH_TOKEN: "${{ github.token }}" }
