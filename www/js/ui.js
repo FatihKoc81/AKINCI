@@ -11,7 +11,7 @@ let gecmis = [];
 function ekranGoster(ad){ document.querySelectorAll(".scr").forEach(e=>e.classList.toggle("on", e.id==="scr-"+ad)); }
 function modal(h){ $("mkutu").innerHTML = h; $("modal").classList.remove("gizli"); $("mkutu").scrollTop = 0; }
 function modalKapat(){ $("modal").classList.add("gizli"); }
-function toast(t, s){ const e = $("toast"); e.textContent = t; e.style.opacity = 1; clearTimeout(e._z); e._z = setTimeout(()=>e.style.opacity = 0, s||1600); }
+function toast(t, s){ const e = $("toast"); s = Math.max(s||1600, 900+String(t).length*38); e.textContent = t; e.style.opacity = 1; clearTimeout(e._z); e._z = setTimeout(()=>e.style.opacity = 0, s||1600); }
 function ust(baslik, para){ return `<div class="ust"><button class="geri" data-a="geri">${Sim('geri')}</button><div class="serit">${baslik}</div>${para!==false?`<span class="pr"><i class="i-altin"></i>${fmt(P.altin)}</span>`:""}</div>`; }
 function git(fn, ...a){ gecmis.push([fn,a]); if (gecmis.length>20) gecmis.shift(); EKRAN[fn](...a); ekranGoster("ana"); ana().scrollTop=0; }
 function geri(){ gecmis.pop(); const s = gecmis.pop(); if (s) git(s[0], ...s[1]); else git("baskent"); }

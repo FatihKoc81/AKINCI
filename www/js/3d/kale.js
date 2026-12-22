@@ -37,8 +37,8 @@ export class Tas { constructor(){ this.p=[];this.n=[];this.u=[];this.c=[];this.k
 
 const Z=ONCEPHE, D=3.2, H=11, BX=[-12.6,-4.2,4.2,12.6];
 /* üç yıkılabilir sur parçası; duvar(j)=>[kalıp,renk] satıra göre malzeme, tepe(k,X0,X1,o,i)=>mazgal */
-function surlar(duvar,tepe,egik=0){
-  for(let s=0;s<3;s++){ const x0=BX[s]+1.6, x1=BX[s+1]-1.6, C=7, S=8, kap=s===1; const kx=(i,j)=>x0+(x1-x0)*i/C+(i>0&&i<C?(tr()-.5)*.55:0), ky=j=>H*j/S; const gx=[],gy=[]; for(let j=0;j<=S;j++){ gx.push([]);gy.push([]); for(let i=0;i<=C;i++){ gx[j].push(kx(i,j)); gy[j].push(ky(j)+(j>0&&j<S&&i>0&&i<C?(tr()-.5)*.5:0)); } }
+function surlar(duvar,tepe,egik=0,duz=-1){
+  for(let s=0;s<3;s++){ const x0=BX[s]+1.6, x1=BX[s+1]-1.6, C=7, S=8, kap=s===1; const kx=(i,j)=>x0+(x1-x0)*i/C+(i>0&&i<C?(tr()-.5)*.55:0), ky=j=>H*j/S; const gx=[],gy=[]; for(let j=0;j<=S;j++){ gx.push([]);gy.push([]); for(let i=0;i<=C;i++){ gx[j].push(kx(i,j)); gy[j].push(ky(j)+(j>0&&j<S&&j!==duz&&i>0&&i<C?(tr()-.5)*.5:0)); } }
     for(let j=0;j<S;j++) for(let i=0;i<C;i++){ const u=Math.abs((i+.5)/C-.5)*2, v=(j+.5)/S; if(kap&&u<.45&&v<.52) continue;
       let sv=u*1.5+(1-v)*1.9+tr()*.7-.35; sv=sv<.75?1:sv<1.35?2:sv<1.95?3:sv<2.55?4:99; if(j===0) sv=99;
       const zz=J=>Z+egik*(1-J/S), A=(J,I,z)=>[gx[J][I],gy[J][I],z], q=[A(j,i,zz(j)),A(j,i+1,zz(j)),A(j,i+1,Z-D),A(j,i,Z-D),A(j+1,i,zz(j+1)),A(j+1,i+1,zz(j+1)),A(j+1,i+1,Z-D),A(j+1,i,Z-D)]; const m=[0,1,2].map(a=>q.reduce((T,p)=>T+p[a],0)/8), c=.93+tr()*.12, [k,rn]=duvar(j);
@@ -67,7 +67,7 @@ const STIL={
     return {bayrak:[[-12.6,Z-1.2,18.6],[12.6,Z-1.2,18.6],[-4.2,Z-1.2,16.8],[4.2,Z-1.2,16.8]],nobet:1}; },
   /* Japon: eğimli taş taban, beyaz sıva, katlı tenşu */
   "2"(t,s,k){ const tb=[.74,.76,.80], ak=[1.02,1.0,.95], ko=[.16,.13,.12], kt={c:[.42,.46,.53],alt:[.3,.26,.22]}, al=[.95,.72,.25];
-    surlar(j=>j<5?[t,tb]:[s,ak],(a,b,o)=>{ k.egri((u,v)=>[a+(b-a)*u,H+.1+1.0*Math.pow(v,1.3),Z+.75-1.95*v],3,3,{...kt,...o},[2,1]); k.egri((u,v)=>[a+(b-a)*u,H+1.1-1.0*Math.pow(v,.8),Z-1.2-1.6*v],3,3,{...kt,...o},[2,1]); s.yuzKoyu((a+b)/2,9.6,Z,.16,.55,0,ko); },1.5);
+    surlar(j=>j<5?[t,tb]:[s,ak],(a,b,o)=>{ k.egri((u,v)=>[a+(b-a)*u,H+.1+1.0*Math.pow(v,1.3),Z+.75-1.95*v],3,3,{...kt,...o},[2,1]); k.egri((u,v)=>[a+(b-a)*u,H+1.1-1.0*Math.pow(v,.8),Z-1.2-1.6*v],3,3,{...kt,...o},[2,1]); s.yuzKoyu((a+b)/2,9.6,Z,.16,.55,0,ko); },1.5,5);
     const yagura=(x,z,h,r,kat)=>{ t.kesik(x,z,0,h,r+1.1,r+1.1,r,r,{c:tb}); let y=h, w=r*.94; for(let i=0;i<kat;i++){ const q=2.5; s.kutu(x-w,x+w,y,y+q,z-w,z+w,{c:ak}); s.kutu(x-w-.04,x+w+.04,y,y+.7,z-w-.04,z+w+.04,{c:ko}); for(const u of [-.5,0,.5]) s.yuzKoyu(x+u*w*1.2,y+1.6,z+w,.2,.8,0,ko); k.cati(x,z,y+q-.25,w+1.15,w+1.15,i===kat-1?2.2:1.5,i===kat-1?w*.42:w*.8,i===kat-1?.12:w*.8,kt,.6); y+=q+.9; w*=.8; } return y; };
     BX.forEach((x,i)=>yagura(x,Z-1.4,i%3?8.4:9.4,i%3?1.9:2.25,2)); for(const e of [-1,1]){ const a=e*15,b=e*46; t.sekiz([[Math.min(a,b),0,Z-1.6],[Math.max(a,b),0,Z-1.6],[Math.max(a,b),0,Z-5.4],[Math.min(a,b),0,Z-5.4],[Math.min(a,b),6.8,Z-2.6],[Math.max(a,b),6.8,Z-2.6],[Math.max(a,b),6.8,Z-5.4],[Math.min(a,b),6.8,Z-5.4]],{c:tb}); s.kutu(Math.min(a,b),Math.max(a,b),6.8,9.6,Z-3.6,Z-2.9,{c:ak}); k.cati((a+b)/2,Z-3.25,9.6,Math.abs(b-a)/2+.4,1.1,.9,Math.abs(b-a)/2,.1,kt,.1); yagura(e*27,Z-3.6,8.5,2.2,2); yagura(e*41,Z-6,9.5,2.6,3); }
     // tenşu
@@ -88,7 +88,7 @@ const STIL={
     t.kutu(-2,30,0,9.5,Z-40,Z-20,{c:K}); kosk(14,Z-28,9.5,10.5,5,2,kt,9);
     return {bayrak:[[-8.4,Z-2.6,12],[8.4,Z-2.6,12],[-4.2,Z-1.2,13.6],[4.2,Z-1.2,13.6]],nobet:2}; },
   /* Amerika: basamaklı tapınaklar, boyalı kireçtaşı */
-  "4"(t,s){ const K=[1.14,1.07,.94], kz=[.62,.16,.10], ye=[.12,.42,.40], sa=[.90,.68,.26];
+  "4"(t,s){ const K=[1.14,1.07,.94], kz=[.42,.075,.05], ye=[.05,.235,.22], sa=[.90,.68,.26];
     surlar(j=>j===6?[s,kz]:[t,K],(a,b,o,i)=>{ t.kutu(a,b,H,H+.45,Z-1.2,Z+.35,{...o,c:K}); if(i%2===0) t.kesik((a+b)/2,Z-.4,H+.45,H+1.5,.42,.4,.16,.3,{...o,c:K}); s.kule((a+b)/2,Z+.02,.26,.26,9.0,9.02,{...o,c:sa},10,false); },1.3);
     const piramit=(x,z,w,kat,h,tap=1)=>{ let y=0; const adim=h/kat; for(let i=0;i<kat;i++){ const a=w*(1-i/kat*.68), b=w*(1-(i+.62)/kat*.68); t.kesik(x,z,y,y+adim*.8,a,a,b,b,{c:K}); s.kutu(x-b-.12,x+b+.12,y+adim*.8,y+adim,z-b-.12,z+b+.12,{c:i%2?ye:kz}); y+=adim; }
       const ew=w*.24, ust=w*.36; for(let i=0;i<24;i++){ const f=i/24; t.kutu(x-ew,x+ew,0,h*(i+1)/24,z+w+1.6-(w+1.6-ust)*f-.9,z+w+1.6-(w+1.6-ust)*f,{c:K.map(v=>v*(i%2?.9:1))}); } for(const e of [-1,1]) s.sekiz([[x+e*ew-.4,0,z+w+1.9],[x+e*ew+.4,0,z+w+1.9],[x+e*ew+.4,0,z],[x+e*ew-.4,0,z],[x+e*ew-.4,h+.3,z+ust+.4],[x+e*ew+.4,h+.3,z+ust+.4],[x+e*ew+.4,h+.3,z],[x+e*ew-.4,h+.3,z]],{c:kz});
@@ -109,7 +109,7 @@ const STIL={
     s.kule(0,cz+1,4.3,4.2,20.4,23,{c:mr},28,false); s.kubbe(0,23,cz+1,4.6,7.4,{c:mr},1,40); s.alem(0,30.2,cz+1,2.4); for(const e of [-1,1]){ s.kule(e*12.6,cz+2,2.6,2.6,13.5,15.4,{c:mr},24,false); s.kubbe(e*12.6,15.4,cz+2,2.8,4.4,{c:mr},1,32); s.alem(e*12.6,19.7,cz+2,1.5); catri(e*5.9,20.4,cz+6.8,1.35,1); catri(e*17,13.5,cz+6.6,1.3); s.kule(e*21,cz+6,1.35,1.0,0,25,{c:mr},16,false); for(const y of [9,17,25]) s.kule(e*21,cz+6,1.05,1.6,y-.6,y,{c:mr.map(v=>v*.85)},16); catri(e*21,25,cz+6,1.05); }
     return {bayrak:[[-8.4,Z-2,11.6],[8.4,Z-2,11.6],[-26,Z-6,12],[26,Z-6,12]],nobet:2}; },
   /* Afrika: kerpiç surlar, ahşap hatıllı Sudan mimarisi */
-  "6"(t,s){ const K=[.80,.56,.36], ko=[.66,.45,.28], ah=[.28,.17,.09], ak=[.98,.92,.8], kn=(x,y,z,r,h)=>{ s.egri((u,v)=>{ const a=u*6.2832, R=r*Math.pow(1-v,.62)*(1+.04*Math.sin(a*5)); return [x+Math.sin(a)*R,y+h*v,z+Math.cos(a)*R]; },12,6,{c:K}); s.kubbe(x,y+h*.96,z,r*.22,r*.42,{c:ak},.4,8); }, hatil=(x,y,z,w,n,a=0)=>{ for(let i=0;i<n;i++){ const u=(i+.5)/n*2-1, c=Math.cos(a), q=Math.sin(a), X=x+u*w*c, Zz=z-u*w*q; s.kutu(X-.09+q*.0-(q?.55:0),X+.09+(q?.55:0),y-.09,y+.09,Zz-(q?.09:.05),Zz+(q?.09:.62),{c:ah}); } };
+  "6"(t,s){ const K=[.50,.315,.18], ko=[.40,.25,.14], ah=[.28,.17,.09], ak=[.8,.72,.58], kn=(x,y,z,r,h)=>{ s.egri((u,v)=>{ const a=u*6.2832, R=r*Math.pow(1-v,.62)*(1+.04*Math.sin(a*5)); return [x+Math.sin(a)*R,y+h*v,z+Math.cos(a)*R]; },12,6,{c:K}); s.kubbe(x,y+h*.96,z,r*.22,r*.42,{c:ak},.4,8); }, hatil=(x,y,z,w,n,a=0)=>{ for(let i=0;i<n;i++){ const u=(i+.5)/n*2-1, c=Math.cos(a), q=Math.sin(a), X=x+u*w*c, Zz=z-u*w*q; s.kutu(X-.09+q*.0-(q?.55:0),X+.09+(q?.55:0),y-.09,y+.09,Zz-(q?.09:.05),Zz+(q?.09:.62),{c:ah}); } };
     surlar(()=>[s,K],(a,b,o,i)=>{ const x=(a+b)/2,w=(b-a)*.42; s.kesik(x,Z-.6,H,H+1.6,w,.6,w*.35,.3,{...o,c:K}); if(i%2) s.kutu(x-.09,x+.09,8.1,8.28,Z,Z+.7,{...o,c:ah}); s.kutu(x-.09,x+.09,5.4+(i%2)*.0,5.58,Z,Z+.75,{...o,c:ah}); },.8);
     const kule=(x,z,r,h)=>{ s.kesik(x,z,0,h,r*1.4,r*1.4,r*.86,r*.86,{c:K}); for(const e of [-1,1]) for(const f of [-1,1]){ s.kesik(x+e*r*.95,z+f*r*.95,0,h+.6,r*.42,r*.42,r*.2,r*.2,{c:ko}); kn(x+e*r*.80,h+.4,z+f*r*.80,r*.26,1.7); } kn(x,h,z,r*.6,r*1.7); for(let i=0;i<4;i++) hatil(x,h*(.35+.17*i),z+r*(1.2-.09*i),r*.7,4); s.yuzKoyu(x,h*.9,z+r*.93,.22,.8,0); };
     BX.forEach((x,i)=>kule(x,Z-1.4,i%3?2.2:2.6,i%3?13:14.8)); for(const e of [-1,1]){ const a=e*15,b=e*46; s.sekiz([[Math.min(a,b),0,Z-1.8],[Math.max(a,b),0,Z-1.8],[Math.max(a,b),0,Z-5.4],[Math.min(a,b),0,Z-5.4],[Math.min(a,b),9.4,Z-2.8],[Math.max(a,b),9.4,Z-2.8],[Math.max(a,b),9.4,Z-5.4],[Math.min(a,b),9.4,Z-5.4]],{c:K}); for(let x=16.5;x<46;x+=2.4) kn(e*x,9.3,Z-3.6,.55,1.5); hatil(e*30,7,Z-2.6,14,16); kule(e*27,Z-3.8,2.6,13.5); kule(e*41,Z-5,2.8,14.5); }
