@@ -118,9 +118,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .altnav .nokta{right:10px;top:-2px;width:10px;height:10px}
 /* sefer haritası */
 .harita{position:relative;width:210%;aspect-ratio:2600/1500;background:#c8b48a url(img/harita_dunya.jpg) center top/100% auto}
-.harita svg{position:absolute;inset:0;width:100%;height:100%}
+.harita>svg{position:absolute;inset:0;width:100%;height:100%}
 .asama{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center}
-.asama .d{width:38px;height:38px;border-radius:50%;background:url(img/ui/m_kizil.webp) center/100% 100%;color:#fff3d0;font-family:var(--bas);font-weight:900;font-size:16px;line-height:36px;text-align:center;text-shadow:0 1px 2px #000}
+.asama>svg{position:relative;z-index:1}.asama .d{width:38px;height:38px;border-radius:50%;background:url(img/ui/m_kizil.webp) center/100% 100%;color:#fff3d0;font-family:var(--bas);font-weight:900;font-size:16px;line-height:36px;text-align:center;text-shadow:0 1px 2px #000}
 .asama.kilitli .d{background-image:url(img/ui/m_gece.webp)}
 .asama.siradaki .d{animation:parla 1.2s infinite}
 @keyframes parla{50%{box-shadow:0 0 16px 6px rgba(240,196,90,.85)}}
