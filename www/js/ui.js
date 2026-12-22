@@ -30,7 +30,7 @@ function rozet(){ gorevSifirla(); let n = 0; for (const t of ["gunluk","haftalik
 
 /* ---------------- YÜKLEME ---------------- */
 function yukle(){
-  const resimler = ["bg_yukleme","bg_splash","bg_divan","bg_pazar","harita_sefer","harita_dunya","kapak_kusatma","kapak_kale","kapak_meydan","kapak_deniz","kapak_divan","sahne_kusatma","sahne_meydan","sahne_deniz"].concat(
+  const resimler = ["bg_yukleme","bg_splash","bg_divan","bg_pazar","harita_sefer","cihan","harita_dunya","kapak_kusatma","kapak_kale","kapak_meydan","kapak_deniz","kapak_divan","sahne_kusatma","sahne_meydan","sahne_deniz"].concat(
     Object.values(BIRLIK).map(b=>b.resim), Object.values(GUC).map(b=>b.resim), Object.values(KAHRAMAN).map(b=>b.resim));
   const set = [...new Set(resimler)]; let bitti = 0, hata = 0, basladi = false; const toplam = set.length;
   const ilerle = () => { const y = Math.round(bitti/toplam*100); $("yBar").style.width = y+"%"; $("yMetin").textContent = "Yükleniyor… %"+y;
@@ -51,7 +51,7 @@ function isimSor(){
   ekranGoster("ana"); ana().innerHTML = `<div class="arka" style="background-image:url(img/bg_splash.jpg)"></div>`;
   modal(`<h3>Hoş geldin</h3><p>Tarih seni hangi adla anacak?</p><input class="girdi" id="adGir" maxlength="18" placeholder="Örn. Sefer Bey"><button class="btn" id="adTamam">Başla</button>`);
   $("adTamam").onclick = () => { const a = $("adGir").value.trim().replace(/[<>&"]/g,""); if (a.length < 2) { toast("En az 2 harf yaz"); return; }
-    P.ad = a; kaydet(); modalKapat(); Ses.baslat(); Net.hesap().catch(()=>{}); git("baskent"); girisOdulu(); };
+    P.ad = a; kaydet(); modalKapat(); Ses.baslat(); Net.hesap().catch(()=>{}); git("baskent"); Saltanat.A.cihanGir(); };
 }
 function girisOdulu(){
   const g = P.giris, b = bugun(); if (g.gun === b) return;
@@ -80,7 +80,7 @@ EKRAN.baskent = function(){
   <div class="sehir">${Object.entries(BINA).map(([k,b])=>{ const f = binaFiyat(P.bina[k]); const ok = P.bina[k]<10 && P.altin>=f.altin && P.elmas>=f.elmas;
     return `<button class="bina" style="left:${b.x}%;top:${b.y}%" data-a="bina:${k}"><b>${b.ad}</b><small>Seviye ${P.bina[k]}</small>${ok?`<span class="ok">↑</span>`:""}</button>`; }).join("")}</div>
   <div class="hub">
-    <button class="hubbtn genis" style="background-image:${img("kapak_divan")}" data-a="git:saltanatAna"><small>ÇEVRİM İÇİ • TARİHÎ KARAKTERLER</small><span>⚜ SALTANAT</span>${m?`<i class="nokta" style="right:10px;top:10px"></i>`:""}</button>
+    <button class="hubbtn genis" style="background-image:${img("kapak_divan")}" data-a="cihanGir"><small>10 SUNUCU • BÜTÜN DÜNYA</small><span>🌍 CİHAN</span>${m?`<i class="nokta" style="right:10px;top:10px"></i>`:""}</button>
     <button class="hubbtn" style="background-image:${img("kapak_meydan")}" data-a="hizli"><small>HIZLI SAVAŞ</small><span>⚔ SAVAŞ</span></button>
     <button class="hubbtn" style="background-image:${img("harita_sefer")}" data-a="git:sefer"><small>${P.yildiz.filter(Boolean).length}/${SEFER.length} ŞEHİR FETHEDİLDİ</small><span>⚔ FETİH SEFERİ</span></button>
   </div>
@@ -280,7 +280,7 @@ EKRAN.ayarlar = function(){
     <button class="btn koyu" data-a="nasil">Nasıl oynanır?</button><button class="btn koyu" data-a="sifirla" style="font-size:14px">İlerlemeyi sıfırla</button>
     <p class="bos">AKINCI • sürüm 2.2</p></div>`;
 };
-function nasil(){ modal(`<h3>Nasıl Oynanır?</h3><p style="text-align:left">⚔ <b>Savaş:</b> Sahada bir yola dokunarak yolu seç, alttaki kartla birliği o yola çıkar. Enerji kendiliğinden dolar. Düşman otağını ya da kalesini yık.<br><br>🛡 <b>Üstünlükler:</b> Mızrakçı süvariyi, okçu piyadeyi, süvari okçuyu yener. Şahi Topu kaleyi döver.<br><br>⚜ <b>Saltanat:</b> Bir sunucu ve tarihî bir karakter seç. Her 10 dakikada bir oyun ayı geçer ve 1 emir hakkı dolar. Divanda atamalar, evlilikler, entrikalar ve seferlerle hanedanını büyüt. Diğer oyuncular da aynı dünyada başka karakterleri oynar.</p><button class="btn" onclick="UI.modalKapat()">Anladım</button>`); }
+function nasil(){ modal(`<h3>Nasıl Oynanır?</h3><p style="text-align:left">⚔ <b>Savaş:</b> Sahada bir yola dokunarak yolu seç, alttaki kartla birliği o yola çıkar. Enerji kendiliğinden dolar. Düşman otağını ya da kalesini yık.<br><br>🛡 <b>Üstünlükler:</b> Mızrakçı süvariyi, okçu piyadeyi, süvari okçuyu yener. Şahi Topu kaleyi döver.<br><br>🌍 <b>Cihan:</b> Dünya haritasından bir devlet, sonra bir karakter seç ya da kendi karakterini oluştur. Her 10 dakikada bir oyun ayı geçer ve 1 emir hakkı dolar. Divanda atamalar, evlilikler, entrikalar ve seferlerle hanedanını büyüt. Diğer oyuncular da aynı dünyada başka karakterleri oynar.</p><button class="btn" onclick="UI.modalKapat()">Anladım</button>`); }
 
 /* ---------------- OLAYLAR ---------------- */
 const A = {

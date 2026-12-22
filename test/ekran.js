@@ -29,6 +29,25 @@ const NE = (process.env.NE||"savas1,savas2,savas3,denge").split(",");
       const p = await ac(900,620,1.4); await gir(p); await p.evaluate(async()=>{ window.requestAnimationFrame=()=>0; Sahne3D.sabit=true; }); 
       for (const [ad,taraf] of [["01-osmanli",1],["02-dusman",-1]]) { await p.evaluate(t=>Sahne3D.vitrin(t), taraf); await cek(p,ad); }
     },
+    async cihan(){ // dünya haritası, devlet ve karakter seçimi, sunucuların ayrılığı
+      const p = await ac(360,800,2.5); await gir(p); const bek = n=>p.waitForTimeout(n), yolla = (...a)=>p.evaluate(a=>UI.git(...a),a); const simdi = ()=>p.evaluate(()=>{ const h=Saltanat.harita; return h&&h.hazir.then(()=>h.simdi()); });
+      await p.waitForSelector("#cKap canvas"); await bek(900); await simdi(); await cek0(p,"20-dunya");
+      const tk = await p.evaluate(()=>{ const h=Saltanat.harita; h.ilGit("w_istanbul",.9,0); h.simdi(); const t0=performance.now(); h.boya(); const t1=performance.now(); for(let i=0;i<20;i++) h.simdi(); return {boya_ms:Math.round(t1-t0), kare_ms:+((performance.now()-t1)/20).toFixed(1)}; });
+      await bek(300); await p.touchscreen.tap(180,400); await bek(700); const secilen = await p.evaluate(()=>Saltanat.durum.sec); await cek0(p,"21-devlet");
+      await yolla("cihanKisi","osmanli"); await bek(300); await cek0(p,"22-karakterler"); await yolla("cihanKisi","mali"); await bek(300); await cek0(p,"22b-mali");
+      await yolla("karakterYarat","japonya"); await bek(200); await p.fill("#kAd","Kenta"); await p.click('[data-a="kKok:alim"]'); await bek(200); const adKaldi = await p.inputValue("#kAd"); await cek0(p,"23-yarat");
+      await p.click('[data-a="kariyerOnay"]'); await bek(600); await cek0(p,"24-yukselis"); await p.click('[data-a="sSekme:harita"]'); await bek(900); await simdi(); await cek0(p,"25-harita");
+      const ozet = await p.evaluate(()=>{ const k=Saltanat.durum.d.karakterler[Saltanat.durum.d.benim]; return {ad:k.ad, devlet:k.devlet, siyaset:k.siyaset}; });
+      // aynı kişi iki sunucuda; birinde Roma alınır
+      const ayri = await p.evaluate(async()=>{ const r={}; for (const s of ["s5","s6"]) { await Saltanat.A.sunGir("yerel",s); const d=Yerel.yukle(s); r[s+"_fatih"]=Mantik.eylem(d,Yerel.oyuncu(),{tur:"sec",kim:"fatih"},Date.now()).ok; Yerel.sakla(s,d); }
+        const a=Yerel.yukle("s5"); a.iller.w_roma.sahip="osmanli"; Yerel.sakla("s5",a); Yerel.bellek={}; r.s5_roma=Yerel.yukle("s5").iller.w_roma.sahip; r.s6_roma=Yerel.yukle("s6").iller.w_roma.sahip; await Saltanat.A.sunGir("yerel","s5"); return r; });
+      await bek(500); await p.click('[data-a="sSekme:harita"]'); await bek(900); await simdi(); await cek0(p,"26-fatih-harita"); await yolla("saltanatAna"); await bek(400); await cek0(p,"27-sunucular");
+      const kayit = await p.evaluate(()=>Object.keys(localStorage).map(k=>k+":"+Math.round(localStorage.getItem(k).length/1024)+"KB"));
+      await p.evaluate(()=>UI.git("baskent")); await bek(400); await cek0(p,"28-baskent");
+      // haritadan gerçek sefer: giysiler ve arazi doğru mu
+      const sefer = await p.evaluate(async()=>{ window.requestAnimationFrame=()=>0; await Saltanat.A.sunGir("yerel","s5"); const d=Saltanat.durum.d,k=d.karakterler[d.benim]; const h=Mantik.seferHedefleri(Yerel.yukle("s5"),k); let son=null; const e=Savas.baslat; Savas.baslat=c=>{ son={ad:c.ad,dusman:c.dusman,bizTip:c.bizTip,dusTip:c.dusTip,arazi:c.arazi,deniz:!!c.deniz,kale:c.kale}; }; k.emir=8; Yerel.yukle("s5").karakterler.fatih.emir=8; await Saltanat.A.sefer("w_istanbul"); Savas.baslat=e; return {hedef:h.length,son}; });
+      rapor.push({tk,secilen,adKaldi,ozet,ayri,kayit,sefer}); if (ayri.s5_roma===ayri.s6_roma||!ayri.s6_fatih) hata.push("sunucular ayrı değil"); if (!secilen) hata.push("haritaya dokunma çalışmadı"); if (adKaldi!=="Kenta") hata.push("ad kayboldu"); if (!sefer.son) hata.push("sefer açılmadı");
+    },
     async denge(){ const q = await ac(360,800,1); await q.waitForSelector("#adGir"); rapor.push({denge:await q.evaluate(()=>{ window.setTimeout=()=>0; window.requestAnimationFrame=()=>0; if(window.Sahne3D){ Sahne3D.ciz=()=>{}; Sahne3D.olay=()=>{}; } const s={};
       for (const i of [0,2,5]) { const x=SEFER[i]; let z=0,t=0; const N=40; for (let n=0;n<N;n++) { Savas.baslat({ad:x.ad,dusman:x.dusman,renk:x.renk,can:x.can,guc:x.guc,kale:x.kale,deniz:x.deniz,arazi:x.arazi,bitti(){}}); const g=Savas._g(); let a=0; while(!g.bitti&&g.t<400){ Savas._guncelle(.05); if((a+=.05)>1.2){ a=0; Savas._yol(Math.random()*3|0); if(g.enerji>=5) Savas._cikar(P.deste.birlik[Math.random()*4|0]); } } if(g.dCan<=0) z++; t+=g.t; } s[x.ad]={zafer:z+"/"+N,sure:Math.round(t/N)}; } return s; })}); }
   };

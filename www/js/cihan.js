@@ -791,5 +791,10 @@ Object.keys(CAG).forEach(y=>{ const s = sahipler(y), il = {}, c = CAG[y];
     return {id:k[1], ad:k[2], cins:k[3], dogum:+k[4], devlet:k[0], gorev:k[5], olum:null, baba:k[10]||null, anne:k[11]||null, es:[], nufuz:+k[8], sadakat:70, savas:+k[6], siyaset:+k[7], emir:M.EMIR_MAX/2, il:null, portre:k[9]||null, oyuncu:null}; });
   CAGLAR[y] = {iller:il, baskent:bas, ordu, kisiler, es}; });
 SUNUCU.forEach(([id,ad,y,resim],i)=>{ M.SUNUCULAR[id] = Object.assign({ad, no:i+1, yil:+y, ay:0, cihan:1, aciklama:CAG_YAZI[y], resim, tanim:TANIM}, CAGLAR[y]); });
+// adalar: karadan ulaşılamayan yere deniz savaşıyla çıkılır
+const ADA = {kibris:"kibris",rodos:"rodos",girit:"girit",sicilya:"sicilya",irlanda:"irlanda",londra:"brit",york:"brit",galler:"brit",iskocya:"brit",kyoto:"jap",kamakura:"jap",kyusu:"jap",seylan:"seylan",pasay:"sumatra",cava:"cava",borneo:"borneo",filipin:"filipin",arnhem:"avus",aotearoa:"aot",meksika:"am",tarasko:"am",oaksaka:"am",maya:"am",kahokya:"am",pueblo:"am",irokua:"am",kusko:"am",cimu:"am",kito:"am",titikaka:"am",muiska:"am",tupi:"am",guarani:"am",mapuce:"am"};
+iller.forEach(v=>v.ada = ADA[v.id.slice(2)]||"");
+const KAR = "finlandiya,norvec,isvec,novgorod,moskova,smolensk,riga,vilnius,kazan,sibir,erzurum,lhasa,altay,karakurum,mancurya,titikaka,mapuce,almalik".split(","), COL = "asvan,kahire,kudus,sam,bagdat,siraz,hurmuz,maskat,medine,mekke,aden,trablus,binGazi,timbuktu,gao,nubya,zeyla,mogadisu,urgenc,sind,pueblo,marakes,kasgar,isfahan,bornu,kano,arnhem".split(",");
+iller.forEach(v=>{ const k = v.id.slice(2); v.arazi = KAR.includes(k)?"kar":COL.includes(k)?"col":""; });
 M.CIHAN = {iller, konum, tanim:TANIM, sunucular:SUNUCU.map(s=>s[0]), CAG_YAZI};
 })(typeof globalThis !== "undefined" ? globalThis : this);

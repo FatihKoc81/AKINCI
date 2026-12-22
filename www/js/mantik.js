@@ -451,7 +451,7 @@ function eylem(d, oyuncu, e, simdi){
       if (D.ordu < 3000) return hata("Ordu çok zayıf (en az 3.000 asker).");
       if (!harca(2)) return hata("Sefer için 2 emir gerekir.");
       const g = seferGucu(d, e.il); k.sefer = {il:e.il, t:simdi, tur:"sefer", savunan:g.devlet};
-      return {ok:true, mesaj:"Ordu yola çıktı!", savas:{il:e.il, ad:ILLER[e.il].ad, dusman:d.devletler[g.devlet].ad, renk:d.devletler[g.devlet].renk, ordu:g.ordu, kale:g.kale, bizOrdu:D.ordu, deniz:!!ILLER[e.il].deniz}}; }
+      return {ok:true, mesaj:"Ordu yola çıktı!", savas:{il:e.il, ad:ILLER[e.il].ad, dusman:d.devletler[g.devlet].ad, renk:d.devletler[g.devlet].renk, ordu:g.ordu, kale:g.kale, bizOrdu:D.ordu, deniz:ILLER[e.il].dunya ? !sinir(d,e.il).some(i=>d.iller[i]&&d.iller[i].sahip===D.id&&ILLER[i].ada===ILLER[e.il].ada) : !!ILLER[e.il].deniz, dusDev:g.devlet}}; }
     case "isyan": { if (k.gorev==="hukumdar") return hata("Zaten hükümdarsın.");
       if (k.nufuz < 60) return hata("İsyan için en az 60 nüfuz gerekir.");
       if (!harca(2)) return hata("İsyan için 2 emir gerekir.");

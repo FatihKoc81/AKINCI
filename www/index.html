@@ -166,6 +166,17 @@ input.girdi{width:100%;padding:13px 14px;border-radius:12px;border:0;background:
 .il.hedef{animation:parla 1s infinite}
 .il.secili{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--altin)}
 .il span{position:absolute;left:50%;top:16px;transform:translateX(-50%);font-size:9px;font-weight:800;white-space:nowrap;color:#2a1808;text-shadow:0 0 3px #f3e6c4,0 0 2px #f3e6c4,0 0 2px #f3e6c4}
+.cihanCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.scr>.cihanTam{position:absolute;inset:0;background:#16324a}
+.cihanKap{position:relative;width:100%;height:min(56vh,560px);border-radius:12px;overflow:hidden;background:#16324a;box-shadow:0 0 0 2px var(--altin),0 0 0 4px #3a2306}
+.scr>.cihanUst{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:10px 10px 22px;background:linear-gradient(180deg,rgba(14,8,12,.92),rgba(14,8,12,.6) 65%,transparent)}
+.cihanBas{flex:1;min-width:0;text-shadow:0 1px 3px #000}.cihanBas b{display:block;color:var(--altin);font-size:24px;line-height:1}.cihanBas small{color:#fff3d0;font-size:12.5px}
+.scr>.cihanYan,.cihanYan{position:absolute;right:10px;top:84px;z-index:3;display:flex;flex-direction:column;gap:8px}.cihanKap .cihanYan{top:10px}
+.cihanYan button{width:42px;height:42px;border-radius:12px;font-size:23px;font-weight:900;color:var(--altin);background:rgba(20,10,14,.86);box-shadow:0 0 0 1.5px var(--altin2)}
+.scr>.cihanAlt{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:12px 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(38,24,30,.95),rgba(12,8,14,.98));border-top:2px solid var(--altin2);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.5)}
+.cihanIp{text-align:center;font-family:Georgia,serif;color:#fff3d0;font-size:17px}
+.renk{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;box-shadow:0 0 0 1px rgba(255,255,255,.55);vertical-align:-1px}
+.koken{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px;border-radius:12px;background:rgba(0,0,0,.45);box-shadow:0 0 0 1px var(--altin3)}.koken span{font-size:22px}.koken b{font-size:12.5px}.koken small{font-size:10px;color:var(--soluk)}.koken.on{background:linear-gradient(180deg,#a81c24,#5e0f13);box-shadow:0 0 0 2px var(--altin)}
 .vaka{padding:8px 10px;border-left:3px solid var(--altin2);background:rgba(0,0,0,.4);border-radius:0 8px 8px 0;margin-bottom:6px;font-size:13.5px;line-height:1.4}
 .vaka small{display:block;color:var(--altin);font-size:11px;letter-spacing:1px}
 .vaka.kelle{border-color:#e0303a}.vaka.taht{border-color:#a855f7}.vaka.evlilik{border-color:#f07ab0}.vaka.fetih{border-color:#2f9e44}.vaka.buyuk{border-color:#fff}.vaka.oyuncu{border-color:#3ab7f0}
@@ -213,10 +224,13 @@ select.girdi{appearance:none;-webkit-appearance:none}
 </div>
 <script type="module" src="js/3d/sahne.js"></script>
 <script src="js/mantik.js"></script>
+<script src="js/cihan.js"></script>
 <script src="js/veri.js"></script>
 <script src="js/ses.js"></script>
 <script src="js/savas.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/yuz.js"></script>
+<script src="js/harita.js"></script>
 <script src="js/saltanat.js"></script>
 </body>
 </html>
