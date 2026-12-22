@@ -304,8 +304,10 @@ function olayGoster(){ const k = ben(); if (!k || !k.olay) return; const o = k.o
   UI.modal(`<div class="ust-y">DİVAN KARARI</div><h3>${o.baslik}</h3><p>${o.metin}</p>${o.secenek.map((s,i)=>`<button class="btn ${i?"koyu":""}" data-a="olay:${i}">${s.ad}</button>`).join("")}`); }
 
 /* ---------- savaş bağlantısı ---------- */
+// kartlardaki birlik adları kültüre göre
+const BIRLIK_AD = Object.fromEntries(Object.entries({bati:["Mızraklı Piyade","Kılıçlı Muhafız","Atlı Okçu","Şövalye","Bombard","Kraliyet Süvarisi"], mogol:["Mızraklı Nöker","Keşig Muhafızı","Bozkır Okçusu","Ağır Süvari","Kuşatma Topu","Tümen Süvarisi"], arap:["Mızraklı Piyade","Saray Muhafızı","Atlı Okçu","Memlük Süvarisi","Kuşatma Topu","Hassa Süvarisi"], dogu:["Mızraklı Piyade","Kılıç Kalkanlı","Atlı Okçu","Zırhlı Süvari","Ateş Topu","İmparator Muhafızı"], japon:["Yari Aşigaru","Samuray","Atlı Okçu","Atlı Samuray","Taş Top","Hatamoto"], hint:["Mızraklı Piyade","Raca Muhafızı","Atlı Okçu","Zırhlı Süvari","Kuşatma Topu","Hassa Süvarisi"], yerli:["Mızraklı Savaşçı","Seçkin Savaşçı","Okçu Akıncı","Hızlı Akıncı","Kuşatma Topu","Reis Muhafızı"]}).map(([k,v])=>[k,Object.fromEntries(["solak","yeniceri","akinci","deli","top","boru"].map((b,i)=>[b,v[i]]))]));
 // savaşta iki tarafın giysisi ve sancağı kendi kültürüne göre
-function giysi(sv){ const D = dev(ben().devlet), X = sv.dusDev ? dev(sv.dusDev) : D, t = E => E.din==="m" || E.kul==="mogol" ? 1 : -1; return {bizTip:t(D), dusTip:t(X), bizRenk:D.id==="osmanli"?null:D.renk}; }
+function giysi(sv){ const D = dev(ben().devlet), X = sv.dusDev ? dev(sv.dusDev) : D, t = E => E.din==="m" || E.kul==="mogol" ? 1 : -1; return {bizTip:t(D), dusTip:t(X), bizRenk:D.id==="osmanli"?null:D.renk, adlar:BIRLIK_AD[({turk:"-",mogol:"mogol",arap:"arap",fars:"arap",afrika:"arap",malay:"arap",cin:"dogu",kore:"dogu",viet:"dogu",japon:"japon",hint:"hint",tay:"hint",nahua:"yerli",kecua:"yerli",kuzey:"yerli",guney:"yerli",okyanus:"yerli"})[D.kul]||"bati"]}; }
 function savasBaslat(sv){
   const oran = Math.max(.3, Math.min(3, (sv.ordu+2000)/(sv.bizOrdu+2000)));
   const guc = Math.max(.8, Math.min(2.8, .7 + oran*.6 + sv.kale*.04));
