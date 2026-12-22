@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
-    paths: [ "www/**", "package.json", "surum.txt", ".github/workflows/imzasiz-apk.yml" ]
+    paths: [ "www/**", "package.json", "capacitor.config.json", "surum.txt", ".github/workflows/imzasiz-apk.yml" ]
 permissions:
   contents: write
 jobs:
@@ -30,7 +30,7 @@ jobs:
           cp -rf android-icons/mipmap-* android/app/src/main/res/ && rm -rf android/app/src/main/res/mipmap-anydpi-v26
           sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
           sed -i -E "s/versionCode [0-9]+/versionCode $KOD/; s/versionName \"[^\"]*\"/versionName \"$AD\"/" android/app/build.gradle
-          grep -Eq 'applicationId "com.akinci.oyun"' android/app/build.gradle
+          grep -Eq 'applicationId "com.fatihkoc.akinci"' android/app/build.gradle
       - run: cd android && ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease
       - name: İmzasız olduğunu denetle ve taslağa koy
         run: |
