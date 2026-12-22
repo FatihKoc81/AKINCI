@@ -6,7 +6,7 @@ on:
   push:
     branches: [ "claude/**" ]
 permissions:
-  contents: read
+  contents: write   # test görüntülerini yalnız depo sahibinin gördüğü taslak sürüme koyar
 jobs:
   ekran:
     runs-on: ubuntu-latest
@@ -24,6 +24,10 @@ jobs:
       - run: |
           python3 -m http.server 8080 >/dev/null 2>&1 &
           sleep 1; NE=${{ matrix.ne }} timeout 600 node test/ekran.js
-      - uses: actions/upload-artifact@v4
+      - name: Çıktıyı taslak sürüme koy (herkese açık değildir)
         if: always()
-        with: { name: "ekran-${{ matrix.ne }}", path: ekran, retention-days: 3 }
+        run: |
+          (cd ekran && zip -qr ../ekran-${{ matrix.ne }}.zip .)
+          gh release create "test-${{ github.run_id }}-${{ matrix.ne }}" ekran-${{ matrix.ne }}.zip --draft --title "Test ${{ github.run_id }} ${{ matrix.ne }}" --notes "Geçici test çıktısı" --target "$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
