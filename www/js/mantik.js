@@ -28,6 +28,8 @@ function komsular(id) {
 }
 const KOMSU = {}; for (const k in ILLER) KOMSU[k] = komsular(k);
 
+const OKYANUS = {};           // 1492'den sonra açılan deniz yolları (cihan.js doldurur)
+function sinir(d, il){ const o = OKYANUS[il]; return o && yil(d) >= 1492 ? (KOMSU[il]||[]).concat(o) : (KOMSU[il]||[]); }
 const DEVLET_TANIM = {
   osmanli:{ad:"Osmanlı",renk:"#c0262d",din:"m",unvan:"Sultan"}, bizans:{ad:"Bizans",renk:"#7a3fa8",din:"h",unvan:"İmparator"},
   karesi:{ad:"Karesioğulları",renk:"#3f8f7a",din:"m",unvan:"Bey"}, germiyan:{ad:"Germiyanoğulları",renk:"#a0784a",din:"m",unvan:"Bey"},
@@ -138,7 +140,8 @@ const BASLA_KOLAY = [1,1.3,1.6,1.9,2.2,1.5];          // 5 = derebeyi           
 const BASLA_KREDI = [0,60,150,300,500,700];              // oyun içi kredi (elmas) bedeli
 const BASLA_YAS = [14,16,19,24,30,32];
 const YENI_RENK = ["#8e3b8a","#2f8a5f","#b5651d","#4b5fa8","#a33b3b","#3b8fa3","#7a7a2a","#c2477a","#5a3fa0","#2a6a4a"];
-function rutbeAd(d,k){ const D = d.devletler[k.devlet]; if (k.derebeyi && k.rutbe===5) return "Derebeyi"; return RUTBE[D && D.din==="h" ? "h":"m"][k.rutbe|0]; }
+function rutbeler(D){ return (D && RUTBE[D.kul]) || RUTBE[D && D.din==="h" ? "h":"m"]; }
+function rutbeAd(d,k){ const D = d.devletler[k.devlet]; if (k.derebeyi && k.rutbe===5) return "Derebeyi"; return rutbeler(D)[k.rutbe|0]; }
 function itibarVer(k, n){ if (k.rutbe == null) return 0; const a = Math.max(1, Math.round(n*(k.kolay||1))); k.itibar = (k.itibar||0) + a; return a; }
 function temizAd(x, n){ return String(x||"").replace(/[<>&"'`\\]/g,"").replace(/\s+/g," ").trim().slice(0, n||20); }
 
@@ -160,8 +163,8 @@ function unvan(d,k){
     case "sehzade": return dev && dev.din==="m" ? "Şehzade" : "Prens";
     case "sultan": return "Sultan";
     case "prenses": return dev && dev.din==="m" ? "Hanım Sultan" : "Prenses";
-    case "sadrazam": return dev && dev.din==="m" ? "Sadrazam" : "Başvezir";
-    case "vezir": return "Vezir";
+    case "sadrazam": return rutbeler(dev)[8];
+    case "vezir": return rutbeler(dev)[7];
     case "kaptan": return "Kaptan-ı Derya";
     case "serasker": return "Serasker";
     case "seyh": return "Şeyh";
@@ -176,8 +179,8 @@ function dunyaKur(sid, simdi){
   const s = SUNUCULAR[sid]; if (!s) throw new Error("sunucu yok");
   const d = {sunucu:sid, ad:s.ad, yil:s.yil, ayBas:s.ay, ay:0, t0:simdi, tSon:simdi, sonId:1, karakterler:{}, devletler:{}, iller:{}, teklifler:[], vaka:[], mektup:{}, surum:1};
   for (const dev in s.iller) {
-    const T = DEVLET_TANIM[dev];
-    d.devletler[dev] = {id:dev, ad:T.ad, renk:T.renk, din:T.din, unvan:T.unvan, hazine:3000 + s.iller[dev].length*800, ordu:(s.ordu&&s.ordu[dev]) || 6000 + s.iller[dev].length*3000, hukumdar:null, baskent:(s.baskent&&s.baskent[dev]) || s.iller[dev][0], ittifak:{}};
+    const T = (s.tanim||DEVLET_TANIM)[dev];
+    d.devletler[dev] = {id:dev, ad:T.ad, renk:T.renk, din:T.din, unvan:T.unvan, kul:T.kul, hazine:3000 + s.iller[dev].length*800, ordu:(s.ordu&&s.ordu[dev]) || 6000 + s.iller[dev].length*3000, hukumdar:null, baskent:(s.baskent&&s.baskent[dev]) || s.iller[dev][0], ittifak:{}};
     for (const il of s.iller[dev]) d.iller[il] = {sahip:dev, vali:null, kale:ILLER[il].kale};
   }
   for (const k of s.kisiler) { const c = JSON.parse(JSON.stringify(k)); d.karakterler[c.id] = c; if (c.gorev==="hukumdar") d.devletler[c.devlet].hukumdar = c.id; }
@@ -186,6 +189,7 @@ function dunyaKur(sid, simdi){
   if (sid==="kurulus"){ es("osman","malhun"); es("osman","rabia"); }
   if (sid==="fetih"){ es("fatih","gulbahar"); }
   if (sid==="muhtesem"){ es("kanuni","mahidevran"); es("kanuni","hurrem"); }
+  (s.es||[]).forEach(([a,b])=>es(a,b));
   // hükümdarı olmayan devletlere kurgusal hükümdar + aile
   for (const dev in d.devletler) {
     const D = d.devletler[dev];
@@ -197,11 +201,16 @@ function dunyaKur(sid, simdi){
       for (let i=0;i<n;i++){ const c = yeniKisi(d, dev, Math.random()<.55?"e":"k", Math.min(s.yil-2, h.dogum + 22 + i*3), null); c.baba = h.id; c.anne = h.es[0]||null; c.gorev = c.cins==="e"?"sehzade":"prenses"; }
     }
   }
+  // dünya haritalı sunucularda her devlette farklı seviyelerde seçilebilir kişiler bulunur
+  if (s.cihan) for (const dev in d.devletler) { const var_ = g => Object.values(d.karakterler).some(c=>c.devlet===dev&&c.gorev===g);
+    if (!var_("sadrazam")) yeniKisi(d, dev, "e", s.yil-Math.floor(rnd(38,58)), "sadrazam").siyaset = Math.ceil(rnd(6,9));
+    if (!var_("serasker")) yeniKisi(d, dev, "e", s.yil-Math.floor(rnd(30,48)), "serasker").savas = Math.ceil(rnd(6,9));
+    for (const [r,yasi] of [[5,34],[4,29],[2,20],[0,14]]) { const k = yeniKisi(d, dev, "e", s.yil-yasi-Math.floor(rnd(0,4)), r===5?"bey":"asker"); k.rutbe = r; k.itibar = 0; k.kolay = BASLA_KOLAY[r]; k.kese = [50,100,300,800,2000,3000][r]; k.nufuz = [5,8,15,25,40,45][r]; } }
   vaka(d, `${s.ad} açıldı. ${tarih(d)} yılında tarih yeniden yazılıyor.`, "buyuk");
   return d;
 }
 function yeniKisi(d, dev, cins, dogum, gorev){
-  const D = d.devletler[dev], liste = ISIM[D ? D.din : "m"][cins];
+  const D = d.devletler[dev], liste = ((D && ISIM[D.kul]) || ISIM[D ? D.din : "m"])[cins];
   const kok = sec(liste), ROMA = ["","","II.","III.","IV.","V.","VI.","VII.","VIII."];
   const ayni = Object.values(d.karakterler).filter(k=>k.devlet===dev && (k.ad===kok || k.ad.startsWith(kok+" "))).length;
   const ad = ayni ? kok + " " + ROMA[Math.min(8, ayni+1)] : kok;
@@ -220,6 +229,8 @@ function ilerlet(d, simdi){
 function birAy(d){
   d.ay++;
   const ks = Object.values(d.karakterler);
+  const grup = {}, toprak = {}; for (const k of ks) if (canli(k)) (grup[k.devlet] = grup[k.devlet]||[]).push(k);
+  for (const il in d.iller) { const s = d.iller[il].sahip; (toprak[s] = toprak[s]||[]).push(il); }
   // emir ve yaşam
   for (const k of ks) { if (!canli(k)) continue; k.emir = Math.min(EMIR_MAX, (k.emir||0)+1);
     const y = yas(d,k);
@@ -232,18 +243,18 @@ function birAy(d){
     const es = k.es.map(e=>d.karakterler[e]).find(canli); if (!es) continue;
     const ED = d.devletler[es.devlet]; const ebeveyn = es.baba && d.karakterler[es.baba];
     const onemli = es.oyuncu || k.oyuncu || es.portre || (ED && ED.hukumdar===es.id) || (ebeveyn && ED && ED.hukumdar===ebeveyn.id);
-    if (!onemli && ks.filter(c=>canli(c)&&c.devlet===es.devlet).length > 18) continue;
+    if (!onemli && (grup[es.devlet]||[]).length > (cihanMi(d)?11:18)) continue;
     if (Math.random() < (onemli ? 0.02 : 0.004)) dogum(d, es, k); }
   // eski ölüleri arşivden düş (veri büyümesin)
-  if (d.ay % 12 === 0) { const y = yil(d); for (const k of ks) if (k.olum != null && y - k.olum > 30 && !k.portre) delete d.karakterler[k.id]; }
+  if (d.ay % 12 === 0) { const y = yil(d); for (const k of ks) if (k.olum != null && y - k.olum > (cihanMi(d)?10:30) && !k.portre) delete d.karakterler[k.id]; }
   // devletler
   for (const D of Object.values(d.devletler)) {
-    const iller = devletIlleri(d, D.id); if (!iller.length) continue;
+    if (!toprak[D.id]) continue; const iller = toprak[D.id].filter(i=>d.iller[i].sahip===D.id); if (!iller.length) continue;
     D.hazine += iller.reduce((t,il)=>t+ILLER[il].gelir,0) * 25;
     for (const a in D.ittifak) if (D.ittifak[a] <= d.ay) delete D.ittifak[a];
     const h = d.karakterler[D.hukumdar];
     if (!canli(h)) { veraset(d, D); continue; }
-    if (!h.oyuncu) yzDevlet(d, D, iller);
+    if (!h.oyuncu) yzDevlet(d, D, iller, grup[D.id]||[]);
   }
   // yz evlilikleri
   if (Math.random() < 0.25) yzEvlilik(d);
@@ -308,11 +319,11 @@ function veraset(d, D){
 }
 
 /* ---------------- YAPAY ZEKÂ ---------------- */
-function yzDevlet(d, D, iller){
+function yzDevlet(d, D, iller, grup){
   // ordu besle
   if (D.hazine > 6000) { const h = Math.floor((D.hazine-4000)/2); D.hazine -= h; D.ordu += Math.floor(h/2); }
   // boş makamları doldur
-  const kisiler = Object.values(d.karakterler).filter(c=>canli(c)&&c.devlet===D.id);
+  const kisiler = grup.filter(c=>canli(c)&&c.devlet===D.id);
   if (!kisiler.some(c=>c.gorev==="sadrazam")) {
     const a = kisiler.filter(c=>c.cins==="e"&&yas(d,c)>=20&&["bey","vezir","serasker"].includes(c.gorev)&&!c.oyuncu).sort((x,y)=>y.siyaset-x.siyaset)[0];
     if (a) a.gorev="sadrazam"; else if (Math.random()<.2 && D.din) { const k = yeniKisi(d, D.id, "e", yil(d)-35, "sadrazam"); k.siyaset = Math.ceil(rnd(5,9)); }
@@ -320,9 +331,9 @@ function yzDevlet(d, D, iller){
   for (const c of kisiler) if (c.gorev==="sehzade" && !c.il && yas(d,c)>=15) { const bos = iller.find(i=>!d.iller[i].vali && i!==D.baskent); if (bos){ c.il=bos; d.iller[bos].vali=c.id; } }
   // fetih
   const oyuncuHedef = il => { const S = d.devletler[d.iller[il].sahip]; const h = S && d.karakterler[S.hukumdar]; return h && h.oyuncu; };
-  if (Math.random() < 0.012 * (D.id==="osmanli" ? 2.2 : 1)) {
+  if (Math.random() < (cihanMi(d) ? 0.006 : 0.012) * (D.id==="osmanli" ? 2.2 : 1)) {
     const hedefler = [];
-    for (const il of iller) for (const k of KOMSU[il]) { const s = d.iller[k]; if (!s || s.sahip===D.id || D.ittifak[s.sahip] || (d.devletler[s.sahip].koruma||0) > d.ay) continue; hedefler.push(k); }
+    for (const il of iller) for (const k of sinir(d,il)) { const s = d.iller[k]; if (!s || s.sahip===D.id || D.ittifak[s.sahip] || (d.devletler[s.sahip].koruma||0) > d.ay) continue; hedefler.push(k); }
     if (!hedefler.length) return;
     const h = sec(hedefler), S = d.devletler[d.iller[h].sahip];
     if (oyuncuHedef(h) && Math.random() < 0.65) return;
@@ -399,11 +410,12 @@ const YETKI = {
   vergi:["hukumdar","sadrazam","vezir"],
   asker:["hukumdar","sadrazam","serasker"],
 };
+function cihanMi(d){ return !!(SUNUCULAR[d.sunucu]||{}).cihan; }
 function hata(m){ return {ok:false, mesaj:m}; }
 function oyuncuKarakteri(d, oid){ return Object.values(d.karakterler).find(k=>canli(k)&&k.oyuncu&&k.oyuncu.id===oid); }
 function seferHedefleri(d, k){
   const D = d.devletler[k.devlet], r = new Set();
-  for (const il of devletIlleri(d, D.id)) for (const n of KOMSU[il]) { const s=d.iller[n]; if (s && s.sahip!==D.id && !D.ittifak[s.sahip]) r.add(n); }
+  for (const il of devletIlleri(d, D.id)) for (const n of sinir(d,il)) { const s=d.iller[n]; if (s && s.sahip!==D.id && !D.ittifak[s.sahip]) r.add(n); }
   return [...r];
 }
 function seferGucu(d, il){ const s = d.iller[il], S = d.devletler[s.sahip]; return {ordu:S.ordu, kale:s.kale, devlet:S.id}; }
@@ -601,14 +613,14 @@ function eylem(d, oyuncu, e, simdi){
       if (yeni >= 7) {
         if (hk && hk.oyuncu && hk.id !== k.id) { if (d.teklifler.some(t=>t.tur==="terfi"&&t.kimden===k.id&&t.durum==="bekliyor")) return hata("Bekleyen bir dilekçen var.");
           d.teklifler.push({id:"t"+(d.sonId++), tur:"terfi", kimden:k.id, karar:hk.id, rutbe:yeni, durum:"bekliyor", ay:d.ay});
-          mektup(d, hk.oyuncu.id, `${k.ad} ${RUTBE[D.din==="h"?"h":"m"][yeni]} olmak için dilekçe sundu.`);
+          mektup(d, hk.oyuncu.id, `${k.ad} ${rutbeler(D)[yeni]} olmak için dilekçe sundu.`);
           return {ok:true, mesaj:"Dilekçen hükümdara iletildi."}; }
         const sans = Math.min(.92, .35 + k.sadakat*0.003 + k.nufuz*0.004 + k.siyaset*0.02);
         if (Math.random() > sans) { k.itibar = Math.floor(k.itibar*0.85); return {ok:true, mesaj:"Hükümdar bu kez terfini uygun görmedi. Nüfuz topla, yeniden dene."}; }
       }
       rutbeUygula(d, k, yeni); return {ok:true, mesaj:`Tebrikler! Yeni rütben: ${unvan(d,k)}.`}; }
     case "darbe": { if (D.hukumdar===k.id) return hata("Zaten hükümdarsın.");
-      if (!((k.rutbe!=null && k.rutbe>=4) || ["vezir","sadrazam","serasker","kaptan"].includes(k.gorev))) return hata("Darbe için en az Yeniçeri Ağası ya da vezir olmalısın.");
+      if (!((k.rutbe!=null && k.rutbe>=4) || ["vezir","sadrazam","serasker","kaptan"].includes(k.gorev))) return hata("Darbe için en az "+rutbeler(D)[4]+" ya da vezir olmalısın.");
       if (k.nufuz < 40) return hata("Darbe için en az 40 nüfuz gerekir.");
       if (!harca(2)) return hata("Darbe için 2 emir gerekir.");
       k.sefer = {tur:"isyan", t:simdi, darbe:1};
@@ -626,16 +638,18 @@ function eylem(d, oyuncu, e, simdi){
   }
   return hata("Bilinmeyen emir.");
 }
+const KOKEN = { asker:k=>{ k.savas = Math.min(10,k.savas+2); }, tuccar:k=>{ k.kese = Math.round(k.kese*2+150); }, alim:k=>{ k.siyaset = Math.min(10,k.siyaset+2); }, soylu:k=>{ k.nufuz = Math.min(100,k.nufuz+8); } };
 function kariyerBasla(d, oyuncu, e){
   const D = d.devletler[e.devlet]; if (!D || !devletIlleri(d, D.id).length) return hata("Bu devlet artık yok.");
   const r = Math.max(0, Math.min(5, e.rutbe|0));
-  const ad = temizAd(e.ad, 18) || sec(ISIM[D.din==="h"?"h":"m"].e);
+  const ad = temizAd(e.ad, 18) || sec((ISIM[D.kul]||ISIM[D.din==="h"?"h":"m"]).e);
   const eski = oyuncuKarakteri(d, oyuncu.id); if (eski) eski.oyuncu = null;
   const k = K("k"+(d.sonId++), ad, "e", yil(d) - BASLA_YAS[r] - Math.floor(rnd(0,2)), D.id, "asker",
     {nufuz:[5,8,15,25,40,45][r], savas:Math.min(10,Math.ceil(rnd(2,5))+r), siyaset:Math.ceil(rnd(2,6))+(r===5?2:0), sadakat:r===5?45:70, rutbe:r, itibar:0, kolay:BASLA_KOLAY[r], kese:[50,100,300,800,2000,3000][r], asker:r===5?2500:0, emir:4});
   if (r === 5) { const bos = devletIlleri(d, D.id).filter(i=>i!==D.baskent); if (!bos.length) return hata("Bu devlette derebeyiliğe uygun bir toprak yok.");
     const il = bos.filter(i=>!d.iller[i].vali)[0] || sec(bos); const eV = d.iller[il].vali && d.karakterler[d.iller[il].vali]; if (eV) eV.il = null;
     d.iller[il].vali = k.id; k.il = il; k.gorev = "bey"; k.derebeyi = 1; }
+  if (KOKEN[e.koken]) KOKEN[e.koken](k);
   k.oyuncu = {id:oyuncu.id, ad:oyuncu.ad}; d.karakterler[k.id] = k;
   vaka(d, `${oyuncu.ad}, ${D.ad} topraklarında ${rutbeAd(d,k).toLowerCase()} ${k.ad} olarak yola çıktı.`, "oyuncu");
   mektup(d, oyuncu.id, r===5 ? `${ILLER[k.il].ad} senin toprağın. Kalen, hazinen ve ${k.asker} kişilik kendi askerin var. Haraç topla, asker besle; ister devlete hizmet et, ister bağımsızlığını ilan et.` : r===0 ? "Bir köyde doğdun. Çalış, talim yap, ocağa gir; belki bir gün paşa, belki sultan olursun." : `${rutbeAd(d,k)} olarak göreve başladın. Yükselişin daha hızlı olacak.`);
@@ -658,7 +672,7 @@ function devletKur(d, k, il, ad){
   const E = d.devletler[k.devlet], id = "y"+(d.sonId++);
   const kullan = new Set(Object.values(d.devletler).map(x=>x.renk)); const renk = YENI_RENK.find(r=>!kullan.has(r)) || sec(YENI_RENK);
   const ordu = Math.floor(ILLER[il].gelir*900 + k.nufuz*150 + (k.rutbe||4)*1500 + (k.asker||0)); k.asker = 0;
-  d.devletler[id] = {id, ad, renk, din:E.din, unvan:E.din==="h"?"Prens":"Bey", hazine:2000 + ILLER[il].gelir*200, ordu, hukumdar:k.id, baskent:il, ittifak:{}, yeni:1, koruma:d.ay+36};
+  d.devletler[id] = {id, ad, renk, kul:E.kul, din:E.din, unvan:E.din==="h"?"Prens":"Bey", hazine:2000 + ILLER[il].gelir*200, ordu, hukumdar:k.id, baskent:il, ittifak:{}, yeni:1, koruma:d.ay+36};
   E.ordu = Math.max(0, Math.floor(E.ordu*0.85));
   const eskiDev = k.devlet; k.devlet = id; k.gorev = "hukumdar";
   ilDegis(d, il, id, `${k.ad}, ${ILLER[il].ad}'da bağımsızlığını ilan etti. ${ad} kuruldu!`); k.il = null; k.nufuz = Math.min(100, k.nufuz+10);
@@ -684,7 +698,7 @@ function gorunum(d, oyuncuId){
 }
 function ozet(d){ const ks = Object.values(d.karakterler); return {ad:d.ad, tarih:tarih(d), oyuncu:ks.filter(k=>canli(k)&&k.oyuncu).length, karakter:ks.filter(canli).length}; }
 
-const M = {AY_MS, EMIR_MAX, RUTBE, ESIK, BASLA_KOLAY, BASLA_KREDI, rutbeAd, ILLER, KOMSU, SUNUCULAR, DEVLET_TANIM, dunyaKur, ilerlet, birAy, eylem, gorunum, ozet, tarih, yas, unvan, canli, seferHedefleri, devletIlleri, oyuncuKarakteri};
+const M = {OKYANUS, sinir, ISIM, rutbeler, cihanMi, AY_MS, EMIR_MAX, RUTBE, ESIK, BASLA_KOLAY, BASLA_KREDI, rutbeAd, ILLER, KOMSU, SUNUCULAR, DEVLET_TANIM, dunyaKur, ilerlet, birAy, eylem, gorunum, ozet, tarih, yas, unvan, canli, seferHedefleri, devletIlleri, oyuncuKarakteri};
 kok.Mantik = M;
 if (typeof module !== "undefined" && module.exports) module.exports = M;
 })(typeof globalThis !== "undefined" ? globalThis : this);
