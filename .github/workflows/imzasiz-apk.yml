@@ -31,12 +31,14 @@ jobs:
           sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
           sed -i -E "s/versionCode [0-9]+/versionCode $KOD/; s/versionName \"[^\"]*\"/versionName \"$AD\"/" android/app/build.gradle
           grep -Eq 'applicationId "com.fetihname.oyun"' android/app/build.gradle
-      - run: cd android && ./gradlew --no-daemon :app:assembleRelease
+      - run: cd android && ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease
       - name: İmzasız olduğunu denetle ve taslağa koy
         run: |
           F=android/app/build/outputs/apk/release/app-release-unsigned.apk; test -s "$F"
           if unzip -Z1 "$F" | grep -Ei '^META-INF/[^/]+\.(RSA|DSA|EC)$|keystore'; then exit 1; fi
           "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -p 4 "$F" || { "$ANDROID_HOME/build-tools/36.0.0/zipalign" -p 4 "$F" h.apk; mv h.apk "$F"; }
-          mkdir -p apk && cp "$F" "apk/AKINCI-$AD-imzasiz.apk" && (cd apk && zip -q0 ../apk.zip *.apk)
+          B=android/app/build/outputs/bundle/release/app-release.aab; test -s "$B"; if unzip -Z1 "$B" | grep -Ei '^META-INF/[^/]+\.(RSA|DSA|EC)$|keystore'; then exit 1; fi
+          mkdir -p apk && cp "$B" "apk/AKINCI-$AD-imzasiz.aab"; "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$F" > apk/bilgi.txt; "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump permissions "$F" >> apk/bilgi.txt; "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump xmltree --file AndroidManifest.xml "$F" | grep -iE "debuggable|allowBackup|cleartext|exported|provider|service|receiver" >> apk/bilgi.txt || true; (unzip -Z1 "$F" | grep '\.so$' || echo "yerel kitaplık yok") >> apk/bilgi.txt
+          mkdir -p apk && cp "$F" "apk/AKINCI-$AD-imzasiz.apk" && (cd apk && zip -q0 ../apk.zip *)
           gh release create "test-${{ github.run_id }}-apk" apk.zip --draft --title "İmzasız $AD" --notes "Geçici" --target "$GITHUB_SHA"
         env: { GH_TOKEN: "${{ github.token }}" }
