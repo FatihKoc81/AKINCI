@@ -30,7 +30,7 @@ function rozet(){ gorevSifirla(); let n = 0; for (const t of ["gunluk","haftalik
 
 /* ---------------- YÜKLEME ---------------- */
 function yukle(){
-  const resimler = ["bg_yukleme","bg_splash","bg_divan","bg_pazar","harita_sefer","cihan","harita_dunya","kapak_kusatma","kapak_kale","kapak_meydan","kapak_deniz","kapak_divan","sahne_kusatma","sahne_meydan","sahne_deniz"].concat(
+  const resimler = ["bg_yukleme","bg_splash","bg_divan","bg_pazar","cihan","harita_dunya","kapak_kusatma","kapak_kale","kapak_meydan","kapak_deniz","kapak_divan","sahne_kusatma","sahne_meydan","sahne_deniz"].concat(
     Object.values(BIRLIK).map(b=>b.resim), Object.values(GUC).map(b=>b.resim), Object.values(KAHRAMAN).map(b=>b.resim));
   const set = [...new Set(resimler)]; let bitti = 0, hata = 0, basladi = false; const toplam = set.length;
   const ilerle = () => { const y = Math.round(bitti/toplam*100); $("yBar").style.width = y+"%"; $("yMetin").textContent = "Yükleniyor… %"+y;
@@ -82,7 +82,7 @@ EKRAN.baskent = function(){
   <div class="hub">
     <button class="hubbtn genis" style="background-image:${img("kapak_divan")}" data-a="cihanGir"><small>10 SUNUCU • BÜTÜN DÜNYA</small><span>${Sim('dunya')} CİHAN</span>${m?`<i class="nokta" style="right:10px;top:10px"></i>`:""}</button>
     <button class="hubbtn" style="background-image:${img("kapak_meydan")}" data-a="hizli"><small>HIZLI SAVAŞ</small><span>${Sim('kilic')} SAVAŞ</span></button>
-    <button class="hubbtn" style="background-image:${img("harita_sefer")}" data-a="git:sefer"><small>${P.yildiz.filter(Boolean).length}/${SEFER.length} ŞEHİR FETHEDİLDİ</small><span>${Sim('kale')} FETİH</span></button>
+    <button class="hubbtn" style="background-image:${img("harita_dunya")}" data-a="git:sefer"><small>${P.yildiz.filter(Boolean).length}/${SEFER.length} ŞEHİR FETHEDİLDİ</small><span>${Sim('kale')} FETİH</span></button>
   </div>
   <div class="altnav">
     <button data-a="git:kartlar"><span>${Sim('kart')}</span>Kartlar</button>
@@ -106,10 +106,11 @@ EKRAN.sefer = function(){
   const acik = i => i===0 || P.yildiz[i-1] > 0; const sira = SEFER.findIndex((s,i)=>acik(i)&&!P.yildiz[i]);
   const yol = SEFER.map(s=>`${s.x},${s.y}`).join(" ");
   ana().innerHTML = `${ust("Sefer Haritası")}<div class="icerik">
-    <div class="harita"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${yol}" fill="none" stroke="#3a1a08" stroke-width=".8" stroke-dasharray="1.6 1.2" opacity=".85"/></svg>
+    <div class="dunyaDis"><div class="dunyaKap" id="sfKap"><div class="harita"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${yol}" fill="none" stroke="#7a1218" stroke-width="3" vector-effect="non-scaling-stroke" stroke-dasharray="8 6" opacity=".8"/></svg>
     ${SEFER.map((s,i)=>`<button class="asama ${acik(i)?"":"kilitli"} ${i===sira?"siradaki":""}" style="left:${s.x}%;top:${s.y}%" data-a="${acik(i)?"seferDetay:"+i:"kilit"}">
-      ${P.yildiz[i]?`<svg width="22" height="20" viewBox="0 0 22 20" style="margin-bottom:-4px"><line x1="3" y1="1" x2="3" y2="20" stroke="#3a2810" stroke-width="2"/><path d="M4 2 H20 L17 6.5 L20 11 H4 Z" fill="#a81c24"/><circle cx="11" cy="6.5" r="3" fill="#f0c45a"/><circle cx="12.2" cy="6.2" r="2.5" fill="#a81c24"/></svg>`:""}<div class="d">${acik(i)?i+1:Sim('kilit','width:20px;height:20px;vertical-align:-4px')}</div><div class="e">${s.ad}</div><div class="y">${acik(i)?Yildiz(P.yildiz[i]||0,3):s.yil}</div></button>`).join("")}</div>
+      ${P.yildiz[i]?`<svg width="22" height="20" viewBox="0 0 22 20" style="margin-bottom:-6px"><line x1="3" y1="1" x2="3" y2="20" stroke="#3a2810" stroke-width="2"/><path d="M4 2 H20 L17 6.5 L20 11 H4 Z" fill="#a81c24"/><circle cx="11" cy="6.5" r="3" fill="#f0c45a"/><circle cx="12.2" cy="6.2" r="2.5" fill="#a81c24"/></svg>`:""}<div class="d">${acik(i)?i+1:Sim('kilit','width:20px;height:20px;vertical-align:-4px')}</div><div class="e">${s.ad}</div><div class="y">${acik(i)?Yildiz(P.yildiz[i]||0,3):s.yil}</div></button>`).join("")}</div></div></div>
     <p class="bos" style="padding:12px 4px">Toplam ${P.yildiz.reduce((t,y)=>t+(y||0),0)} / ${SEFER.length*3} yıldız. Her yeni yıldız elmas kazandırır; bazı aşamalar yeni kahraman ve kart açar.</p></div>`;
+  const kap = $("sfKap"), hd = SEFER[Math.max(0,sira)]; if (kap) kap.scrollLeft = kap.scrollWidth*hd.x/100 - kap.clientWidth/2;
 };
 EKRAN.seferDetay = function(i){
   const s = SEFER[i], y = P.yildiz[i]||0, od = SEFER_ODUL[i]||[];
@@ -124,7 +125,7 @@ EKRAN.seferDetay = function(i){
     <button class="btn mavi" data-a="seferBasla:${i}">${Sim('kilic')} Saldırı başlat</button></div>`;
 };
 function desteOzet(){ return `<div class="bolum">Destem <button class="kbtn gr" style="float:right;font-size:12px;padding:5px 10px" data-a="git:deste">Değiştir</button></div>
-  <div class="izgara" style="grid-template-columns:repeat(7,1fr);gap:6px">${[P.deste.kahraman,...P.deste.birlik,...P.deste.guc].map(k=>kartHtml(k)).join("")}</div>`; }
+  <div class="izgara kucuk" style="grid-template-columns:repeat(7,1fr);gap:5px">${[P.deste.kahraman,...P.deste.birlik,...P.deste.guc].map(k=>kartHtml(k)).join("")}</div>`; }
 function seferBasla(i){
   const s = SEFER[i];
   Savas.baslat({ad:s.ad+" "+s.yil, dusman:s.dusman, renk:s.renk, can:s.can, guc:s.guc, kale:s.kale, deniz:s.deniz, arazi:s.arazi,

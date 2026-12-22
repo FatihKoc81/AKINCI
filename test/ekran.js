@@ -27,8 +27,10 @@ const NE = (process.env.NE||"savas1,savas2,savas3,denge").split(",");
       if (k==="4") { await savas("17-deniz",{deniz:1,renk:"#2f6fae"},.95,0,6,hep); await savas("18-deniz-yakin",{deniz:1,renk:"#2f6fae"},.3,1,7,hep); await savas("19-denizden-karaya",{renk:"#7a3fa8"},.6,0,6,hep); }
     },
     async modeller(){ // birliklere yakından bakış
-      const p = await ac(900,620,1.4); await gir(p); await p.evaluate(async()=>{ window.requestAnimationFrame=()=>0; Sahne3D.sabit=true; }); 
-      for (const [ad,taraf] of [["01-osmanli",1],["02-dusman",-1]]) { await p.evaluate(t=>Sahne3D.vitrin(t), taraf); await cek(p,ad); }
+      const p = await ac(1100,620,1.6); await gir(p); await p.evaluate(async()=>{ window.requestAnimationFrame=()=>0; Sahne3D.sabit=true; }); 
+      for (const [ad,tk] of [["osmanli",1],["avrupa",-1],["japon",2],["cin",3],["amerika",4],["hint",5],["afrika",6]]) for (const at of [0,1]) { await p.evaluate(([t,a])=>Sahne3D.vitrin(t,a), [tk,at]); await cek(p,ad+(at?"-atli":"-yaya")); }
+      const t0 = Date.now(); const r = await p.evaluate(()=>{ const l=[]; let i=0; const K=["turk","arap","frank","afrika","cin","japon","nahua","mogol","hint","slav","ingiliz","kuzey"]; for (const kul of K) for (const o of [{huk:1,yas:48},{yas:31,asker:1},{kadin:1,yas:26,soylu:1},{yas:62},{yas:17}]) l.push(Sahne3D.portre({kul,h:(i++)*7919+13,renk:["#a5161d","#2f6fae","#5b8a2a","#7a3fa8","#c8952a"][i%5],...o})); return l; }); rapor.push({portre_ms:Math.round((Date.now()-t0)/r.length)});
+      await p.evaluate(r=>{ document.body.innerHTML=`<div style="position:fixed;inset:0;z-index:999;background:#1a1210;display:grid;grid-template-columns:repeat(12,1fr);gap:4px;padding:4px;align-content:start">${r.map(u=>`<img src="${u}" style="width:100%">`).join("")}</div>`; }, r); await p.waitForTimeout(500); await p.screenshot({path:"ekran/yuzler.jpg",type:"jpeg",quality:92});
     },
     async cihan(){ // dünya haritası, devlet ve karakter seçimi, sunucuların ayrılığı
       const p = await ac(360,800,2.5); await gir(p); const bek = n=>p.waitForTimeout(n), yolla = (...a)=>p.evaluate(a=>UI.git(...a),a); const simdi = ()=>p.evaluate(()=>{ const h=Saltanat.harita; return h&&h.hazir.then(()=>h.simdi()); });

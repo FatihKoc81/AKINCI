@@ -32,5 +32,13 @@ function ciz(k, D, yas){
   else b += `<path d="M20.500 25c7-4 16-4 23 0" stroke="${bas?alt:"#e8dcc0"}" stroke-width="3" fill="none"/>`+(bas?`<path d="M38 22c2-7 5-10 8-12 0 5-2 10-6 13z" fill="#f4efe4"/>`:"");
   return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><radialGradient id="${uk}" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="${r}"/><stop offset="1" stop-color="${koyu(r,.22)}"/></radialGradient></defs><rect width="64" height="64" fill="url(#${uk})"/>${b}</svg>`)}`;
 }
-const bel = {}; return (k,D,yas)=>{ const a = k.id+"|"+k.ad+"|"+k.gorev+"|"+k.devlet+"|"+(D&&D.renk)+"|"+(yas/10|0); return bel[a] || (bel[a] = ciz(k,D,yas)); };
+// önce çizgi yüz, 3B sahne hazırsa sırayla büst portreye döner
+const bel = {}, tam = {}, sira = []; let calis = 0;
+const anahtar = (k,D,yas) => k.id+"|"+k.ad+"|"+k.gorev+"|"+k.devlet+"|"+(D&&D.renk)+"|"+(k.rutbe>1?1:0)+"|"+(yas/8|0);
+const uc = () => window.Sahne3D && window.Sahne3D.hazir && !(typeof P!=="undefined" && P.ayar && P.ayar.uc===false);
+function isle(){ calis = 0; const i = sira.shift(); if (!i) return; if (document.querySelector(`[data-yz="${CSS.escape(i.a)}"]`) || i.zorla) { let u = null; try { u = window.Sahne3D.portre(i.o); } catch(e){ console.warn("portre: "+e.message); sira.length = 0; tam[i.a] = bel[i.a]; return; } if (u) { tam[i.a] = u; document.querySelectorAll(`[data-yz="${CSS.escape(i.a)}"]`).forEach(e=>e.style.backgroundImage = `url("${u}")`); } } else delete i.a; if (sira.length) { calis = 1; setTimeout(isle, 12); } }
+function yuz(k,D,yas){ const a = anahtar(k,D,yas); if (tam[a]) return tam[a];
+  if (uc() && !sira.some(i=>i.a===a)) { const asker = k.gorev==="serasker"||k.gorev==="kaptan"||(k.gorev==="asker"&&(k.rutbe==null||k.rutbe>1)); sira.push({a, o:{kul:(D&&D.kul)||(D&&D.din==="h"?"rum":"turk"), h:kod(k.id+k.ad), kadin:k.cins==="k", yas, huk:k.gorev==="hukumdar", soylu:["sehzade","sultan","prenses","hatun","valide"].includes(k.gorev), asker, renk:(D&&D.renk)||"#777777"}}); if (!calis) { calis = 1; setTimeout(isle, 30); } }
+  return bel[a] || (bel[a] = ciz(k,D,yas)); }
+yuz.anahtar = anahtar; yuz.bekleyen = () => sira.length; return yuz;
 })();

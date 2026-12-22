@@ -56,18 +56,18 @@ const MAX_SEVIYE = 10;
 
 // Sefer aşamaları (sefer haritası)
 const SEFER = [
-  {ad:"Koyunhisar",yil:1302,dusman:"Bizans Ordusu",renk:"#7a3fa8",x:21,y:24,can:600,guc:1.0,deniz:0,anlat:"Osman Bey'in akıncıları Bizans tekfurlarının birleşik ordusunu karşılıyor."},
-  {ad:"Bursa",yil:1326,dusman:"Bursa Tekfuru",renk:"#7a3fa8",x:31,y:33,can:700,guc:1.1,kale:1,anlat:"Yıllardır süren kuşatma bitiyor; Orhan Gazi şehre giriyor."},
-  {ad:"Sırpsındığı",yil:1364,dusman:"Haçlı Birliği",renk:"#3a6fb0",x:17,y:39,can:780,guc:1.2,anlat:"Gece baskınıyla Haçlılar Meriç kıyısında dağılıyor."},
-  {ad:"Kosova",yil:1389,dusman:"Sırp İttifakı",renk:"#3a6fb0",x:29,y:46,can:860,guc:1.3,anlat:"Murad Hüdavendigâr Balkanların kaderini Kosova Ovası'nda çiziyor."},
-  {ad:"Niğbolu",arazi:"kar",yil:1396,dusman:"Haçlı Ordusu",renk:"#c8ccd6",x:44,y:40,can:950,guc:1.42,anlat:"Avrupa'nın şövalyeleri Yıldırım'a karşı Tuna kıyısında."},
-  {ad:"Varna",arazi:"kar",yil:1444,dusman:"Macar-Haçlı Ordusu",renk:"#5b8a2a",x:55,y:49,can:1050,guc:1.55,anlat:"II. Murad, ahdi bozan Haçlılara Karadeniz kıyısında karşı koyuyor."},
-  {ad:"İstanbul",yil:1453,dusman:"Bizans Surları",renk:"#7a3fa8",x:62,y:58,can:1400,guc:1.7,kale:1,anlat:"Şahi toplar Theodosius surlarını dövüyor. Bir çağ kapanıyor.",etkinlik:1},
-  {ad:"Belgrad",yil:1521,dusman:"Macar Kalesi",renk:"#5b8a2a",x:72,y:52,can:1300,guc:1.82,kale:1,anlat:"Kanuni'nin ilk seferi: Macaristan'ın kilidi Belgrad."},
-  {ad:"Çaldıran",arazi:"col",yil:1514,dusman:"Safevî Kızılbaşları",renk:"#1f9a8a",x:82,y:46,can:1250,guc:1.95,anlat:"Yavuz'un topları Şah İsmail'in süvarilerini karşılıyor."},
-  {ad:"Mercidabık",arazi:"col",yil:1516,dusman:"Memlük Ordusu",renk:"#cf9a2a",x:75,y:66,can:1300,guc:2.1,anlat:"Halep ovasında Memlük saltanatının sonu başlıyor."},
-  {ad:"Mohaç",yil:1526,dusman:"Macar Krallığı",renk:"#5b8a2a",x:58,y:73,can:1400,guc:2.25,anlat:"İki saatte bir krallık yıkılıyor."},
-  {ad:"Preveze",yil:1538,dusman:"Haçlı Donanması",renk:"#2f6fae",x:45,y:83,can:1550,guc:2.45,deniz:1,anlat:"Barbaros, Andrea Doria'nın donanmasını Akdeniz'de karşılıyor."}
+  {ad:"Koyunhisar",yil:1302,dusman:"Bizans Ordusu",renk:"#7a3fa8",x:46.8,y:58.3,can:600,guc:1.0,deniz:0,anlat:"Osman Bey'in akıncıları Bizans tekfurlarının birleşik ordusunu karşılıyor."},
+  {ad:"Bursa",yil:1326,dusman:"Bursa Tekfuru",renk:"#7a3fa8",x:37.6,y:60.9,can:700,guc:1.1,kale:1,anlat:"Yıllardır süren kuşatma bitiyor; Orhan Gazi şehre giriyor."},
+  {ad:"Sırpsındığı",yil:1364,dusman:"Haçlı Birliği",renk:"#3a6fb0",x:31.5,y:44.2,can:780,guc:1.2,anlat:"Gece baskınıyla Haçlılar Meriç kıyısında dağılıyor."},
+  {ad:"Kosova",yil:1389,dusman:"Sırp İttifakı",renk:"#3a6fb0",x:16.8,y:42.2,can:860,guc:1.3,anlat:"Murad Hüdavendigâr Balkanların kaderini Kosova Ovası'nda çiziyor."},
+  {ad:"Niğbolu",arazi:"kar",yil:1396,dusman:"Haçlı Ordusu",renk:"#c8ccd6",x:24.8,y:33.5,can:950,guc:1.42,anlat:"Avrupa'nın şövalyeleri Yıldırım'a karşı Tuna kıyısında."},
+  {ad:"Varna",arazi:"kar",yil:1444,dusman:"Macar-Haçlı Ordusu",renk:"#5b8a2a",x:35.6,y:34.8,can:1050,guc:1.55,anlat:"II. Murad, ahdi bozan Haçlılara Karadeniz kıyısında karşı koyuyor."},
+  {ad:"İstanbul",yil:1453,dusman:"Bizans Surları",renk:"#7a3fa8",x:41.2,y:48.2,can:1400,guc:1.7,kale:1,anlat:"Şahi toplar Theodosius surlarını dövüyor. Bir çağ kapanıyor.",etkinlik:1},
+  {ad:"Belgrad",yil:1521,dusman:"Macar Kalesi",renk:"#5b8a2a",x:14.8,y:26.4,can:1300,guc:1.82,kale:1,anlat:"Kanuni'nin ilk seferi: Macaristan'ın kilidi Belgrad."},
+  {ad:"Çaldıran",arazi:"col",yil:1514,dusman:"Safevî Kızılbaşları",renk:"#1f9a8a",x:84.5,y:62.3,can:1250,guc:1.95,anlat:"Yavuz'un topları Şah İsmail'in süvarilerini karşılıyor."},
+  {ad:"Mercidabık",arazi:"col",yil:1516,dusman:"Memlük Ordusu",renk:"#cf9a2a",x:65,y:78.4,can:1300,guc:2.1,anlat:"Halep ovasında Memlük saltanatının sonu başlıyor."},
+  {ad:"Mohaç",yil:1526,dusman:"Macar Krallığı",renk:"#5b8a2a",x:11,y:12.7,can:1400,guc:2.25,anlat:"İki saatte bir krallık yıkılıyor."},
+  {ad:"Preveze",yil:1538,dusman:"Haçlı Donanması",renk:"#2f6fae",x:16,y:65.6,can:1550,guc:2.45,deniz:1,anlat:"Barbaros, Andrea Doria'nın donanmasını Akdeniz'de karşılıyor."}
 ];
 
 // Başkent binaları
