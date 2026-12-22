@@ -271,7 +271,7 @@ const Sahne3D={
     if(M.simsek) for(let i=M.simsek.length-1;i>=0;i--){ const s=M.simsek[i]; s.t+=dt; s.l.material.opacity=Math.random()<.3?.3:1-s.t/.38; if(s.t>.38){ sahne.remove(s.l); s.l.geometry.dispose(); s.l.material.dispose(); M.simsek.splice(i,1); } }
     parca.guncelle(dt); alev.guncelle(dt); M.isik.guncelle(dt); M.serit.position.x+=(YER[G.yol]-M.serit.position.x)*Math.min(1,dt*10); M.serit.visible=!G.bitti;
     // kamera
-    cepheZ+=((bulundu?en:15)-cepheZ)*Math.min(1,dt*1.8); if(G.bitti&&bitis) bitis+=dt; const lx=M.serit.position.x; if(bitis&&zaferli){ _v.set(Math.sin(bitis*.35)*9,10-Math.min(3,bitis),8-bitis*2.2); _o.set(0,6,-30); } else if(kamMod){ _v.set(lx+2.1,5.6,Math.min(31,cepheZ+10.5)); _o.set(lx*.75,2.1,cepheZ-13); } else { _v.set(lx*.13,18.6,46.5); _o.set(lx*.06,.6,-6.5); }
+    cepheZ+=((bulundu?en:15)-cepheZ)*Math.min(1,dt*1.8); if(G.bitti&&bitis) bitis+=dt; const lx=M.serit.position.x; if(bitis&&zaferli){ _v.set(Math.sin(bitis*.35)*9,10-Math.min(3,bitis),8-bitis*2.2); _o.set(0,6,-30); } else if(kamMod&&dn){ _v.set(lx+7.5,8.4,Math.min(36,cepheZ+13)); _o.set(lx*.7-1.5,1.6,cepheZ-11); } else if(kamMod){ _v.set(lx+2.1,5.6,Math.min(31,cepheZ+10.5)); _o.set(lx*.75,2.1,cepheZ-13); } else { _v.set(lx*.13,18.6,46.5); _o.set(lx*.06,.6,-6.5); }
     const kh=1-Math.exp(-(dt||0)*(kamGec<1?1.7:3.4)); kamGec=Math.min(1,kamGec+dt/2.4); kamP.lerp(_v,kh); kamB.lerp(_o,kh); if(G.sarsinti>.2) sars=Math.max(sars,.12); sars=Math.max(0,sars-dt); kam.position.copy(kamP); if(sars>0) kam.position.add(_w.set(rnd(-1,1)*sars*.7,rnd(-1,1)*sars*.7,0)); kam.lookAt(kamB); gunes.intensity=M.gunesG*(G.flas>0?1+G.flas*4:1);
     if(!this.cizme) R.render(sahne,kam);
     // kendiliğinden kalite: yavaş cihazda çözünürlüğü düşür

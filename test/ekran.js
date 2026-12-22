@@ -24,7 +24,7 @@ const NE = (process.env.NE||"savas1,savas2,savas3,denge").split(",");
       if (k==="1") { await savas("10-kusatma",{kale:1},.97,0,6); await savas("11-kusatma-yikim",{kale:1},.22,0,8,hep); await savas("12-kusatma-yakin",{kale:1},.5,1,7,hep); }
       if (k==="2") { await savas("13-meydan",{renk:"#3a6fb0"},.6,0,7,hep); await savas("14-meydan-yakin",{renk:"#3a6fb0"},.7,1,7,["yeniceri","deli","akinci"]); }
       if (k==="3") { await savas("15-kar",{arazi:"kar",renk:"#5b8a2a"},.5,0,6); await savas("16-col",{kale:1,arazi:"col",renk:"#c0262d",bizTip:-1,bizRenk:"#2f4fb8",dusTip:1},.7,0,6); }
-      if (k==="4") { await savas("17-deniz",{deniz:1,renk:"#2f6fae"},.95,0,6,hep); await savas("18-deniz-yakin",{deniz:1,renk:"#2f6fae"},.3,1,7,hep); }
+      if (k==="4") { await savas("17-deniz",{deniz:1,renk:"#2f6fae"},.95,0,6,hep); await savas("18-deniz-yakin",{deniz:1,renk:"#2f6fae"},.3,1,7,hep); await savas("19-denizden-karaya",{renk:"#7a3fa8"},.6,0,6,hep); }
     },
     async modeller(){ // birliklere yakından bakış
       const p = await ac(900,620,1.4); await gir(p); await p.evaluate(async()=>{ window.requestAnimationFrame=()=>0; Sahne3D.sabit=true; }); 
