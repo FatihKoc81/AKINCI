@@ -30,7 +30,7 @@ function rozet(){ gorevSifirla(); let n = 0; for (const t of ["gunluk","haftalik
 
 /* ---------------- YÜKLEME ---------------- */
 function yukle(){
-  const resimler = ["bg_yukleme","bg_splash","bg_divan","bg_pazar","cihan","harita_dunya","kapak_kusatma","kapak_kale","kapak_meydan","kapak_deniz","kapak_divan","sahne_kusatma","sahne_meydan","sahne_deniz"].concat(
+  const resimler = ["bg_yukleme","bg_baskent","bg_divan","bg_pazar","cihan","harita_dunya","kapak_kusatma","kapak_kale","kapak_meydan","kapak_deniz","kapak_divan","kapak_cihan","kapak_ordugah","sahne_kusatma","sahne_meydan","sahne_deniz"].concat(
     Object.values(BIRLIK).map(b=>b.resim), Object.values(GUC).map(b=>b.resim), Object.values(KAHRAMAN).map(b=>b.resim));
   const set = [...new Set(resimler)]; let bitti = 0, hata = 0, basladi = false; const toplam = set.length;
   const ilerle = () => { const y = Math.round(bitti/toplam*100); $("yBar").style.width = y+"%"; $("yMetin").textContent = "Yükleniyor… %"+y;
@@ -48,7 +48,7 @@ function basla(){
   git("baskent"); girisOdulu();
 }
 function isimSor(){
-  ekranGoster("ana"); ana().innerHTML = `<div class="arka" style="background-image:url(img/bg_splash.jpg)"></div>`;
+  ekranGoster("ana"); ana().innerHTML = `<div class="arka baskentArka" style="background-image:url(img/bg_baskent.jpg)"></div>`;
   modal(`<h3>Hoş geldin</h3><p>Tarih seni hangi adla anacak?</p><input class="girdi" id="adGir" maxlength="18" placeholder="Örn. Sefer Bey"><button class="btn" id="adTamam">Başla</button>`);
   $("adTamam").onclick = () => { const a = $("adGir").value.trim().replace(/[<>&"]/g,""); if (a.length < 2) { toast("En az 2 harf yaz"); return; }
     P.ad = a; kaydet(); modalKapat(); Ses.baslat(); Net.hesap().catch(()=>{}); git("baskent"); Saltanat.A.cihanGir(); };
@@ -70,17 +70,17 @@ function girisOdulu(){
 const EKRAN = {};
 EKRAN.baskent = function(){
   const r = rozet(), m = Net.mektupVar();
-  ana().innerHTML = `<div class="arka" style="background-image:url(img/bg_splash.jpg)"></div>
+  ana().innerHTML = `<div class="arka baskentArka" style="background-image:url(img/bg_baskent.jpg)"></div>
   <div class="ust">
     <div class="profil"><div class="portre" style="background-image:${img(KAHRAMAN[P.deste.kahraman].resim)}"></div><div style="min-width:0"><b>${P.ad}</b><small>Seviye ${seviye()} • Güç ${fmt(gucPuani())}</small></div></div>
     <span class="pr"><i class="i-altin"></i>${fmt(P.altin)}</span><span class="pr"><i class="i-elmas"></i>${fmt(P.elmas)}</span>
     <button class="ikbtn" data-a="git:ayarlar">${Sim('disli')}</button>
   </div>
-  <div style="text-align:center;margin-top:4px"><div class="logo" style="font-size:clamp(22px,7vw,34px);letter-spacing:.02em">World of Empires</div><div class="serif" style="color:#fff3d0;font-size:13px;text-shadow:0 1px 3px #000;letter-spacing:2px">BAŞKENT • ${P.bina.saray>=5?"DERSAADET":"PAYİTAHT"}</div></div>
+  <div style="text-align:center;margin-top:8px"><img class="logoR" src="img/logo.webp" alt="World of Empires" style="width:min(56vw,250px)"><div class="serif" style="color:#fff3d0;font-size:13px;text-shadow:0 1px 3px #000;letter-spacing:2px">BAŞKENT • ${P.bina.saray>=5?"DERSAADET":"PAYİTAHT"}</div></div>
   <div class="sehir">${Object.entries(BINA).map(([k,b])=>{ const f = binaFiyat(P.bina[k]); const ok = P.bina[k]<10 && P.altin>=f.altin && P.elmas>=f.elmas;
     return `<button class="bina" style="left:${b.x}%;top:${b.y}%" data-a="bina:${k}"><b>${b.ad}</b><small>Seviye ${P.bina[k]}</small>${ok?`<span class="ok">${Sim('oynat')}</span>`:""}</button>`; }).join("")}</div>
   <div class="hub">
-    <button class="hubbtn genis" style="background-image:${img("kapak_divan")}" data-a="cihanGir"><small>10 SUNUCU • BÜTÜN DÜNYA</small><span>${Sim('dunya')} CİHAN</span>${m?`<i class="nokta" style="right:10px;top:10px"></i>`:""}</button>
+    <button class="hubbtn genis" style="background-image:${img("kapak_cihan")}" data-a="cihanGir"><small>10 SUNUCU • BÜTÜN DÜNYA</small><span>${Sim('dunya')} CİHAN</span>${m?`<i class="nokta" style="right:10px;top:10px"></i>`:""}</button>
     <button class="hubbtn" style="background-image:${img("kapak_meydan")}" data-a="hizli"><small>HIZLI SAVAŞ</small><span>${Sim('kilic')} SAVAŞ</span></button>
     <button class="hubbtn" style="background-image:${img("harita_dunya")}" data-a="git:sefer"><small>${P.yildiz.filter(Boolean).length}/${SEFER.length} ŞEHİR FETHEDİLDİ</small><span>${Sim('kale')} FETİH</span></button>
   </div>
@@ -282,7 +282,7 @@ EKRAN.ayarlar = function(){
     <button class="btn koyu" data-a="nasil">Nasıl oynanır?</button><button class="btn koyu" data-a="sifirla" style="font-size:14px">İlerlemeyi sıfırla</button>${P.oyuncu?`<button class="btn koyu" data-a="hesapSil" style="font-size:14px">Çevrim içi hesabımı sil</button>`:""}
     <p class="bos">World of Empires • sürüm ${window.AKINCI_SURUM||""}</p></div>`;
 };
-function nasil(){ modal(`<h3>Nasıl Oynanır?</h3><p style="text-align:left">${Sim('kilic')} <b>Savaş:</b> Sahada bir yola dokunarak yolu seç, alttaki kartla birliği o yola çıkar. Enerji kendiliğinden dolar. Düşman otağını ya da kalesini yık.<br><br>${Sim('kalkan')} <b>Üstünlükler:</b> Mızrakçı süvariyi, okçu piyadeyi, süvari okçuyu yener. Şahi Topu kaleyi döver.<br><br>${Sim('dunya')} <b>Cihan:</b> Dünya haritasından bir devlet, sonra bir karakter seç ya da kendi karakterini oluştur. Her 10 dakikada 1 emir hakkı dolar. Çevrim içi dünyalarda gerçek bir günde 3 yıl geçer, tek kişilikte her 10 dakika bir aydır. Divanda atamalar, evlilikler, entrikalar ve seferlerle hanedanını büyüt. Diğer oyuncular da aynı dünyada başka karakterleri oynar.</p><button class="btn" onclick="UI.modalKapat()">Anladım</button>`); }
+function nasil(){ modal(`<h3>Nasıl Oynanır?</h3><p style="text-align:left">${Sim('kilic')} <b>Savaş:</b> Sahada bir yola dokunarak yolu seç, alttaki kartla birliği o yola çıkar. Enerji kendiliğinden dolar. Düşman otağını ya da kalesini yık.<br><br>${Sim('kalkan')} <b>Üstünlükler:</b> Mızrakçı süvariyi, okçu piyadeyi, süvari okçuyu yener. Şahi Topu kaleyi döver.<br><br>${Sim('dunya')} <b>Cihan:</b> Dünya haritasından bir devlet, sonra bir karakter seç ya da kendi karakterini oluştur. Her 10 dakikada 1 emir hakkı dolar. Çevrim içi dünyalarda gerçek bir günde 3 yıl geçer, tek kişilikte her 10 dakika bir aydır. Divanda atamalar, evlilikler ve entrikalarla hanedanını büyüt.<br><br>${Sim('cadir')} <b>Rütbe ve yetki:</b> Savaşa yalnız hükümdar karar verir. Er ve onbaşı komutanının emrini yerine getirir, ağalar akına çıkabilir, sancak sahipleri ile vezirler hükümdara sefer teklif eder. Komutanının gözüne girer, rakibini geçersen yükselirsin.<br><br>Diğer oyuncular da aynı dünyada başka karakterleri oynar.</p><button class="btn" onclick="UI.modalKapat()">Anladım</button>`); }
 
 /* ---------------- OLAYLAR ---------------- */
 const A = {
@@ -292,7 +292,7 @@ const A = {
   ayar:k=>{ P.ayar[k] = !P.ayar[k]; kaydet(); Ses.ayar(); yenile(); },
   hesapSil:()=>{ modal(`<h3>Çevrim içi hesabını sil</h3><p>Sunuculardaki karakterlerini bırakırsın, zaferlerin sıralamadan ve adın hesaplardan silinir. Bu geri alınamaz. Telefonundaki kartların kalır.</p><button class="btn mavi" id="sHs">Evet, sil</button><button class="btn koyu" onclick="UI.modalKapat()">Vazgeç</button>`);
     $("sHs").onclick = async ()=>{ modalKapat(); try { await Net.sil(); toast("Hesabın silindi.", 2000); } catch(e) { toast(e.message, 2400); } git("ayarlar"); }; },
-  sifirla:()=>{ modal(`<h3>Emin misin?</h3><p>Kartlar, altın, elmas ve sefer ilerlemen silinecek. Saltanat dünyasındaki karakterin silinmez.</p><button class="btn mavi" id="sEv">Evet, sıfırla</button><button class="btn koyu" onclick="UI.modalKapat()">Vazgeç</button>`);
+  sifirla:()=>{ modal(`<h3>Emin misin?</h3><p>Kartlar, altın, elmas ve sefer ilerlemen silinecek. Cihan'daki karakterin silinmez.</p><button class="btn mavi" id="sEv">Evet, sıfırla</button><button class="btn koyu" onclick="UI.modalKapat()">Vazgeç</button>`);
     $("sEv").onclick = ()=>{ const ad = P.ad, o = P.oyuncu, a = P.ayar, c = P.cevrim, sm = P.sonMod, sc = P.sonCihan; P = yeniProfil(); P.cevrim = c; P.sonMod = sm; P.sonCihan = sc; P.ad = ad; P.oyuncu = o; P.ayar = a; kaydet(); modalKapat(); gecmis = []; git("baskent"); }; }
 };
 $("app").addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; const [f, ...a] = b.dataset.a.split(":");

@@ -26,9 +26,9 @@ jobs:
           read -r KOD AD < surum.txt; echo "KOD=$KOD" >> "$GITHUB_ENV"; echo "AD=$AD" >> "$GITHUB_ENV"
           npm pkg set 'dependencies.@capacitor/core=8.0.0' 'dependencies.@capacitor/android=8.0.0' 'devDependencies.@capacitor/cli=8.0.0'
           npm install --no-audit --no-fund
-          test -s www/vendor/three.module.min.js || test -s www/vendor/three.module.js
+          test -s www/vendor/three.module.min.js && test -s www/vendor/kiyi.bin
           npx --no-install cap add android && npx --no-install cap sync android
-          cp -rf android-icons/mipmap-* android/app/src/main/res/ && rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          bash araclar/android-ek.sh
           sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
           sed -i -E "s/versionCode [0-9]+/versionCode $KOD/; s/versionName \"[^\"]*\"/versionName \"$AD\"/" android/app/build.gradle
           grep -Eq 'applicationId "com.fatihkoc.akinci"' android/app/build.gradle

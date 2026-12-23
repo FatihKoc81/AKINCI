@@ -355,7 +355,7 @@ karaman:karaman
 candar:kastamonu
 trabzon:trabzon
 ilhanli:tebriz,ankara,sivas,erzurum,diyarbakir,bagdat,isfahan,siraz,nisabur,herat
-memluk:kahire,asvan,kudus,sam,halep
+memluk:kahire,asvan,binGazi,kudus,sam,halep
 kibris:kibris
 venedik:venedik,girit
 bulgar:tirnova
@@ -546,7 +546,7 @@ trabzon:trabzon
 akkoyunlu:diyarbakir,erzurum
 karakoyunlu:tebriz,bagdat
 timurlu:semerkant,herat,nisabur,isfahan,siraz,kabil
-memluk:kahire,asvan,kudus,sam,halep
+memluk:kahire,asvan,binGazi,kudus,sam,halep
 mekke:mekke,medine
 rodos:rodos
 sirp:belgrad
@@ -660,7 +660,7 @@ aztek|tlakaelel|Tlakaelel|e|1397|sadrazam|7|10|70
 inka|pacakuti|Paçakuti|e|1418|hukumdar|10|9|80
 inka|tupak|Tupak Yupanki|e|1441|sehzade|9|7|30||pacakuti
 cimu|mincan|Minçançaman|e|1420|hukumdar|7|6|60`},
-1520:{ temel:1451, sahip:`osmanli:istanbul,edirne,bursa,sogut,kutahya,aydin,ankara,kastamonu,sivas,selanik,tirnova,uskup,mora,karaman,trabzon,diyarbakir,erzurum,bosna,kruya,halep,sam,kudus,kahire,asvan,mekke,medine
+1520:{ temel:1451, sahip:`osmanli:istanbul,binGazi,edirne,bursa,sogut,kutahya,aydin,ankara,kastamonu,sivas,selanik,tirnova,uskup,mora,karaman,trabzon,diyarbakir,erzurum,bosna,kruya,halep,sam,kudus,kahire,asvan,mekke,medine
 safevi:tebriz,bagdat,isfahan,siraz,nisabur,herat
 rodos:rodos
 venedik:venedik,girit,kibris

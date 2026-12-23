@@ -243,7 +243,7 @@ function birAy(d, emirsiz){
     if (k.gorev==="sehzade" && k.il) k.nufuz = Math.min(100, k.nufuz + 0.6);
   }
   // doğumlar
-  for (const k of ks) { if (!canli(k) || k.cins!=="k") continue; const y = yas(d,k); if (y<16||y>42) continue;
+  for (const k of ks) { if (!canli(k) || k.cins!=="k") continue; const y = yas(d,k); if (y<18||y>42) continue;
     const es = k.es.map(e=>d.karakterler[e]).find(canli); if (!es) continue;
     const ED = d.devletler[es.devlet]; const ebeveyn = es.baba && d.karakterler[es.baba];
     const onemli = es.oyuncu || k.oyuncu || es.portre || (ED && ED.hukumdar===es.id) || (ebeveyn && ED && ED.hukumdar===ebeveyn.id);
@@ -265,6 +265,8 @@ function birAy(d, emirsiz){
   if (Math.random() < 0.25) yzEvlilik(d);
   // olaylar
   for (const k of ks) if (canli(k) && k.oyuncu && !k.olay && Math.random() < 0.07) k.olay = olayUret(d, k);
+  // hükümdarın iki ay cevaplamadığı sefer tekliflerine divan karar verir
+  if (d.arz && d.arz.length) d.arz = d.arz.filter(a=>{ const k = d.karakterler[a.kim]; if (!canli(k) || !d.iller[a.il] || d.iller[a.il].sahip===k.devlet) return false; if (d.ay-a.ay < 2) return true; const ol = Math.random() < arzSans(d,k,a.il); ol ? arzKabul(d,k,a.il) : arzRed(d,k); mektup(d, k.oyuncu&&k.oyuncu.id, ol ? `Divan ${ILLER[a.il].ad} seferine izin verdi. Ordu seni bekliyor.` : "Divan sefer teklifini reddetti."); return false; });
   // eski teklifler
   d.teklifler = d.teklifler.filter(t => t.durum==="bekliyor" && d.ay - t.ay < 12);
 }
@@ -364,7 +366,7 @@ function ilDegis(d, il, yeniSahip, metin){
   for (const c of Object.values(d.karakterler)) if (canli(c)&&c.oyuncu&&c.devlet===eski) mektup(d, c.oyuncu.id, `${ILLER[il].ad} düşman eline geçti!`);
 }
 function yzEvlilik(d){
-  const bekar = Object.values(d.karakterler).filter(c=>canli(c)&&!c.oyuncu&&!c.es.some(e=>canli(d.karakterler[e]))&&yas(d,c)>=16&&yas(d,c)<=45);
+  const bekar = Object.values(d.karakterler).filter(c=>canli(c)&&!c.oyuncu&&!c.es.some(e=>canli(d.karakterler[e]))&&yas(d,c)>=18&&yas(d,c)<=45);
   const e = bekar.filter(c=>c.cins==="e"), k = bekar.filter(c=>c.cins==="k");
   if (!e.length || !k.length) return;
   const a = sec(e); const b = k.sort((x,y)=>(x.devlet===a.devlet?0:1)-(y.devlet===a.devlet?0:1) + rnd(-1,1))[0];
@@ -432,6 +434,98 @@ const YETKI = {
   vergi:["hukumdar","sadrazam","vezir"],
   asker:["hukumdar","sadrazam","serasker"],
 };
+/* ---------------- BİRLİK: komutan, yoldaşlar, rakip ve günlük emirler ---------------- */
+// hükümdar olmayan her oyuncunun çevresi. Yalnız kendisine gönderilir; alt rütbelerde kişiler birliğe özeldir, üst rütbelerde devletin gerçek kişileridir
+const GOREV_RUTBE = {sadrazam:8, vezir:7, serasker:7, kaptan:7, bey:5};
+const HANEDAN = ["sehzade","sultan","prenses","hatun","valide","seyh"];
+function hukMu(d,k){ const D = d.devletler[k.devlet]; return !!D && D.hukumdar===k.id; }
+function duzey(k){ return k.rutbe != null ? Math.max(k.rutbe, ["sadrazam","vezir","serasker","kaptan"].includes(k.gorev) ? GOREV_RUTBE[k.gorev] : 0) : k.cins==="e" && !HANEDAN.includes(k.gorev) && GOREV_RUTBE[k.gorev] != null ? GOREV_RUTBE[k.gorev] : null; }
+// kimin neye yetkisi var: seferi yalnız hükümdar açar; makam ve sancak sahipleri ona arz eder, akına birlik komutanı karar verir
+function yetki(d,k){ const huk = hukMu(d,k), r = duzey(k), sancak = !!(k.il && d.iller[k.il] && d.iller[k.il].sahip===k.devlet);
+  return {huk, duzey:r, sancak, sefer:huk ? "karar" : YETKI.sefer.includes(k.gorev) || sancak ? "arz" : "", akin:!huk && r != null && r >= 4 ? "karar" : !huk && r != null && r >= 2 ? "emir" : "",
+    vergi:YETKI.vergi.includes(k.gorev) || sancak, asker:YETKI.asker.includes(k.gorev), elci:YETKI.vergi.includes(k.gorev), atama:huk, isyan:!huk}; }
+const EMIRLER = {
+  koy:[["hasat","Hasadı kaldır","Ekin yağmurdan önce ambara girecek.","savas",1,4,20],["kervan","Kervana yol göster","Tüccar kervanı geçitte rehber arıyor.","siyaset",2,6,45],["bekci","Köyün bekçisi ol","Geceleri sürüye dadanan hırsızlar var.","savas",2,7,10],["haber","Kaleye haber götür","Köy ağasının mektubu sabaha kaleye ulaşmalı.","savas",1,5,15]],
+  kisla:[["nobet","Sur nöbeti tut","Bu gece batı burcu senin.","savas",1,4,10],["kesif","Keşfe çık","Komutan düşman ordugâhının yerini öğrenmek istiyor.","savas",3,9,25],["erzak","Erzak konvoyunu koru","Un ve arpa yüklü arabalar kışlaya varmalı.","savas",2,6,30],["istihkam","Siper kazdır","Hendekler yağmurdan önce bitecek.","siyaset",2,6,15],["talim","Acemilere talim yaptır","Yeni gelenler mızrak tutmayı bilmiyor.","siyaset",1,5,15]],
+  komuta:[["denetim","Kışlayı denetle","Defterdeki asker sayısı ile meydandaki birbirini tutmuyor.","siyaset",2,8,60],["devriye","Sınır devriyesine çık","Uç köylerden duman yükseldiği söyleniyor.","savas",2,9,70],["eskiya","Eşkıyanın peşine düş","Dağ geçidini tutan çete kervanları soyuyor.","savas",3,13,120],["ulufe","Ulufe dağıtımını yönet","Askerin maaşı eksiksiz ve kavgasız dağıtılacak.","siyaset",2,9,50]],
+  makam:[["ordu","Ordu raporu hazırla","Hükümdar askerin gerçek hâlini bilmek istiyor.","savas",2,12,150],["hazine","Hazine defterini düzelt","Gelirlerle giderler arasında bir açık var.","siyaset",2,12,200],["elci","Yabancı elçiyi ağırla","Elçi hem dostluk hem haber arıyor.","siyaset",3,16,180],["teftis","Vilayetleri teftiş et","Beylerden şikâyet mektupları birikti.","siyaset",2,13,160]],
+  saray:[["divan","Divanı izle","Kafes arkasından konuşulanları dinle.","siyaset",1,0,0],["hayrat","Hayrat yaptır","Şehir halkı bir çeşme bekliyor.","siyaset",2,0,0],["ulema","Bilginlerle görüş","Onların sözü halkın sözüdür.","siyaset",2,0,0]]
+};
+const kume = r => r == null ? "saray" : r === 0 ? "koy" : r <= 3 ? "kisla" : r <= 6 ? "komuta" : "makam";
+const emirBul = (r,t) => EMIRLER[kume(r)].find(x=>x[0]===t);
+function erAdi(D){ return sec(((D && ISIM[D.kul]) || ISIM[D && D.din==="h" ? "h":"m"]).e); }
+function birlikAdi(d,k,r,no){ const D = d.devletler[k.devlet], os = D.id==="osmanli"; return r == null ? "Saray" : r === 0 ? `${ILLER[k.il||D.baskent].ad} köyleri` : r === 1 ? (D.din==="m" ? "Acemi Ocağı" : "Talim Bölüğü") : r <= 3 ? `${no}. ${os?"Orta":"Bölük"}` : r === 4 ? `${no}. ${os?"Cemaat":"Alay"}` : r <= 6 ? (k.il ? `${ILLER[k.il].ad} sancağı` : `${D.ad} beyleri`) : `${D.ad} divanı`; }
+function ustu(d,k,r){ const D = d.devletler[k.devlet], hk = d.karakterler[D.hukumdar], g = Object.values(d.karakterler).filter(c=>canli(c)&&c.devlet===k.devlet&&c.id!==k.id&&(c.gorev==="sadrazam"||c.gorev==="serasker")), sd = g.find(c=>c.gorev==="sadrazam"), sr = g.find(c=>c.gorev==="serasker");
+  return r == null || r >= 8 ? hk : r === 7 ? sd||hk : r === 6 ? sd||sr||hk : sr||sd||hk; }
+function hazirla(d, k){
+  if (!k || !k.oyuncu || !canli(k)) return false; if (hukMu(d,k)) { if (!k.birlik) return false; k.birlik = null; return true; }
+  let deg = false; const D = d.devletler[k.devlet], r = duzey(k); if (!D) return false;
+  if (k.rutbe == null && r != null) { k.rutbe = r; k.itibar = k.itibar||0; if (k.kese == null) k.kese = 300+r*250; deg = true; }
+  if (k.birlik && k.birlik.kom.id && (r == null || r >= 4)) { const u = ustu(d,k,r); if (u && u.id !== k.birlik.kom.id) { k.birlik.kom = {id:u.id, mem:50}; deg = true; } }      // makam el değiştirince amir de değişir
+  const eski = k.birlik, var_ = x => x && (!x.id || (canli(d.karakterler[x.id]) && d.karakterler[x.id].devlet===k.devlet && x.id!==k.id));
+  if (eski && eski.r===r && eski.dev===k.devlet && var_(eski.kom) && eski.yol.every(var_) && var_(eski.rak)) { if (!eski.emir) { emirVerildi(d,k); return true; } return deg; }
+  const cevre = Object.values(d.karakterler).filter(c=>canli(c)&&c.devlet===k.devlet&&c.id!==k.id&&yas(d,c)>=14), er = (R,x)=>Object.assign({ad:erAdi(D), r:R, y:yil(d)-Math.floor(rnd(17,24)+R*3)}, x), n = Math.floor(rnd(2,96));
+  const no = eski && eski.r != null && r != null && r > 1 && eski.r > 1 && eski.dev===k.devlet ? eski.no : n, dostlar = eski && eski.dev===k.devlet ? eski.yol.filter(y=>var_(y)&&y.dost>=50&&!y.id).slice(0,1) : [];
+  let kom, yol, rak; const it0 = Math.max(4, (ESIK[r|0]||60)*rnd(.22,.4), (k.itibar||0)*.75);
+  if (r != null && r <= 3) { kom = er(r===0?4:Math.max(3,r+1), {mem:50}); yol = [er(r,{dost:Math.floor(rnd(25,45)), savas:Math.ceil(rnd(2,7))}), er(Math.max(0,r-(Math.random()<.5?1:0)),{dost:Math.floor(rnd(15,40)), savas:Math.ceil(rnd(2,7))}), er(r,{dost:Math.floor(rnd(10,35)), savas:Math.ceil(rnd(2,8))})]; }
+  else { const ust = ustu(d,k,r); kom = {id:ust.id, mem:50};
+    const es = cevre.filter(c=>c.id!==ust.id&&c.id!==D.hukumdar&&!c.oyuncu&&(r == null ? true : c.cins==="e"&&!HANEDAN.includes(c.gorev))).sort((a,b)=>Math.abs((duzey(a)??5)-(r??5))-Math.abs((duzey(b)??5)-(r??5))||b.nufuz-a.nufuz); const ra = r == null ? es.filter(c=>c.gorev===k.gorev)[0]||es[0] : es[0];
+    rak = ra ? {id:ra.id, iti:Math.round(it0)} : null; yol = es.filter(c=>c!==ra).slice(0,3).map(c=>({id:c.id, dost:Math.floor(rnd(15,40))})); while (yol.length<2) yol.push(er(r==null?5:Math.min(r,4),{dost:30, savas:Math.ceil(rnd(3,8))})); }
+  if (!rak) rak = er(r==null?5:Math.min(r,5), {iti:Math.round(it0), savas:Math.min(10,Math.max(2,k.savas+Math.floor(rnd(-2,2)))), siyaset:Math.min(10,Math.max(2,k.siyaset+Math.floor(rnd(-2,2))))});
+  if (dostlar.length) yol[yol.length-1] = dostlar[0];
+  k.birlik = {r, dev:k.devlet, no, ad:birlikAdi(d,k,r,no), kom, yol, rak, emir:null}; emirVerildi(d,k); return true;
+}
+function emirVerildi(d,k){ const b = k.birlik, r = b.r, D = d.devletler[k.devlet], hk = d.karakterler[D.hukumdar], L = EMIRLER[kume(r)].filter(x=>x[0]!==b.son); let e = {tur:sec(L)[0]};
+  if ((r===2||r===3) && (b.akinAy||0) <= d.ay && Math.random()<.3 && seferHedefleri(d,k).length) e = {tur:"akin"};
+  if (r != null && r >= 5 && YETKI.sefer.includes(k.gorev) && hk && !hk.oyuncu && (b.akinAy||0) <= d.ay && Math.random()<.22 && D.ordu >= 5000) { const h = seferHedefleri(d,k).filter(il=>{ const S = d.devletler[d.iller[il].sahip]; return S.ordu*(1+d.iller[il].kale*.06) < D.ordu*1.05 && (S.koruma||0) <= d.ay; }); if (h.length) e = {tur:"sefer", il:sec(h)}; }
+  b.emir = e; }
+function kisiDeger(d,x,a){ const c = x.id && d.karakterler[x.id]; return c ? c[a] : x[a] != null ? x[a] : 5; }
+const kisiAdi = (d,x) => x.id ? (d.karakterler[x.id]||{ad:"?"}).ad : x.ad;
+// hamlelerin tutma ihtimali; ekranda da bu gösterilir
+function birlikSans(d,k,is,no){ const b = k.birlik; if (!b) return 0; const kk = (x,a,c)=>Math.max(a,Math.min(c,x)), des = b.yol.filter(y=>y.dost>=50).length*.05;
+  switch(is){ case "emir": { const E = emirBul(b.r,b.emir&&b.emir.tur); return E ? kk(.62+(k[E[3]]-5)*.06-(E[4]-1)*.1+(b.kom.mem-50)*.002,.2,.95) : 1; }
+    case "gorus": return kk(.45+k.siyaset*.045,.2,.92); case "sikayet": return kk(.12+k.siyaset*.045+k.nufuz*.003+des,.1,.75);
+    case "duello": return kk(.5+(k.savas-kisiDeger(d,b.rak,"savas"))*.07,.1,.9); case "kuyu": return kk(.4+(k.siyaset-kisiDeger(d,b.rak,"siyaset"))*.06+des,.1,.85); case "baris": return kk(.18+k.siyaset*.045,.15,.7); } return 1; }
+function terfiEsik(k){ const e = ESIK[k.rutbe|0]; return k.birlik && k.birlik.kom.mem >= 80 ? Math.round(e*.85) : e; }
+function yeniRakip(d,k,oran){ const b = k.birlik, D = d.devletler[k.devlet], r = b.r; b.rak = {ad:erAdi(D), r:r==null?5:Math.min(r,5), y:yil(d)-Math.floor(rnd(18,30)), iti:Math.round(Math.max(3,(k.itibar||0)*(oran||.6))), savas:Math.min(10,Math.max(2,k.savas+Math.floor(rnd(-2,2)))), siyaset:Math.min(10,Math.max(2,k.siyaset+Math.floor(rnd(-2,2))))}; }
+// oyuncu her emir harcadığında rakibi de boş durmaz
+function rakipYuru(d,k,n){ const b = k.birlik; if (!b || !b.rak || k.rutbe == null || k.rutbe>=8) return; b.rak.iti = Math.min(ESIK[k.rutbe]*1.15, b.rak.iti + n*rnd(1,3.2)*(1+k.rutbe*.12)); }
+function birlikEmri(d, k, e, harca, oyuncu, simdi){
+  const b = k.birlik; if (!b) return hata("Artık devletin başındasın; emirleri sen verirsin."); const D = d.devletler[k.devlet], S = birlikSans(d,k,e.is), tut = Math.random() < S, mem = n => { b.kom.mem = Math.max(0, Math.min(100, Math.round(b.kom.mem+n))); }, ka = kisiAdi(d,b.kom), ra = kisiAdi(d,b.rak), YOK = "Emir hakkın yok.", y = b.yol[e.no|0], nuf = n => { k.nufuz = Math.max(0, Math.min(100, k.nufuz+n)); }, R = b.rak.id && d.karakterler[b.rak.id];
+  switch (e.is) {
+    case "emir": { const t = b.emir && b.emir.tur;
+      if (t === "akin") { const s = akinAc(d, k, harca, simdi); if (s.ok) { b.akinAy = d.ay+2; b.son = t; mem(3); emirVerildi(d,k); } return s; }
+      if (t === "sefer") { k.izin = {il:b.emir.il, ay:d.ay+1}; const s = emir(d, oyuncu, {tur:"sefer", il:b.emir.il}, simdi); if (s.ok) { b.akinAy = d.ay+4; b.son = t; } if (s.ok || (k.emir||0) >= 2) emirVerildi(d,k); if (!s.ok) k.izin = null; return s; }
+      const E = emirBul(b.r, t); if (!E) { emirVerildi(d,k); return hata("Bu emir geri alındı, yeni emrine bak."); } if (!harca(1)) return hata(YOK); b.son = t; emirVerildi(d,k);
+      if (!tut) { mem(-5); itibarVer(k,1); return {ok:true, mesaj:`${E[1]}: işler ters gitti. ${ka} memnun kalmadı.`}; }
+      mem(6); const a = E[5] ? itibarVer(k, E[5]*rnd(.8,1.2)) : 0; if (E[6]) k.kese = (k.kese||0)+E[6]; if (b.r == null || b.r >= 5) nuf(b.r == null ? 3 : 1); if (Math.random()<.12 && k[E[3]]<10) k[E[3]]++;
+      return {ok:true, mesaj:`${E[1]}: başardın! ${a?`İtibar +${a}`:"Nüfuz +3"}${E[6]?`, +${E[6]} akçe`:""}. ${ka} senden memnun.`}; }
+    case "baska": mem(-4); b.son = b.emir && b.emir.tur; emirVerildi(d,k); return {ok:true, mesaj:`${ka} yüzünü buruşturdu ama başka bir iş verdi.`};
+    case "gorus": if (!harca(1)) return hata(YOK); if (!tut) { mem(-3); return {ok:true, mesaj:`${ka} seni dinledi ama etkilenmedi.`}; } { const n = Math.round(rnd(7,11)); mem(n); return {ok:true, mesaj:`${ka} ile uzun uzun konuştun. Memnuniyeti +${n}.`}; }
+    case "sikayet": if (b.kom.mem >= 45) return hata("Komutanınla aran bozuk değil; şikâyet yalnız seni küçük düşürür."); if (b.kom.id === D.hukumdar) return hata("Hükümdarı şikâyet edeceğin bir makam yok."); if (!harca(1)) return hata(YOK);
+      if (!tut) { mem(-8); k.itibar = Math.max(0,Math.floor((k.itibar||0)*.9)); return {ok:true, mesaj:`Şikâyetin ${ka} tarafından öğrenildi. İtibar kaybettin.`}; }
+      if (b.kom.id) { const C = d.karakterler[b.kom.id]; if (C) C.nufuz = Math.max(0, C.nufuz-8); mem(12); return {ok:true, mesaj:`${ka} uyarıldı; sana daha ölçülü davranıyor.`}; }
+      b.kom = {ad:erAdi(D), r:b.kom.r, y:yil(d)-Math.floor(rnd(30,45)), mem:58}; return {ok:true, mesaj:`${ka} görevden alındı. Yeni komutanın ${b.kom.ad}.`};
+    case "yakin": if (!y) return hata("Geçersiz kişi."); if (!harca(1)) return hata(YOK); { const n = Math.round(9+k.siyaset+rnd(0,4)); y.dost = Math.min(100, y.dost+n); return {ok:true, mesaj:`${kisiAdi(d,y)} ile dostluğun +${n}.${y.dost>=50&&y.dost-n<50?" Artık senin adamın!":""}`}; }
+    case "omuz": if (!y) return hata("Geçersiz kişi."); if (!harca(1)) return hata(YOK); { y.dost = Math.min(100, y.dost+6); const a = k.rutbe != null ? itibarVer(k, rnd(2,4)) : 0; let ek = ""; if (k.savas<10 && Math.random()<.32) { k.savas++; ek = " Savaş becerin arttı!"; } return {ok:true, mesaj:`${kisiAdi(d,y)} ile talim yaptın.${a?` İtibar +${a}.`:""}${ek}`}; }
+    case "destek": if (!y || y.dost < 50) return hata("Bunu ancak yakın bir dostundan isteyebilirsin (dostluk 50)."); if (!harca(1)) return hata(YOK); { y.dost -= 20; mem(9); const a = k.rutbe != null ? itibarVer(k, 6) : 0; if (!a) nuf(3); return {ok:true, mesaj:`${kisiAdi(d,y)} ${ka} önünde seni övdü. Memnuniyet +9${a?`, itibar +${a}`:""}.`}; }
+    case "duello": if (b.r == null || b.r > 4) return hata("Bu makamda kılıç değil söz konuşur."); if (!harca(1)) return hata(YOK);
+      if (tut) { b.rak.iti *= .75; const a = itibarVer(k, 7); nuf(2); return {ok:true, mesaj:`${ra} meydanda yenildi! İtibar +${a}, rakibin geriledi.`}; }
+      k.itibar = Math.max(0,(k.itibar||0)-5); b.rak.iti += 4; return {ok:true, mesaj:`${ra} seni herkesin önünde yendi. İtibar -5.`};
+    case "kuyu": if (!harca(1)) return hata(YOK); if (tut) { b.rak.iti *= .8; if (R) R.nufuz = Math.max(0,R.nufuz-7); mem(2); return {ok:true, mesaj:`${ra} hakkındaki söylentiler ${ka} kulağına gitti. Rakibin geriledi.`}; }
+      mem(-7); k.itibar = Math.max(0,(k.itibar||0)-3); return {ok:true, mesaj:`Oyunun ortaya çıktı. ${ka} sana kızgın.`};
+    case "baris": if (!harca(1)) return hata(YOK); if (!tut) { b.rak.iti += 2; return {ok:true, mesaj:`${ra} uzattığın eli geri çevirdi.`}; }
+      { const i = b.yol.reduce((m,x,j)=>x.dost<b.yol[m].dost?j:m,0), r_ = b.rak; b.yol[i] = r_.id ? {id:r_.id, dost:40} : {ad:r_.ad, r:r_.r, y:r_.y, savas:r_.savas, dost:40}; yeniRakip(d,k,.6); return {ok:true, mesaj:`${ra} ile barıştın; artık yanında. Ama ${b.rak.ad} sivrilmeye başladı.`}; }
+  }
+  return hata("Bilinmeyen hamle."); }
+function akinAc(d, k, harca, simdi){ const D = d.devletler[k.devlet], hed = seferHedefleri(d, k); if (!hed.length) return hata("Sınırda akın yapılacak düşman yok."); if (!harca(2)) return hata("Akın için 2 emir gerekir.");
+  const il = sec(hed), S = d.devletler[d.iller[il].sahip]; k.sefer = {il, t:simdi, tur:"akin"};
+  return {ok:true, mesaj:"Akıncılar atlandı!", savas:{il, ad:ILLER[il].ad, akin:true, dusman:S.ad, renk:S.renk, ordu:Math.min(Math.floor(S.ordu*0.05), 2500+k.rutbe*600)+800, kale:2, bizOrdu:1500+k.rutbe*900+k.savas*200+(k.asker||0), deniz:false}}; }
+/* sefer teklifi: karar hükümdarındır. Oyuncu hükümdar iki ay cevap vermezse divan karar verir */
+function arzSans(d,k,il){ const D = d.devletler[k.devlet], s = d.iller[il], S = d.devletler[s.sahip]; return Math.max(.05, Math.min(.92, .22+k.nufuz*.004+k.siyaset*.015+(D.ordu >= S.ordu*(1+s.kale*.05)*1.1 ? .22 : -.16)+(k.birlik&&k.birlik.kom.id===D.hukumdar?(k.birlik.kom.mem-50)*.004:0))); }
+function arzKabul(d,k,il){ k.izin = {il, ay:d.ay+6}; const D = d.devletler[k.devlet]; vaka(d, `${D.ad} divanı ${ILLER[il].ad} üzerine sefere karar verdi. Ordunun başında ${k.ad} var.`, "divan"); }
+function arzRed(d,k){ k.arzAy = d.ay+2; }
+
 function cihanMi(d){ return !!(SUNUCULAR[d.sunucu]||{}).cihan; }
 function hata(m){ return {ok:false, mesaj:m}; }
 function oyuncuKarakteri(d, oid){ return Object.values(d.karakterler).find(k=>canli(k)&&k.oyuncu&&k.oyuncu.id===oid); }
@@ -450,7 +544,7 @@ function savasAyar(sv){
     vakit:sv.darbe||rz<.2 ? "gece" : rz<.42 ? "yagmur" : "", arazi:I.dunya ? I.arazi||"" : COL_.includes(sv.il) ? "col" : KAR_.includes(sv.il) ? "kar" : "", bizCanCarpan:Math.max(.7, Math.min(1.6, 1/Math.sqrt(oran)))};
 }
 function eylem(d, oyuncu, e, simdi){
-  const s = emir(d, oyuncu, e, simdi);
+  const o = oyuncuKarakteri(d, oyuncu.id); if (o) hazirla(d, o); const e0 = o ? o.emir : 0, s = emir(d, oyuncu, e, simdi), y = oyuncuKarakteri(d, oyuncu.id); if (o && o===y && o.emir < e0) rakipYuru(d, o, e0-o.emir); if (y) hazirla(d, y);
   if (s.savas) { const k = oyuncuKarakteri(d, oyuncu.id); s.savas.ayar = savasAyar(s.savas); s.savas.tohum = Math.random()*4294967296>>>0; k.sefer.ayar = s.savas.ayar; k.sefer.tohum = s.savas.tohum; if (e.ordu) k.sefer.ordu = s.savas.ordum = e.ordu; }
   return s;
 }
@@ -464,7 +558,7 @@ function emir(d, oyuncu, e, simdi){
   const harca = n => { if ((k.emir||0) < n) return false; k.emir -= n; return true; };
   const hedef = e.kim ? d.karakterler[e.kim] : null;
   switch (e.tur) {
-    case "birak": k.oyuncu = null; k.sefer = null; vaka(d, `${oyuncu.ad}, ${k.ad} karakterini bıraktı.`); return {ok:true, mesaj:"Karakter bırakıldı."};
+    case "birak": k.oyuncu = null; k.sefer = null; k.birlik = null; vaka(d, `${oyuncu.ad}, ${k.ad} karakterini bıraktı.`); return {ok:true, mesaj:"Karakter bırakıldı."};
     case "arz": { if (!harca(1)) return hata("Emir hakkın yok.");
       const art = Math.round(2 + k.siyaset*0.6 + rnd(0,3)); k.nufuz = Math.min(100, k.nufuz + art); k.sadakat = Math.min(100, k.sadakat+3);
       return {ok:true, mesaj:`Divana arz sundun. Nüfuzun +${art}.`}; }
@@ -501,12 +595,23 @@ function emir(d, oyuncu, e, simdi){
       if (D.hazine < 2000) return hata("Hazinede yeterli akçe yok (2.000).");
       if (!harca(1)) return hata("Emir hakkın yok.");
       D.hazine -= 2000; const a = 1500 + k.savas*150; D.ordu += a; return {ok:true, mesaj:`${a.toLocaleString("tr-TR")} asker yazıldı.`}; }
-    case "sefer": { const vali = k.il && d.iller[k.il];
-      if (!YETKI.sefer.includes(k.gorev) && !vali) return hata("Sefer açmaya yetkin yok. Divanda görev ya da sancak al.");
+    case "seferArz": { const Y = yetki(d,k); if (Y.huk) return hata("Sefer kararı zaten senin."); if (Y.sefer!=="arz") return hata("Sefer teklifini paşalar ve sancak sahipleri sunar.");
+      if (!seferHedefleri(d, k).includes(e.il)) return hata("Bu vilayet sınırında değil ya da müttefik."); if (D.ordu < 3000) return hata("Ordu çok zayıf (en az 3.000 asker).");
+      if (k.izin && k.izin.ay >= d.ay) return hata(`${ILLER[k.izin.il].ad} seferi için iznin var; önce onu tamamla.`); if ((k.arzAy||0) > d.ay) return hata("Hükümdar teklifini yeni reddetti. Biraz bekle, nüfuz topla."); d.arz = d.arz||[]; if (d.arz.some(a=>a.kim===k.id)) return hata("Bekleyen bir sefer teklifin var.");
+      if (!harca(1)) return hata("Emir hakkın yok.");
+      if (hk && hk.oyuncu) { d.arz.push({id:"a"+(d.sonId++), kim:k.id, il:e.il, ay:d.ay}); mektup(d, hk.oyuncu.id, `${k.ad}, ${ILLER[e.il].ad} üzerine sefer teklif ediyor. Kararın bekleniyor.`); return {ok:true, mesaj:"Teklifin hükümdara iletildi. Kararı bekle."}; }
+      if (Math.random() < arzSans(d,k,e.il)) { arzKabul(d,k,e.il); return {ok:true, mesaj:`Hükümdar onay verdi! ${ILLER[e.il].ad} seferinin komutanı sensin.`}; }
+      arzRed(d,k); return {ok:true, mesaj:"Hükümdar bu seferi uygun görmedi."}; }
+    case "arzCevap": { if (D.hukumdar!==k.id) return hata("Sefere yalnız hükümdar karar verir."); const a = (d.arz||[]).find(x=>x.id===e.teklif), G = a && d.karakterler[a.kim]; if (!a || !canli(G) || G.devlet!==k.devlet) return hata("Bu teklif artık geçerli değil.");
+      d.arz = d.arz.filter(x=>x!==a); if (e.kabul && d.iller[a.il].sahip!==D.id) { arzKabul(d,G,a.il); mektup(d, G.oyuncu&&G.oyuncu.id, `Hükümdar ${ILLER[a.il].ad} seferine izin verdi. Ordu seni bekliyor.`); return {ok:true, mesaj:`${G.ad} ${ILLER[a.il].ad} seferine çıkacak.`}; }
+      arzRed(d,G); mektup(d, G.oyuncu&&G.oyuncu.id, "Hükümdar sefer teklifini reddetti."); return {ok:true, mesaj:"Teklif reddedildi."}; }
+    case "birlik": return birlikEmri(d, k, e, harca, oyuncu, simdi);
+    case "sefer": { const izin = k.izin && k.izin.il===e.il && k.izin.ay >= d.ay;
+      if (D.hukumdar!==k.id && !izin) return hata(yetki(d,k).sefer ? "Sefere hükümdar karar verir. Önce sefer teklifini ona arz et." : "Sefere hükümdar karar verir. Birliğinde yüksel, sözün divanda geçsin.");
       if (!seferHedefleri(d, k).includes(e.il)) return hata("Bu vilayet sınırında değil ya da müttefik.");
       if (D.ordu < 3000) return hata("Ordu çok zayıf (en az 3.000 asker).");
       if (!harca(2)) return hata("Sefer için 2 emir gerekir.");
-      const g = seferGucu(d, e.il); k.sefer = {il:e.il, t:simdi, tur:"sefer", savunan:g.devlet};
+      k.izin = null; const g = seferGucu(d, e.il); k.sefer = {il:e.il, t:simdi, tur:"sefer", savunan:g.devlet};
       return {ok:true, mesaj:"Ordu yola çıktı!", savas:{il:e.il, ad:ILLER[e.il].ad, dusman:d.devletler[g.devlet].ad, renk:d.devletler[g.devlet].renk, ordu:g.ordu, kale:g.kale, bizOrdu:D.ordu, deniz:ILLER[e.il].dunya ? !sinir(d,e.il).some(i=>d.iller[i]&&d.iller[i].sahip===D.id&&ILLER[i].ada===ILLER[e.il].ada) : !!ILLER[e.il].deniz, dusDev:g.devlet}}; }
     case "isyan": { if (k.gorev==="hukumdar") return hata("Zaten hükümdarsın.");
       if (k.nufuz < 60) return hata("İsyan için en az 60 nüfuz gerekir.");
@@ -598,7 +703,7 @@ function emir(d, oyuncu, e, simdi){
     case "evlilik": { const kimin = e.kimin ? d.karakterler[e.kimin] : k;
       if (!kimin || !canli(kimin) || (kimin.id!==k.id && kimin.baba!==k.id && kimin.anne!==k.id)) return hata("Yalnız kendini ya da çocuğunu evlendirebilirsin.");
       if (!hedef || !canli(hedef) || hedef.cins===kimin.cins) return hata("Geçersiz eş adayı.");
-      if (yas(d,kimin)<15 || yas(d,hedef)<15) return hata("Evlilik için yaş küçük.");
+      if (yas(d,kimin)<18 || yas(d,hedef)<18) return hata("Evlilik için yaş küçük.");
       if (hedef.es.some(x=>canli(d.karakterler[x])) && hedef.cins==="k") return hata("Aday zaten evli.");
       if (kimin.es.some(x=>canli(d.karakterler[x])) && kimin.cins==="k") return hata("Zaten evli.");
       if (d.teklifler.some(t=>t.kime===hedef.id&&t.durum==="bekliyor")) return hata("Bu adaya bekleyen bir teklif var.");
@@ -644,7 +749,7 @@ function emir(d, oyuncu, e, simdi){
         return {ok:true, mesaj:`Talim yaptın. İtibar +${a}.${ek}`}; }
       if (is === "hediye") { const b = 100 + k.rutbe*80; if ((k.kese||0) < b) return hata(`Hediye için ${b} akçe gerekir.`);
         if (!harca(1)) return hata("Emir hakkın yok.");
-        k.kese -= b; const a = itibarVer(k, rnd(8,12)); k.sadakat = Math.min(100, k.sadakat+3);
+        k.kese -= b; const a = itibarVer(k, rnd(8,12)); k.sadakat = Math.min(100, k.sadakat+3); if (k.birlik) k.birlik.kom.mem = Math.min(100, k.birlik.kom.mem+10);
         return {ok:true, mesaj:`Amirine hediye sundun (-${b} akçe). İtibar +${a}.`}; }
       if (is === "harac") { if (!k.il || !d.iller[k.il] || d.iller[k.il].sahip!==D.id) return hata("Haraç için kendi toprağın olmalı.");
         if (!harca(1)) return hata("Emir hakkın yok.");
@@ -655,17 +760,17 @@ function emir(d, oyuncu, e, simdi){
         k.kese -= 500; const a = 500 + k.savas*60; k.asker = (k.asker||0) + a; k.nufuz = Math.min(100, k.nufuz+1);
         return {ok:true, mesaj:`${a} sekban kapına yazıldı. Askerin: ${k.asker}.`}; }
       if (is === "akin") { if (k.rutbe < 2) return hata("Akına çıkmak için en az asker olmalısın.");
-        const hed = seferHedefleri(d, k); if (!hed.length) return hata("Sınırda akın yapılacak düşman yok.");
-        if (!harca(2)) return hata("Akın için 2 emir gerekir.");
-        const il = sec(hed), S = d.devletler[d.iller[il].sahip]; k.sefer = {il, t:simdi, tur:"akin"};
-        return {ok:true, mesaj:"Akıncılar atlandı!", savas:{il, ad:ILLER[il].ad, akin:true, dusman:S.ad, renk:S.renk, ordu:Math.min(Math.floor(S.ordu*0.05), 2500+k.rutbe*600)+800, kale:2, bizOrdu:1500+k.rutbe*900+k.savas*200+(k.asker||0), deniz:false}}; }
+        if (k.rutbe < 4) return k.birlik && k.birlik.emir && k.birlik.emir.tur==="akin" ? birlikEmri(d, k, {is:"emir"}, harca, oyuncu, simdi) : hata("Akına birlik komutanı karar verir. Emir gelince çıkarsın.");
+        return akinAc(d, k, harca, simdi); }
       return hata("Bilinmeyen görev."); }
     case "terfi": { if (k.rutbe == null) return hata("Bu karakterin bir rütbe yolu yok.");
       if (k.rutbe >= 8 || D.hukumdar===k.id) return hata("Çıkılacak daha yüksek bir rütbe yok.");
-      if ((k.itibar||0) < ESIK[k.rutbe]) return hata(`Terfi için ${ESIK[k.rutbe]} itibar gerekir.`);
+      const esik = terfiEsik(k), b = k.birlik, r0 = k.rutbe; if ((k.itibar||0) < esik) return hata(`Terfi için ${esik} itibar gerekir.`);
+      if (b && r0 < 6 && b.kom.mem < 40) return hata(`${kisiAdi(d,b.kom)} seni önermiyor. Önce gözüne gir (memnuniyet en az 40).`);
       if (yas(d,k) < 15 && k.rutbe >= 1) return hata("Terfi için yaşın küçük.");
       if (!harca(1)) return hata("Emir hakkın yok.");
       const yeni = k.rutbe + 1;
+      if (b && r0 < 6 && b.rak && b.rak.iti > k.itibar && Math.random() < .5) { const ra = kisiAdi(d,b.rak); k.itibar = Math.floor(k.itibar*.88); yeniRakip(d,k,.6); return {ok:true, mesaj:`${kisiAdi(d,b.kom)} bu kez öndeki rakibin ${ra} için berat yazdı. Sıra sende, yılma.`}; }
       if (yeni >= 7) {
         if (hk && hk.oyuncu && hk.id !== k.id) { if (d.teklifler.some(t=>t.tur==="terfi"&&t.kimden===k.id&&t.durum==="bekliyor")) return hata("Bekleyen bir dilekçen var.");
           d.teklifler.push({id:"t"+(d.sonId++), tur:"terfi", kimden:k.id, karar:hk.id, rutbe:yeni, durum:"bekliyor", ay:d.ay});
@@ -713,7 +818,7 @@ function kariyerBasla(d, oyuncu, e){
 }
 function rutbeUygula(d, k, yeni){
   const D = d.devletler[k.devlet], m = D.din!=="h";
-  k.itibar = Math.max(0, (k.itibar||0) - (ESIK[k.rutbe]||0)); k.rutbe = yeni; if (yeni !== 5) k.derebeyi = 0; k.nufuz = Math.min(100, k.nufuz + 3 + yeni*2);
+  k.itibar = Math.max(0, (k.itibar||0) - (k.rutbe<8?terfiEsik(k):0)); k.rutbe = yeni; if (yeni !== 5) k.derebeyi = 0; k.nufuz = Math.min(100, k.nufuz + 3 + yeni*2);
   if (yeni <= 4) k.gorev = "asker";
   else if (yeni <= 6) { k.gorev = "bey";
     if (!k.il) { const bos = devletIlleri(d, D.id).filter(i=>i!==D.baskent && !d.iller[i].vali); const il = bos.length ? sec(bos) : null; if (il) { d.iller[il].vali = k.id; k.il = il; } }
@@ -747,15 +852,15 @@ function karakterSec(d, oyuncu, kim){
   return {ok:true, mesaj:`Artık ${k.ad} sensin.`};
 }
 // istemciye gönderilecek görünüm. Ortak kısım herkese aynıdır; başkasının kimliği, süren savaşı ve karar anı içinde yer almaz
-function kamu(d){ const ks = {}; for (const id in d.karakterler) { const k = d.karakterler[id]; ks[id] = k.oyuncu||k.sefer||k.olay ? Object.assign({}, k, {sefer:null, olay:null, oyuncu:k.oyuncu?{ad:k.oyuncu.ad}:null}) : k; }
+function kamu(d){ const ks = {}; for (const id in d.karakterler) { const k = d.karakterler[id]; ks[id] = k.oyuncu||k.sefer||k.olay||k.birlik||k.izin ? Object.assign({}, k, {sefer:null, olay:null, birlik:undefined, izin:undefined, arzAy:undefined, oyuncu:k.oyuncu?{ad:k.oyuncu.ad}:null}) : k; }
   return {sunucu:d.sunucu, ad:d.ad, tarih:tarih(d), yilNow:d.yil + (d.ayBas+d.ay)/12, ay:d.ay, karakterler:ks, devletler:d.devletler, iller:d.iller, vaka:d.vaka.slice(0,80)}; }
 function ozel(d, oid, simdi){ const b = oyuncuKarakteri(d, oid), id = b ? b.id : null;
-  return {ayKalan:ayKalan(d, simdi||Date.now()), teklifler:d.teklifler.filter(t=>t.durum==="bekliyor"&&id&&(t.karar===id||t.kimden===id)), mektup:(d.mektup[oid]||[]).slice(0,30), benim:id, kendim:b?Object.assign({}, b, {oyuncu:{ad:b.oyuncu.ad}}):null}; }
+  return {ayKalan:ayKalan(d, simdi||Date.now()), teklifler:d.teklifler.filter(t=>t.durum==="bekliyor"&&id&&(t.karar===id||t.kimden===id)), arz:id ? (d.arz||[]).filter(a=>a.kim===id || (d.karakterler[a.kim]||{}).devlet===b.devlet && d.devletler[b.devlet].hukumdar===id) : [], mektup:(d.mektup[oid]||[]).slice(0,30), benim:id, kendim:b?Object.assign({}, b, {oyuncu:{ad:b.oyuncu.ad}}):null}; }
 function birlestir(o, z){ const g = Object.assign({}, o, z); if (z.kendim) g.karakterler = Object.assign({}, o.karakterler, {[z.benim]:z.kendim}); delete g.kendim; return g; }
 function gorunum(d, oyuncuId){ return birlestir(kamu(d), ozel(d, oyuncuId)); }
 function ozet(d){ const ks = Object.values(d.karakterler); return {ad:d.ad, tarih:tarih(d), oyuncu:ks.filter(k=>canli(k)&&k.oyuncu).length, karakter:ks.filter(canli).length}; }
 
-const M = {yavaslat, ayKalan, kamu, ozel, birlestir, savasAyar, hata, vaka, mektup, KOKEN, YAPI, ELCI_BEDEL, gelir, imarDurum, elciDurum, OKYANUS, sinir, ISIM, rutbeler, cihanMi, AY_MS, EMIR_MAX, RUTBE, ESIK, BASLA_KOLAY, BASLA_KREDI, rutbeAd, ILLER, KOMSU, SUNUCULAR, DEVLET_TANIM, dunyaKur, ilerlet, birAy, eylem, gorunum, ozet, tarih, yas, unvan, canli, seferHedefleri, devletIlleri, oyuncuKarakteri};
+const M = {hazirla:(d,oid)=>hazirla(d, oyuncuKarakteri(d,oid)), yetki, duzey, EMIRLER, emirBul:(r,t)=>emirBul(r,t), birlikSans, terfiEsik, arzSans, yavaslat, ayKalan, kamu, ozel, birlestir, savasAyar, hata, vaka, mektup, KOKEN, YAPI, ELCI_BEDEL, gelir, imarDurum, elciDurum, OKYANUS, sinir, ISIM, rutbeler, cihanMi, AY_MS, EMIR_MAX, RUTBE, ESIK, BASLA_KOLAY, BASLA_KREDI, rutbeAd, ILLER, KOMSU, SUNUCULAR, DEVLET_TANIM, dunyaKur, ilerlet, birAy, eylem, gorunum, ozet, tarih, yas, unvan, canli, seferHedefleri, devletIlleri, oyuncuKarakteri};
 kok.Mantik = M;
 if (typeof module !== "undefined" && module.exports) module.exports = M;
 })(typeof globalThis !== "undefined" ? globalThis : this);
