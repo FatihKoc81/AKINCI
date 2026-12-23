@@ -13,7 +13,7 @@ function modal(h){ $("mkutu").innerHTML = h; $("modal").classList.remove("gizli"
 function modalKapat(){ $("modal").classList.add("gizli"); }
 function toast(t, s){ const e = $("toast"); if (!t) { clearTimeout(e._z); e.style.opacity = 0; return; } s = Math.max(s||1600, 900+String(t).length*38); e.textContent = t; e.style.opacity = 1; clearTimeout(e._z); e._z = setTimeout(()=>e.style.opacity = 0, s||1600); }
 function ust(baslik, para){ return `<div class="ust"><button class="geri" data-a="geri">${Sim('geri')}</button><div class="serit">${baslik}</div>${para!==false?`<span class="pr"><i class="i-altin"></i>${fmt(P.altin)}</span>`:""}</div>`; }
-function git(fn, ...a){ gecmis.push([fn,a]); if (gecmis.length>20) gecmis.shift(); EKRAN[fn](...a); ekranGoster("ana"); ana().scrollTop=0; }
+function git(fn, ...a){ const s = gecmis[gecmis.length-1]; if (!s || s[0]!==fn || JSON.stringify(s[1])!==JSON.stringify(a)) gecmis.push([fn,a]); if (gecmis.length>20) gecmis.shift(); EKRAN[fn](...a); ekranGoster("ana"); ana().scrollTop=0; }
 const eksik = (altin, elmas) => P.altin<altin ? `${fmt(altin-P.altin)} altın daha gerek. Savaş ve görevler altın kazandırır.` : `${fmt(elmas-P.elmas)} elmas daha gerek. Görevler ve sefer yıldızları elmas kazandırır.`;
 function geri(){ gecmis.pop(); const s = gecmis.pop(); if (s) git(s[0], ...s[1]); else git("baskent"); }
 function yenile(){ const s = gecmis[gecmis.length-1]; if (s) EKRAN[s[0]](...s[1]); }
