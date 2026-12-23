@@ -36,14 +36,14 @@ const SEFER = [
 ];
 
 // Başkent binaları
-/* ne: kartta görünen kısa etki, etki(sv): o seviyedeki değer, ac: dokununca açılan anlatım. Değerler motor.js carpan() ile aynıdır */
+/* kisa: levhadaki etki adı, ne: açılan penceredeki tam adı, etki(sv): o seviyedeki değer, ac: dokununca açılan anlatım. Değerler motor.js carpan() ile aynıdır */
 const BINA = {
-  kisla:   {ad:"Kışla",   sim:"asker",    ne:"Askerin canı",    etki:sv=>"+%"+(sv-1)*4,            ac:"Burada eğitilen asker daha dayanıklı olur, savaşta daha geç düşer."},
-  atolye:  {ad:"Atölye",  sim:"ors",      ne:"Askerin vuruşu",  etki:sv=>"+%"+(sv-1)*4,            ac:"Kılıç, ok ve top burada dövülür. Bütün birliklerin daha sert vurur."},
-  karargah:{ad:"Karargâh",sim:"cadir",    ne:"Otağının canı",   etki:sv=>"+%"+(sv-1)*6,            ac:"Savaşta düşmanın yıkmaya çalıştığı otağını sağlamlaştırır."},
-  saray:   {ad:"Saray",   sim:"simsek",   ne:"Enerji sınırı",   etki:sv=>"+"+Math.floor(sv/3),     ac:"Savaşta biriken enerjinin sınırını yükseltir, daha çok birlik çıkarırsın. 3, 6 ve 9. seviyede artar."},
-  hazine:  {ad:"Hazine",  sim:"kese",     ne:"Savaş altını",    etki:sv=>"+%"+(sv-1)*8,            ac:"Kazandığın her savaştan daha çok altın getirir."},
-  akademi: {ad:"Akademi", sim:"kitap",    ne:"Kart geliştirme", etki:sv=>"%"+(sv-1)*5+" ucuz",     ac:"Kartlarını geliştirirken daha az altın ödersin."}
+  kisla:   {ad:"Kışla",   sim:"asker",    ne:"Askerin canı", kisa:"Asker canı",    etki:sv=>"+%"+(sv-1)*4,            ac:"Burada eğitilen asker daha dayanıklı olur, savaşta daha geç düşer."},
+  atolye:  {ad:"Atölye",  sim:"ors",      ne:"Askerin vuruşu", kisa:"Vuruş",  etki:sv=>"+%"+(sv-1)*4,            ac:"Kılıç, ok ve top burada dövülür. Bütün birliklerin daha sert vurur."},
+  karargah:{ad:"Karargâh",sim:"cadir",    ne:"Otağının canı", kisa:"Otağ canı",   etki:sv=>"+%"+(sv-1)*6,            ac:"Savaşta düşmanın yıkmaya çalıştığı otağını sağlamlaştırır."},
+  saray:   {ad:"Saray",   sim:"simsek",   ne:"Enerji sınırı", kisa:"Enerji",   etki:sv=>"+"+Math.floor(sv/3),     ac:"Savaşta biriken enerjinin sınırını yükseltir, daha çok birlik çıkarırsın. 3, 6 ve 9. seviyede artar."},
+  hazine:  {ad:"Hazine",  sim:"kese",     ne:"Savaş altını", kisa:"Altın",    etki:sv=>"+%"+(sv-1)*8,            ac:"Kazandığın her savaştan daha çok altın getirir."},
+  akademi: {ad:"Akademi", sim:"kitap",    ne:"Kart geliştirme", kisa:"Kart", etki:sv=>"%"+(sv-1)*5+" ucuz",     ac:"Kartlarını geliştirirken daha az altın ödersin."}
 };
 function binaFiyat(sv){ return {altin:600*sv*sv, elmas:sv>=3?20*sv:0}; }
 
