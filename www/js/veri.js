@@ -48,9 +48,9 @@ const BINA = {
 function binaFiyat(sv){ return {altin:600*sv*sv, elmas:sv>=3?20*sv:0}; }
 
 const GOREV = {
-  gunluk:[{id:"g_zafer",ad:"3 savaş kazan",hedef:3,altin:500,elmas:30},{id:"g_gelistir",ad:"2 kart geliştir",hedef:2,altin:800,elmas:40},{id:"g_sandik",ad:"Pazar'dan 1 sandık aç",hedef:1,altin:500,elmas:30},{id:"g_saltanat",ad:"Cihan'da 3 emir ver",hedef:3,altin:600,elmas:40}],
-  haftalik:[{id:"h_zafer",ad:"15 savaş kazan",hedef:15,altin:3000,elmas:150},{id:"h_sefer",ad:"3 sefer aşaması geç",hedef:3,altin:2500,elmas:120},{id:"h_bina",ad:"Başkentte 2 bina yükselt",hedef:2,altin:2000,elmas:100}],
-  basarim:[{id:"b_ilk",ad:"İlk zaferini kazan",hedef:1,altin:500,elmas:50},{id:"b_istanbul",ad:"İstanbul'u fethet",hedef:1,altin:5000,elmas:300},{id:"b_kahraman",ad:"8 kahraman topla",hedef:8,altin:3000,elmas:200},{id:"b_yildiz",ad:"Seferde 30 yıldız topla",hedef:30,altin:8000,elmas:500},{id:"b_seviye",ad:"Bir kartı 6. seviyeye çıkar",hedef:1,altin:4000,elmas:250}]
+  gunluk:[{id:"g_zafer",git:"hizli",ad:"3 savaş kazan",hedef:3,altin:500,elmas:30},{id:"g_gelistir",git:"git:kartlar",ad:"2 kart geliştir",hedef:2,altin:800,elmas:40},{id:"g_sandik",git:"git:pazar",ad:"Pazar'dan 1 sandık aç",hedef:1,altin:500,elmas:30},{id:"g_saltanat",git:"cihanGir",ad:"Cihan'da 3 emir ver",hedef:3,altin:600,elmas:40}],
+  haftalik:[{id:"h_zafer",git:"hizli",ad:"15 savaş kazan",hedef:15,altin:3000,elmas:150},{id:"h_sefer",git:"git:sefer",ad:"3 sefer aşaması geç",hedef:3,altin:2500,elmas:120},{id:"h_bina",git:"git:baskent",ad:"Başkentte 2 bina yükselt",hedef:2,altin:2000,elmas:100}],
+  basarim:[{id:"b_ilk",git:"hizli",ad:"İlk zaferini kazan",hedef:1,altin:500,elmas:50},{id:"b_istanbul",git:"git:sefer",ad:"İstanbul'u fethet",hedef:1,altin:5000,elmas:300},{id:"b_kahraman",git:"git:pazar",ad:"8 kahraman topla",hedef:8,altin:3000,elmas:200},{id:"b_yildiz",git:"git:sefer",ad:"Seferde 30 yıldız topla",hedef:30,altin:8000,elmas:500},{id:"b_seviye",git:"git:kartlar",ad:"Bir kartı 6. seviyeye çıkar",hedef:1,altin:4000,elmas:250}]
 };
 const SANDIK = [
   {id:"osmanli",ad:"Osmanlı Sandığı",fiyat:{altin:1200},kart:6,sans:{s:.62,e:.3,d:.07,f:.01},renk:"#3d8fe0"},
@@ -81,6 +81,8 @@ const SILAH = {
   sancak: [{yil:0,    ad:"Sancak Emri",    resim:"g_sancak",   tur:"sancak",   ac:"Asker sancağın altında toplanır, otağ onarılır."}],
   mehter: [{yil:0,    ad:"Mehter Hücumu",  resim:"g_mehter",   tur:"mehter",   ac:"Davullar çalar, asker coşar."}]
 };
+/* kapalı düğme: dokununca neden kapalı olduğunu söyler */
+const kapali = neden => `aria-disabled="true" data-n="${String(neden).replace(/"/g,"&quot;")}"`;
 const silahBul = (id, yil) => SILAH[id].filter(s=>s.yil <= (yil||0)).pop() || SILAH[id][0];
 const YENI_AD = {solak:"Süngülü Piyade", yeniceri:"Hücum Eri", akinci:"Atlı Keşif", deli:"Mızraklı Süvari", top:"Sahra Obüsü", boru:"Muhafız Süvarisi"};
 /* hızlı savaşta seçilen çağ */
