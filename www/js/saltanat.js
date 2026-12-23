@@ -162,11 +162,13 @@ function kSec(id){ const k = durum.d.karakterler[id], D = dev(k.devlet);
 }
 
 /* ---------- oyun ---------- */
+/* çevrim içi sunucu henüz birlik kurallarını bilmiyorsa birlik ekranı saklanır, oyun eski görevlerle sürer */
+const birliksiz = (d,k) => durum.mod==="cevrim" && !k.birlik && dev(k.devlet).hukumdar!==k.id;
 const SEKME = {birlik:["cadir","Birliğim"], kariyer:["yildiz","Yükseliş"], harita:["dunya","Harita"], divan:["saray","Divan"], hanedan:["tac","Hanedan"], haber:["tomar","Haberler"]};
 UI.EKRAN.saltanatOyun = function(){
   const d = durum.d, k = ben();
   if (!k) { UI.git("karakterSec"); return; }
-  const huk = dev(k.devlet).hukumdar===k.id, liste = huk ? ["harita","divan","hanedan","haber"] : ["birlik"].concat(k.rutbe!=null?["kariyer"]:[], ["divan","hanedan","harita","haber"]);
+  const huk = dev(k.devlet).hukumdar===k.id, liste = huk ? ["harita","divan","hanedan","haber"] : (birliksiz(d,k)?[]:["birlik"]).concat(k.rutbe!=null?["kariyer"]:[], ["divan","hanedan","harita","haber"]);
   if (["vaka","mektup"].includes(durum.sekme)) { durum.haber = durum.sekme; durum.sekme = "haber"; }
   if (!liste.includes(durum.sekme)) durum.sekme = liste[0];
   const sekme = durum.sekme, tam = sekme==="harita" && M.SUNUCULAR[durum.sid].cihan;
@@ -231,7 +233,7 @@ function kariyer(d,k,D){
    <div class="bolum">Kendi başına yapabileceklerin</div>
    <div class="hamleler ikiserli">
      ${h("hizmet:calis", r<=1?"Tarlada çalış":"Görevini yap","akçe ve itibar • 1 emir",k.emir>=1)}${h("hizmet:talim","Talim yap","savaş becerisi • 1 emir",k.emir>=1)}
-     ${Y.akin==="karar"?h("hizmet:akin","Akına çık","kendi birliğinle • 2 emir",k.emir>=2,"kz"):h("sSekme:birlik","Akın",r<2?`${R[2]} olunca`:"komutanın emredince",r>=2)}${h("sSekme:hanedan","Siyasi evlilik","nüfuz ve ittifak")}
+     ${Y.akin==="karar"||(r>=2&&birliksiz(d,k))?h("hizmet:akin","Akına çık","kendi birliğinle • 2 emir",k.emir>=2,"kz"):h("sSekme:"+(birliksiz(d,k)?"kariyer":"birlik"),"Akın",r<2?`${R[2]} olunca`:"komutanın emredince",r>=2)}${h("sSekme:hanedan","Siyasi evlilik","nüfuz ve ittifak")}
      ${k.il?h("hizmet:harac","Haraç topla","kendi toprağından • 1 emir",k.emir>=1)+h("hizmet:besle","Asker besle","500 akçe • 1 emir",(k.kese||0)>=500&&k.emir>=1):""}
    </div>
    <div class="bolum">Yetkilerin</div><div class="satir dik">${[[Y.akin==="karar","Akın kararı",R[4]],[Y.vergi,"Vergi toplamak",k.il?"sancağın":"sancak ya da "+R[7]],[Y.sefer==="arz","Hükümdara sefer teklif etmek","sancak ya da "+R[7]],[Y.asker,"Orduya asker yazmak","Serasker ya da "+R[8]],[false,"Sefere karar vermek","yalnız "+D.unvan]].map(([ok,a,n])=>`<div class="sart ${ok?"ok":""}">${Sim(ok?"onay":"kilit")}<div><b>${a}</b><small>${ok?"yetkin var":n}</small></div></div>`).join("")}</div>
@@ -270,7 +272,7 @@ function harita(d,k,D){
   if (M.SUNUCULAR[durum.sid].cihan) { setTimeout(()=>{ const kap = $("cKap"); if (!kap) return; const ilk = durum.harSid!==durum.sid+k.id; durum.harSid = durum.sid+k.id; if (ilk) DunyaHarita.unut(); durum.har = DunyaHarita.kur(kap, {iller:d.iller, devletler:d.devletler, secili:D.id, benim:D.id, ilim:k.il||D.baskent, hedef, gorus:true, bosluk:[54,64], sec:il=>ilSec(il)}); if (ilk) durum.har.ilGit(k.il||D.baskent, 1.05, 0); }, 0);
     return `<div id="cKap" class="cKap"></div><div class="devSerit"><span class="flama" style="--r:${D.renk}">${Sim("sancak")}</span><b>${D.ad}</b><span>${Sim("kale")}${M.devletIlleri({iller:d.iller},D.id).length}</span><span><i class="i-altin"></i>${kisa(D.hazine)}</span><span>${Sim("asker")}${kisa(D.ordu)}</span></div>
      <div class="cihanYan"><button data-a="cZoom:1.7">${Sim('arti')}</button><button data-a="cZoom:0.6">${Sim('eksi')}</button><button data-a="cEv">${Sim('ev')}</button></div>
-     <div class="haritaAlt"><span>${Y.sefer==="karar"?`<i class="hed"></i>Kızıl halkalı şehirlere sefer açabilirsin`:Y.sefer==="arz"?`<i class="hed"></i>Kızıl halkalı şehirler için sefer teklif edebilirsin`:"Savaşa hükümdar karar verir. Sen birliğinde yüksel."}</span>${durum.mod==="yerel"?`<button class="kbtn gr" data-a="bekle">${Sim('kumsaati')} Bir ay bekle</button>`:`<em>Yeni ay ${Math.ceil(d.ayKalan/60000)} dk sonra</em>`}</div>`; }
+     <div class="haritaAlt"><span>${Y.sefer==="karar"?`<i class="hed"></i>Kızıl halkalı şehirlere sefer açabilirsin`:Y.sefer==="arz"&&!birliksiz(d,k)?`<i class="hed"></i>Kızıl halkalı şehirler için sefer teklif edebilirsin`:"Savaşa hükümdar karar verir. Sen görevinde yüksel."}</span>${durum.mod==="yerel"?`<button class="kbtn gr" data-a="bekle">${Sim('kumsaati')} Bir ay bekle</button>`:`<em>Yeni ay ${Math.ceil(d.ayKalan/60000)} dk sonra</em>`}</div>`; }
   setTimeout(()=>{ const kap = $("dKap"), il = HARITA[(k.il)||D.baskent]; if (kap && il && !kap.dataset.k) { kap.dataset.k = 1; kap.scrollLeft = Math.max(0, kap.scrollWidth*il[0]/100 - kap.clientWidth/2); } }, 0);
   return `${ozetSerit(D)}<div class="dunyaDis"><div class="dunyaKap" id="dKap"><div class="dunya">${Object.entries(d.iller).map(([id,s])=>{ const I = HARITA[id]||[M.ILLER[id].x,M.ILLER[id].y], S = d.devletler[s.sahip];
     return `<button class="il ${S.baskent===id?"bas":""} ${hedef.has(id)?"hedef":""} ${durum.il===id?"secili":""} ${k.il===id?"benim":""}" style="left:${I[0]}%;top:${I[1]}%;background:${S.renk}" data-a="ilSec:${id}"><span>${M.ILLER[id].ad}</span></button>`; }).join("")}</div></div></div>
@@ -287,7 +289,7 @@ function ilSec(id){
    <div class="stat">Sahibi <span style="color:${S.renk};font-weight:800">${S.ad}</span></div><div class="stat">Hükümdarı <span>${hk?hk.ad:"—"}</span></div>
    <div class="stat">Yıllık gelir <span>${fmt(M.gelir(d,id)*300)} akçe</span></div><div class="stat">Kale <span>${s.kale}/12</span></div><div class="stat">${S.id===k.devlet?"Sancakbeyi":"Ordusu"} <span>${S.id===k.devlet?(vali?vali.ad:"boş"):fmt(S.ordu)}</span></div>
    ${S.ittifak&&S.ittifak[k.devlet]?`<p>Bu devletle akrabalık ittifakın var.</p>`:""}
-   ${hedef?(()=>{ const Y = M.yetki(d,k), izin = k.izin && k.izin.il===id && k.izin.ay>=d.ay, bek = (d.arz||[]).some(a=>a.kim===k.id); return Y.huk||izin ? `${izin?`<p>Hükümdar bu sefere izin verdi. Ordu seni bekliyor.</p>`:""}<button class="btn mavi" data-a="sefer:${id}">${Sim('kilic')} Sefere çık (2 emir)</button>` : Y.sefer==="arz" ? bek ? `<p>Bekleyen bir sefer teklifin var.</p>` : (k.arzAy||0)>d.ay ? `<p>Hükümdar son teklifini reddetti. Bir süre sonra yeniden sunabilirsin.</p>` : `<button class="btn mavi" data-a="seferArz:${id}">Hükümdara sefer teklif et (1 emir${hk0(d,k)?"":", ihtimal "+yz(M.arzSans(d,k,id))})</button>` : `<p>Buraya savaş açmaya yalnız hükümdarın karar verir.</p>`; })():""}
+   ${hedef?(()=>{ const Y = M.yetki(d,k), izin = k.izin && k.izin.il===id && k.izin.ay>=d.ay, bek = (d.arz||[]).some(a=>a.kim===k.id); return Y.huk||izin ? `${izin?`<p>Hükümdar bu sefere izin verdi. Ordu seni bekliyor.</p>`:""}<button class="btn mavi" data-a="sefer:${id}">${Sim('kilic')} Sefere çık (2 emir)</button>` : Y.sefer==="arz" && !birliksiz(d,k) ? bek ? `<p>Bekleyen bir sefer teklifin var.</p>` : (k.arzAy||0)>d.ay ? `<p>Hükümdar son teklifini reddetti. Bir süre sonra yeniden sunabilirsin.</p>` : `<button class="btn mavi" data-a="seferArz:${id}">Hükümdara sefer teklif et (1 emir${hk0(d,k)?"":", ihtimal "+yz(M.arzSans(d,k,id))})</button>` : `<p>Buraya savaş açmaya yalnız hükümdarın karar verir.</p>`; })():""}
    ${bizim?imarHtml(d,k,id):""}
    ${!bizim?`<button class="btn koyu" data-a="elciAc:${S.id}">${Sim('tomar')} Elçi gönder</button>`:""}
    ${bizim&&huk&&S.baskent!==id?`<button class="btn koyu" data-a="sancakVer:${id}">Sancağı birine ver</button>`:""}
