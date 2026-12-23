@@ -36,13 +36,14 @@ const SEFER = [
 ];
 
 // Başkent binaları
+/* ne: kartta görünen kısa etki, etki(sv): o seviyedeki değer, ac: dokununca açılan anlatım. Değerler motor.js carpan() ile aynıdır */
 const BINA = {
-  kisla:   {ad:"Kışla",   x:22,y:40, ac:"Birlik canı +%4 / seviye"},
-  saray:   {ad:"Saray",   x:50,y:30, ac:"En çok enerji +1 (3., 6., 9. seviyede)"},
-  atolye:  {ad:"Atölye",  x:79,y:40, ac:"Birlik saldırısı +%4 / seviye"},
-  karargah:{ad:"Karargâh",x:24,y:62, ac:"Otağ canı +%6 / seviye"},
-  hazine:  {ad:"Hazine",  x:50,y:66, ac:"Savaş altını +%8 / seviye"},
-  akademi: {ad:"Akademi", x:78,y:62, ac:"Kart geliştirme %5 ucuz / seviye"}
+  kisla:   {ad:"Kışla",   sim:"asker",    ne:"Askerin canı",    etki:sv=>"+%"+(sv-1)*4,            ac:"Burada eğitilen asker daha dayanıklı olur, savaşta daha geç düşer."},
+  atolye:  {ad:"Atölye",  sim:"ors",      ne:"Askerin vuruşu",  etki:sv=>"+%"+(sv-1)*4,            ac:"Kılıç, ok ve top burada dövülür. Bütün birliklerin daha sert vurur."},
+  karargah:{ad:"Karargâh",sim:"cadir",    ne:"Otağının canı",   etki:sv=>"+%"+(sv-1)*6,            ac:"Savaşta düşmanın yıkmaya çalıştığı otağını sağlamlaştırır."},
+  saray:   {ad:"Saray",   sim:"simsek",   ne:"Enerji sınırı",   etki:sv=>"+"+Math.floor(sv/3),     ac:"Savaşta biriken enerjinin sınırını yükseltir, daha çok birlik çıkarırsın. 3, 6 ve 9. seviyede artar."},
+  hazine:  {ad:"Hazine",  sim:"kese",     ne:"Savaş altını",    etki:sv=>"+%"+(sv-1)*8,            ac:"Kazandığın her savaştan daha çok altın getirir."},
+  akademi: {ad:"Akademi", sim:"kitap",    ne:"Kart geliştirme", etki:sv=>"%"+(sv-1)*5+" ucuz",     ac:"Kartlarını geliştirirken daha az altın ödersin."}
 };
 function binaFiyat(sv){ return {altin:600*sv*sv, elmas:sv>=3?20*sv:0}; }
 
@@ -68,6 +69,22 @@ function yeniProfil(){
 }
 let P = (function(){ try { const p = JSON.parse(localStorage.getItem(PKEY)); if (p && p.v===1) { const y = yeniProfil(); for (const k in y) if (p[k]===undefined) p[k]=y[k]; return p; } } catch(e){} return yeniProfil(); })();
 function kaydet(){ try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch(e){} }
+/* güç kartlarının silahı savaşın yılına göre değişir. Yalnız ad, resim ve görüntüdür; kural her çağda aynıdır (sunucu ve eski sürümler etkilenmez) */
+const SILAH = {
+  ok:     [{yil:0,    ad:"Ok Yağmuru",     resim:"g_ok",       tur:"ok",       ac:"Okçular yaylarını gerer, seçtiğin yola ok yağar."},
+           {yil:1450, ad:"Tüfek Yaylımı",  resim:"g_tufek",    tur:"tufek",    ac:"Tüfekli saf nişan alır, seçtiğin yolu biçer."},
+           {yil:1914, ad:"Makineli Tüfek", resim:"g_makineli", tur:"makineli", ac:"Makineli yuvası seçtiğin yolu tarar."}],
+  buyruk: [{yil:0,    ad:"Mancınık",       resim:"g_mancinik", tur:"mancinik", ac:"Mancınıklar en güçlü 5 düşmana kaya fırlatır, kaleyi sarsar."},
+           {yil:1400, ad:"Top Ateşi",      resim:"g_top",      tur:"top",      ac:"Toplar en güçlü 5 düşmanı döver, kaleyi sarsar."},
+           {yil:1916, ad:"Tank",           resim:"g_tank",     tur:"tank",     ac:"Tank yola çıkar, en güçlü 5 düşmana ateş eder, kaleyi sarsar."},
+           {yil:1944, ad:"Füze",           resim:"g_fuze",     tur:"fuze",     ac:"Füzeler en güçlü 5 düşmanın üstüne iner, kaleyi sarsar."}],
+  sancak: [{yil:0,    ad:"Sancak Emri",    resim:"g_sancak",   tur:"sancak",   ac:"Asker sancağın altında toplanır, otağ onarılır."}],
+  mehter: [{yil:0,    ad:"Mehter Hücumu",  resim:"g_mehter",   tur:"mehter",   ac:"Davullar çalar, asker coşar."}]
+};
+const silahBul = (id, yil) => SILAH[id].filter(s=>s.yil <= (yil||0)).pop() || SILAH[id][0];
+const YENI_AD = {solak:"Süngülü Piyade", yeniceri:"Hücum Eri", akinci:"Atlı Keşif", deli:"Mızraklı Süvari", top:"Sahra Obüsü", boru:"Muhafız Süvarisi"};
+/* hızlı savaşta seçilen çağ */
+const CAGLAR_H = [{yil:1300, ad:"Ok ve mancınık çağı"},{yil:1453, ad:"Tüfek ve top çağı"},{yil:1916, ad:"Makineli ve tank çağı"},{yil:1950, ad:"Füze çağı"}];
 function kartTanim(id){ return BIRLIK[id] || GUC[id] || KAHRAMAN[id]; }
 function kartTur(id){ return BIRLIK[id] ? "birlik" : GUC[id] ? "guc" : "kahraman"; }
 function seviye(){ return 1 + Math.floor(Math.sqrt(P.xp/60)); }

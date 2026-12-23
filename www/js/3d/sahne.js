@@ -2,6 +2,7 @@
 import * as T from "../../vendor/three.module.min.js";
 import { birimModel, bustModel, sabitKalip, yol, kutu, kure, boru, halka } from "./model.js";
 import { kaleKalip } from "./kale.js";
+import { tankModel, fuzeModel } from "./silah.js";
 import { gemiModel, suKur, dalga, GUVERTE, YERLER } from "./deniz.js";
 
 const LX=x=>(x-180)*.078, LZ=y=>(y-78)/476*48-25, YER=[72,180,288].map(LX), ONCEPHE=-26.5;
@@ -197,13 +198,13 @@ const Sahne3D={
     await yukle(); sahne=new T.Scene(); kam=new T.PerspectiveCamera(60,.6,.5,420); sahne.fog=new T.Fog("#b98a60",60,190); dunyaKur();
     const pg=new T.PMREMGenerator(R), es=new T.Scene(); es.add(new T.Mesh(new T.SphereGeometry(50,24,16),new T.ShaderMaterial({side:T.BackSide,vertexShader:"varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:"varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=mix(vec3(.30,.22,.14),vec3(.42,.47,.58),smoothstep(-.1,.25,n.y));c+=vec3(1.,.72,.42)*pow(max(0.,dot(n,normalize(vec3(.6,.55,.5)))),10.)*5.;c+=vec3(1.,.6,.3)*smoothstep(.25,0.,abs(n.y))*.5;gl_FragColor=vec4(c,1.);}"}))); sahne.environment=pg.fromScene(es,.02).texture; sahne.environmentIntensity=.55; pg.dispose();
     hazir=true; tipAyarla({kale:1,renk:"#7a3fa8"}); R.compile(sahne,kam); return true; },
-  baslat(G){ if(!this.hazir) return false; tipAyarla(G.c); cesetler=[]; ucan=[]; parca.temizle(); alev.temizle(); M.isik.temizle(); seviye=0; kirik.value=[-1,-1,-1,-1,-1]; hasar.value=0; M.kapi.visible=true; bitis=0; zaferli=false; kamGec=0; sars=0; kamP.set(9,5,36); kamB.set(0,4,-20); genis=0; boy(); return true; },
+  baslat(G){ if(!this.hazir) return false; tipAyarla(G.c); cesetler=[]; ucan=[]; atis=[]; sira=[]; if(tankO) tankO.t=99; parca.temizle(); alev.temizle(); M.isik.temizle(); seviye=0; kirik.value=[-1,-1,-1,-1,-1]; hasar.value=0; M.kapi.visible=true; bitis=0; zaferli=false; kamGec=0; sars=0; kamP.set(9,5,36); kamB.set(0,4,-20); genis=0; boy(); return true; },
   kamera(){ kamMod=(kamMod+1)%2; return kamMod; }, get kamMod(){ return kamMod; },
   olay(ad,v){ if(!hazir) return;
     if(ad==="ates"){ const x=LX(v.x), z=LZ(v.y), s=v.taraf===1?-1:1; if(v.b.gulle&&(v.taraf===1?bizM:dusM)!==4){ const mz=z+s*2.1; patlamaNamlu(x,1.65,mz,s); v._geri=1; } }
     else if(ad==="gulle"){ const z=LZ(v.y); patlama(LX(v.x),z<-22&&tip==="kale"?rnd(2,8):.3,z<-22&&tip==="kale"?ONCEPHE+.4:z,1.3); sars=Math.max(sars,.22); }
     else if(ad==="okyagmuru"){ const x=YER[v]; for(let i=0;i<70;i++) ucan.push({x:x+rnd(-2.6,2.6),z:rnd(-24,17),t:-rnd(0,.55),s:rnd(.36,.46),k:3.5+rnd(0,1)}); }
-    else if(ad==="yildirim"){ for(const u of v){ const x=LX(u.x),z=LZ(u.y); M.simsek=M.simsek||[]; const n=[]; let X=x+rnd(-4,4); for(let y=34;y>0;y-=2.6){ n.push(new T.Vector3(X,y,z)); X+=(x-X)*.25+rnd(-1.3,1.3); } n.push(new T.Vector3(x,0,z)); const l=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(n,false,"catmullrom",.1),40,.09,4),new T.MeshBasicMaterial({color:"#dfeaff",fog:false,transparent:true})); sahne.add(l); M.simsek.push({l,t:0}); parlama(x,1,z,11,.35); for(let i=0;i<5;i++) toz(x+rnd(-1,1),.4,z+rnd(-1,1),2.4,.6); } sars=.5; }
+    else if(ad==="silah") silahAt(v);
     else if(ad==="bitti"){ bitis=.001; zaferli=v; if(v) for(let i=seviye+1;i<=4;i++) kir(i); } },
   yenile(){ R.render(sahne,kam); },
   // test: bir takımın birliklerini yakından göster
@@ -258,7 +259,7 @@ const Sahne3D={
     for(const a of G.ok){ const tx=LX(a.hx?a.hx.x:a.usx), tz=LZ(a.hx?a.hx.y:a.usy), x=LX(a.x), z=LZ(a.y), d=Math.hypot(tx-x,tz-z); if(a._d==null){ a._d=Math.max(d,.5); a._y=a.kule?(a.taraf===-1?(tip==="kale"?11:3):4):a.gulle?1.6:2.6; a._s=[rnd(-.8,.8),rnd(-.8,.8)]; } const f=kis(1-d/a._d,0,1), hy=a.hx?1.4:(tip==="kale"&&a.taraf===1?(a.gulle?5:7):1.6), yk=a._d*(a.gulle?.1:.17), y=a._y+(hy-a._y)*f+Math.sin(f*Math.PI)*yk, dy=((hy-a._y)+Math.cos(f*Math.PI)*Math.PI*yk)/a._d;
       if(a.gulle){ if(ng<24) gulleI.setMatrixAt(ng++,_m.compose(_v.set(x,y,z),_q.identity(),_w.set(1,1,1))); if(Math.random()<dt*40) duman(x,y,z,.5,.55,.35,.6); } else for(let i=0;i<3;i++) okKoy(x+a._s[0]*(i-1),y+(i-1)*.12,z+a._s[1]*(i-1)*.8,(tx-x)/(d||1),dy,(tz-z)/(d||1)); }
     for(let i=ucan.length-1;i>=0;i--){ const a=ucan[i]; a.t+=dt; if(a.t<0) continue; if(a.t>a.k){ ucan.splice(i,1); continue; } const f=Math.min(1,a.t/a.s), y=(1-f)*17; if(f>=1&&!a.d){ a.d=1; if(Math.random()<.35) toz(a.x,.15,a.z,.8,.35,.6); } okKoy(a.x+(1-f)*-3,y+.45,a.z+(1-f)*7,.3,-1.6,-.7); }
-    okI.count=nk; gulleI.count=ng; okI.instanceMatrix.needsUpdate=gulleI.instanceMatrix.needsUpdate=true;
+    for(const a of atis){ if(a.fuze||a.t<0||ng>=24) continue; const f=a.t/a.s; _q.setFromAxisAngle(YANX,a.t*9); gulleI.setMatrixAt(ng++,_m.compose(_v.set(a.x0+(a.x1-a.x0)*f,a.y0+(a.y1-a.y0)*f+Math.sin(f*Math.PI)*a.h,a.z0+(a.z1-a.z0)*f),_q,_w.set(a.b,a.b*.9,a.b))); } okI.count=nk; gulleI.count=ng; okI.instanceMatrix.needsUpdate=gulleI.instanceMatrix.needsUpdate=true;
     // sürekli yangınlar
     if(dt>0){ const a=[]; if(tip==="kale"){ if(oran<.85) a.push([-10.6,11.2,ONCEPHE-1.5,1.6]); const av=kaleStil===-1; if(oran<.65) a.push([9.5,10.5,ONCEPHE-2.5,1.9],av?[-2,25.5,ONCEPHE-28,2.4]:[-2.5,14.4,ONCEPHE-20,2.6]); if(oran<.45) a.push([-6.5,2,ONCEPHE-4,2],av?[18,14,ONCEPHE-33,3]:[19,10.6,ONCEPHE-4,2.2]); if(oran<.25) a.push([2,1,ONCEPHE-4,2.2],av?[-24,16,ONCEPHE-30,3.2]:[-20,10.6,ONCEPHE-4,2.4],[7,1.2,ONCEPHE-1,1.5]); } else if(dn){ if(oran<.85) a.push([26,4,-45,2.2]); if(oran<.6) a.push([13.5,3.5,-36,2]); if(oran<.4) a.push([0,5,-40,2.6],[-13,3,-35,1.6]); } else { if(oran<.8) a.push([-11,3.4,ONCEPHE-12,1.8]); if(oran<.55) a.push([11.5,3.4,ONCEPHE-13,2],[19,2.5,ONCEPHE-10,1.6]); if(oran<.3) a.push([0,6,ONCEPHE-14,2.6],[-19,2.6,ONCEPHE-9,1.6]); }
       for(const [x,y,z,s] of a){ if(Math.random()<dt*16) atesP(x+rnd(-.5,.5)*s,y,z,s); if(Math.random()<dt*4.5) duman(x,y+s,z,s*1.5,.13,.55,4.5); if(Math.random()<dt*5) parlama(x,y+.5,z,s*3.4,.3); }
@@ -266,15 +267,31 @@ const Sahne3D={
     if(vakit==="gece"&&dt>0&&!dn){ M.mesI.material.opacity=.38+.05*Math.sin(saat*9)+.03*Math.sin(saat*23); for(const [x,y,z] of M.mesale) if(Math.random()<dt*9) atesP(x,y-.1,z,.42); if(Math.random()<dt*9){ const q=M.mesale[Math.random()*M.mesale.length|0]; parlama(q[0],q[1]+.2,q[2],2.1,.3); } }
     if(tip==="kale"&&dt>0) for(const [x,y,z] of kaleB.ates) if(Math.random()<dt*12) atesP(x,y,z,1);
     if(vakit==="yagmur"){ if(cakma<=0&&Math.random()<dt*.09) cakma=.45; if(dt>0&&Math.random()<dt*26) parca.at({x:rnd(-13,13),y:.1,z:rnd(-20,24),s0:.12,s1:.55,a:.4,o:.3,r:.8,g:.88,b:.95}); } cakma=Math.max(0,cakma-dt);
-    if(M.simsek) for(let i=M.simsek.length-1;i>=0;i--){ const s=M.simsek[i]; s.t+=dt; s.l.material.opacity=Math.random()<.3?.3:1-s.t/.38; if(s.t>.38){ sahne.remove(s.l); s.l.geometry.dispose(); s.l.material.dispose(); M.simsek.splice(i,1); } }
+    silahCiz(dt);
     parca.guncelle(dt); alev.guncelle(dt); M.isik.guncelle(dt); M.serit.position.x+=(YER[G.yol]-M.serit.position.x)*Math.min(1,dt*10); M.serit.visible=!G.bitti;
     // kamera
     cepheZ+=((bulundu?en:15)-cepheZ)*Math.min(1,dt*1.8); if(G.bitti&&bitis) bitis+=dt; const lx=M.serit.position.x; if(bitis&&zaferli){ _v.set(Math.sin(bitis*.35)*9,10-Math.min(3,bitis),8-bitis*2.2); _o.set(0,6,-30); } else if(kamMod&&dn){ _v.set(lx+7.5,8.4,Math.min(36,cepheZ+13)); _o.set(lx*.7-1.5,1.6,cepheZ-11); } else if(kamMod){ _v.set(lx+2.1,5.6,Math.min(31,cepheZ+10.5)); _o.set(lx*.75,2.1,cepheZ-13); } else { _v.set(lx*.13,18.6,46.5); _o.set(lx*.06,.6,-6.5); }
-    const kh=1-Math.exp(-(dt||0)*(kamGec<1?1.7:3.4)); kamGec=Math.min(1,kamGec+dt/2.4); kamP.lerp(_v,kh); kamB.lerp(_o,kh); if(G.sarsinti>.2) sars=Math.max(sars,.12); sars=Math.max(0,sars-dt); kam.position.copy(kamP); if(sars>0) kam.position.add(_w.set(rnd(-1,1)*sars*.7,rnd(-1,1)*sars*.7,0)); kam.lookAt(kamB); gunes.intensity=M.gunesG*(G.flas>0?1+G.flas*4:1)*(cakma>0?1+3*Math.max(0,Math.sin(cakma*40))*cakma:1);
+    const kh=1-Math.exp(-(dt||0)*(kamGec<1?1.7:3.4)); kamGec=Math.min(1,kamGec+dt/2.4); kamP.lerp(_v,kh); kamB.lerp(_o,kh); if(G.sarsinti>.2) sars=Math.max(sars,.12); sars=Math.max(0,sars-dt); kam.position.copy(kamP); if(sars>0) kam.position.add(_w.set(rnd(-1,1)*sars*.7,rnd(-1,1)*sars*.7,0)); kam.lookAt(kamB); gunes.intensity=M.gunesG*(G.flas>0?1+G.flas*1.4:1)*(cakma>0?1+3*Math.max(0,Math.sin(cakma*40))*cakma:1);
     if(!this.cizme) R.render(sahne,kam);
     // kendiliğinden kalite: yavaş cihazda çözünürlüğü düşür
     const kd=performance.now(); if(this._son){ const f=kd-this._son; if(f<250) hizOrt+=(f-hizOrt)*.04; } this._son=kd; this._cpu=kd-g0; this._n=(this._n||0)+1; if(this._n>90&&!this.sabit){ if(hizOrt>27&&kalite>1){ kalite=Math.max(1,kalite-.35); this._n=0; } else if(hizOrt>34&&gunes.shadow.mapSize.x>1024){ gunes.shadow.mapSize.set(1024,1024); if(gunes.shadow.map){ gunes.shadow.map.dispose(); gunes.shadow.map=null; } this._n=0; } else if(hizOrt>42&&otG.count>500){ otG.count=500; this._n=0; } } }
 };
+/* ---- güç kartlarının silahları: hasarı motor verir, burası yalnız gösterir ---- */
+let atis=[], sira=[], tankO=null, fuzeI=null; const sonra=(t,f)=>sira.push({t,f}), RAMPA_Z=21;
+function silahAt(v){ const X=YER[v.yol], dn=tip==="deniz", ust=dn?2.2:1.7;
+  if(v.tur==="tufek"||v.tur==="makineli"){ const mk=v.tur==="makineli", n=mk?20:14;
+    for(let i=0;i<n;i++) sonra(mk?i*.05:rnd(0,.3),()=>{ const x=X+(mk?rnd(-.25,.25):(i%7-3)*.72), z=RAMPA_Z+(mk?0:(i>6?1.4:0)); parlama(x,ust,z,mk?2.4:2.1,.09); atesP(x,ust-.4,z-.5,.55); if(!mk||i%4===0) parca.at({x,y:ust,z:z-.5,s0:.6,s1:mk?1.8:3.2,a:.55,o:rnd(1,2),vx:rnd(-.5,.5),vy:rnd(.2,.9),vz:-rnd(1.5,4),r:.84,g:.81,b:.76,dv:rnd(-1,1)});
+      const hz=rnd(-23,12), sr=(z-hz)/95, hx=X+rnd(-2.3,2.3); for(let q=0;q<3;q++) M.isik.at({x,y:ust,z:z-q*.9,s0:.42,s1:.3,a:.95,o:sr,vx:(hx-x)/sr,vy:-ust*.6/sr,vz:(hz-z)/sr,r:2.6,g:1.8,b:.9}); sonra(sr,()=>toz(hx,.2,hz,.9,.6,.7)); });
+    sars=Math.max(sars,mk?.12:.18); return; }
+  const hed=(v.hed&&v.hed.length?v.hed.map(u=>[LX(u.x),LZ(u.y)]):[[X-1,-20],[X+1.5,-21]]), kl=tip==="kale"?[[rnd(-9,9),ONCEPHE+.5,5]]:[], T_=v.tur;
+  if(T_==="fuze"){ [...hed,...kl].forEach(([x,z,y],i)=>atis.push({fuze:1,t:-i*.07,s:.42,x0:x+rnd(-5,5),y0:46,z0:z+30,x1:x,y1:y||.4,z1:z,h:0,g:2.3})); sars=Math.max(sars,.3); return; }
+  const tk=T_==="tank"&&!dn; if(tk){ if(!tankO){ tankO={g:new T.Mesh(tankModel(),M.duz),t:99}; tankO.g.castShadow=tankO.g.receiveShadow=true; tankO.g.scale.setScalar(1.35); sahne.add(tankO.g); } tankO.t=0; tankO.x=X; tankO.g.position.set(X,0,42); }
+  const tas=T_==="mancinik"; [...hed,...kl].forEach(([x,z,y],i)=>{ const x0=tk?X:X+(i%3-1)*1.6, z0=tk?RAMPA_Z-5.4:tas?33:RAMPA_Z, y0=tk?2.95:tas?6:ust, bk=tk?.25+i*.12:i*.05; atis.push({t:-bk,s:tas?.55:.26,x0,y0,z0,x1:x,y1:y||.4,z1:z,h:tas?11:tk?.6:2.2,b:tas?2.3:tk?.8:1.25,g:tas?1.1:1.7,tas}); if(!tas) sonra(bk,()=>patlamaNamlu(x0,y0,z0-.4,-1)); }); }
+function silahCiz(dt){ if(dt>0) for(let i=sira.length-1;i>=0;i--){ const s=sira[i]; s.t-=dt; if(s.t<=0){ sira.splice(i,1); s.f(); } }
+  let n=0; for(let i=atis.length-1;i>=0;i--){ const a=atis[i]; a.t+=dt; if(a.t<0) continue; const f=a.t/a.s; if(f>=1){ atis.splice(i,1); if(a.tas){ for(let k=0;k<10;k++) toz(a.x1+rnd(-1,1),a.y1+rnd(0,.8),a.z1+rnd(-1,1),rnd(1.6,2.8),.75,1.4); } else patlama(a.x1,a.y1,a.z1,a.g); if(a.fuze) for(let k=0;k<5;k++) duman(a.x1+rnd(-1,1),1+k*1.1,a.z1,2.4,.14,.6,2.6); sars=Math.max(sars,a.fuze?.45:.25); continue; }
+    if(a.fuze){ if(!fuzeI){ fuzeI=new T.InstancedMesh(fuzeModel(),M.duz,8); fuzeI.castShadow=true; fuzeI.frustumCulled=false; sahne.add(fuzeI); } if(n<8){ const e=f*f*.35+f*.65, x=a.x0+(a.x1-a.x0)*e, y=a.y0+(a.y1-a.y0)*e, z=a.z0+(a.z1-a.z0)*e; _q.setFromUnitVectors(UST,_o.set(a.x1-a.x0,a.y1-a.y0,a.z1-a.z0).normalize()); fuzeI.setMatrixAt(n++,_m.compose(_v.set(x,y,z),_q,_w.set(.62,.62,.62))); if(dt>0) for(let k=0;k<2;k++){ atesP(x,y+k,z+k*.6,1.3); duman(x,y+1.4,z+.8,1,.62,.6,1.5); } } } }
+  if(fuzeI){ fuzeI.count=n; fuzeI.visible=n>0; if(n) fuzeI.instanceMatrix.needsUpdate=true; }
+  if(tankO){ const t=tankO.t+=dt, g=tankO.g; g.visible=t<4.2; if(g.visible){ const k=t<.25?1-(1-t/.25)**2:1, ge=t>3?(t-3)/1.2:0; g.position.z=RAMPA_Z+15*(1-k)+ge*ge*22+(t>.25&&t<1?Math.max(0,Math.sin((t-.25)/.12*Math.PI))*.22:0); if(dt>0&&(t<.4||t>3)&&Math.random()<dt*40) toz(tankO.x+(Math.random()<.5?-2:2),.3,g.position.z+3,2,.5,1.2); } } }
 /* portre ve kart resimleri için küçük stüdyo */
 function bustKur(){ if(M.bust) return; const N=224, rt=new T.WebGLRenderTarget(N,N,{samples:4}), sh=new T.Scene(), c=new T.PerspectiveCamera(15.5,1,.1,10); c.position.set(-.42,1.72,-1.72); c.lookAt(0,1.69,0);
       const am=askerMat()[0], es=am.onBeforeCompile; am.onBeforeCompile=q=>{ es(q); q.fragmentShader=q.fragmentShader.replace(/float gr=gu[^]*?smoothstep\(\.75,\.0[^;]*;/,"float gr=.5; diffuseColor.rgb*=mix(vec3(1.),vTk,vS.z);").replace(/diffuseColor\.rgb\*=mix\(\.66[^;]*;/,"diffuseColor.rgb*=mix(1.,.72+.5*gu(vO*70.)*(.6+.8*gu(vO*vec3(260.,40.,260.))),step(.8,vS.x));").replace("#include <tonemapping_fragment>","").replace("#include <colorspace_fragment>","vec3 kk=gl_FragColor.rgb*1.15; kk=(kk*(2.51*kk+.03))/(kk*(2.43*kk+.59)+.14); gl_FragColor=vec4(pow(clamp(kk,0.,1.),vec3(.4545)),1.);"); }; am.customProgramCacheKey=()=>"bust";
