@@ -90,7 +90,7 @@ function guncelle(dt){
 }
 function panelKur(){
   $("sBirlik").innerHTML=P.deste.birlik.map(k=>{const b=BIRLIK[k];return `<button class="skart n-${b.n}" data-b="${k}" style="background-image:${kartResmi(k)}"><span class="sen">${birimOzellik(k).enerji}</span><span class="sad">${(G&&G.c.adlar&&G.c.adlar[k])||b.ad}</span><i class="sort"></i></button>`;}).join("");
-  $("sGuc").innerHTML=P.deste.guc.map(k=>{const g=GUC[k],si=silahBul(k,G&&G.c.yil);return `<button class="skart guc n-${g.n}" data-g="${k}" style="background-image:url(img/${si.resim}.jpg)"><span class="sen">${g.enerji}</span><span class="sad">${si.ad}</span><i class="sort"></i></button>`;}).join("");
+  $("sGuc").innerHTML=(G?G.ord.deste.guc:P.deste.guc).map(k=>{const g=GUC[k],si=silahBul(k,G&&G.c.yil);return `<button class="skart guc n-${g.n}" data-g="${k}" style="background-image:url(img/${si.resim}.jpg)"><span class="sen">${g.enerji}</span><span class="sad">${si.ad}</span><i class="sort"></i></button>`;}).join("");
   document.querySelectorAll("#sBirlik .skart").forEach(b=>b.onpointerdown=e=>{e.preventDefault();Ses.baslat();oyuncuCikar(b.dataset.b);});
   document.querySelectorAll("#sGuc .skart").forEach(b=>b.onpointerdown=e=>{e.preventDefault();gucKullan(b.dataset.g);});
   panelYenile();

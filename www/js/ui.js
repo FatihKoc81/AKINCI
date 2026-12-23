@@ -133,14 +133,14 @@ function seferBasla(i){
     bitti:(z,y,ist)=>sonuc({tur:"sefer", i, zafer:z, yildiz:y, ist, guc:s.guc})});
 }
 function hizliSec(){
-  modal(`<div class="ust-y">HIZLI SAVAŞ</div><h3>Hangi çağda savaşacaksın?</h3><p>Güç kartlarının silahı çağa göre değişir.</p><div class="caglar">${CAGLAR_H.map(c=>`<button data-a="hizliCag:${c.yil}" class="${(P.sonCag||1300)===c.yil?"on":""}">${["ok","buyruk"].map(k=>`<i style="background-image:${img(silahBul(k,c.yil).resim)}"></i>`).join("")}<span><b>${c.yil}</b>${c.ad}<small>${silahBul("ok",c.yil).ad}, ${silahBul("buyruk",c.yil).ad}</small></span></button>`).join("")}</div><button class="btn koyu" onclick="UI.modalKapat()">Vazgeç</button>`);
+  modal(`<div class="ust-y">HIZLI SAVAŞ</div><h3>Hangi çağda savaşacaksın?</h3><p>O çağın iki silahı bu savaşta elinde olur.</p><div class="caglar">${CAGLAR_H.map(c=>`<button data-a="hizliCag:${c.yil}" class="${(P.sonCag||1300)===c.yil?"on":""}">${["ok","buyruk"].map(k=>`<i style="background-image:${img(silahBul(k,c.yil).resim)}"></i>`).join("")}<span><b>${c.yil}</b>${c.ad}<small>${silahBul("ok",c.yil).ad}, ${silahBul("buyruk",c.yil).ad}</small></span></button>`).join("")}</div><button class="btn koyu" onclick="UI.modalKapat()">Vazgeç</button>`);
 }
 function hizli(yil){
   yil = P.sonCag = yil||P.sonCag||1300; kaydet(); const yeni = yil>=1914;
   const lv = seviye(), dusmanlar = [["Haçlı Ordusu","#c8ccd6"],["Bizans Tekfurları","#7a3fa8"],["Safevî Süvarileri","#1f9a8a"],["Memlük Ordusu","#cf9a2a"],["Macar Şövalyeleri","#5b8a2a"],["Venedik Levendleri","#2f6fae"]];
   if (yeni) dusmanlar.splice(0, 9, ["Düşman Kolordusu","#7a3fa8"],["Zırhlı Tugay","#8a2c2c"],["Hücum Taburları","#2f6fae"],["Sınır Birlikleri","#cf9a2a"]);
   const d = dusmanlar[Math.random()*dusmanlar.length|0], guc = Math.min(2.6, .9 + lv*.09);
-  Savas.baslat({yil, ...(yeni?{bizTip:8, dusTip:8, bizRenk:"#a5161d", adlar:YENI_AD}:{}), ad:"Hızlı Savaş", dusman:d[0], renk:d[1], can:Math.round(650+lv*55), guc, deniz:!yeni&&Math.random()<.15, arazi:["","","col","kar"][Math.random()*4|0], vakit:["","","gece","yagmur"][Math.random()*4|0], kale:!yeni&&Math.random()<.4, ...(yeni?{}:KARSI_TIP(d[0])),
+  Savas.baslat({yil, ordu:Motor.ordu({...P, deste:{...P.deste, guc:["ok","buyruk"]}}), ...(yeni?{bizTip:8, dusTip:8, bizRenk:"#a5161d", adlar:YENI_AD}:{}), ad:"Hızlı Savaş", dusman:d[0], renk:d[1], can:Math.round(650+lv*55), guc, deniz:!yeni&&Math.random()<.15, arazi:["","","col","kar"][Math.random()*4|0], vakit:["","","gece","yagmur"][Math.random()*4|0], kale:!yeni&&Math.random()<.4, ...(yeni?{}:KARSI_TIP(d[0])),
     bitti:(z,y,ist)=>sonuc({tur:"hizli", zafer:z, yildiz:y, ist, guc})});
 }
 function sonuc(r){
@@ -170,7 +170,7 @@ function sonuc(r){
 EKRAN.kartlar = function(t){ t = t||"birlik";
   const ids = t==="birlik" ? Object.keys(BIRLIK) : Object.keys(GUC);
   ana().innerHTML = `${ust("Kartlar")}<div class="sekmeler"><button class="sekme ${t==="birlik"?"on":""}" data-a="git:kartlar:birlik">Birlikler</button><button class="sekme ${t==="guc"?"on":""}" data-a="git:kartlar:guc">Güç Kartları</button><button class="sekme" data-a="git:deste">Deste</button></div>
-  <div class="icerik">${t==="guc"?`<p class="bos" style="padding:2px 2px 10px;text-align:left">Silah, savaşın geçtiği yıla göre kendiliğinden değişir. Hızlı savaşta çağı sen seçersin.</p>${ids.map(gucSatir).join("")}`:`<div class="izgara3">${ids.map(k=>kartHtml(k,{a:"kartDetay:"+k})).join("")}</div>`}
+  <div class="icerik">${t==="guc"?`<p class="bos" style="padding:2px 2px 10px;text-align:left">Silah, savaşın geçtiği yıla göre kendiliğinden değişir. Hızlı savaşta çağı sen seçersin, o çağın silahları elinde olur.</p>${ids.map(gucSatir).join("")}`:`<div class="izgara3">${ids.map(k=>kartHtml(k,{a:"kartDetay:"+k})).join("")}</div>`}
   <p class="bos">Kopyaları sandıklardan ve savaş ganimetinden toplarsın. Mavi çubuk dolunca kart geliştirilebilir.</p></div>`;
 };
 const silahSerit = k => SILAH[k].length<2 ? "" : `<div class="cagSerit">${SILAH[k].map((s,i)=>`<button data-a="silahDetay:${k}:${i}"><i style="background-image:${img(s.resim)}"></i><b>${s.ad}</b><small>${s.yil||1300} +</small></button>`).join(`<u>${Sim("oynat")}</u>`)}</div>`;
