@@ -1,20 +1,33 @@
 /* SALTANAT — çevrim içi dünya (sunucu bağlantısı + ekranlar) */
 "use strict";
 const Net = (function(){
-  let sonMektup = false;
-  async function istek(yol, govde, zaman){
+  let sonMektup = false, adres = SUNUCU_URL, sonHata = null;
+  try { if (YEDEK_URL && localStorage.getItem("woe_adres")===YEDEK_URL) adres = YEDEK_URL; } catch(e){}
+  const agKoptu = e => e.name==="AbortError" || e instanceof TypeError;
+  async function getir(u, o, ms){ const c = new AbortController(), z = setTimeout(()=>c.abort(), ms); try { const r = await fetch(u, {...o, signal:c.signal}); return {r, m:o&&o.mode==="no-cors"?"":await r.text()}; } finally { clearTimeout(z); } }
+  // öbür adres gerçekten bu oyunun sunucusuysa ona geçilir; anahtar ancak ondan sonra gönderilir
+  async function digerAdres(){ if (!YEDEK_URL) return false; const u = adres===SUNUCU_URL ? YEDEK_URL : SUNUCU_URL;
+    try { const {r, m} = await getir(u+"/api/v2/sunucular", {}, 7000); if (!r.ok || !JSON.parse(m).liste.some(x=>x.id==="s1")) return false; adres = u; try { localStorage.setItem("woe_adres", u); } catch(e){} return true; } catch(e) { return false; } }
+  async function istek(yol, govde, zaman, tekrar){
     if (!SUNUCU_URL) throw new Error("Çevrim içi sunucu bu derlemede yapılandırılmadı. Tek kişilik oyun kullanılabilir.");
-    const ctl = new AbortController(), z = setTimeout(()=>ctl.abort(), zaman||12000);
-    try {
-      const h = {"Content-Type":"application/json"}; if (P.oyuncu) h["X-Oyuncu"] = P.oyuncu.id+":"+P.oyuncu.anahtar;
-      const r = await fetch(SUNUCU_URL+yol, {method:govde?"POST":"GET", headers:h, body:govde?JSON.stringify(govde):undefined, signal:ctl.signal});
-      let j; try { j = await r.json(); } catch(e) { throw new Error("Sunucu şu an yoğun, biraz sonra dene."); }
-      if (r.status===401 && P.oyuncu) { P.oyuncu = null; kaydet(); } if (!r.ok) throw new Error(j.hata||("Sunucu hatası "+r.status)); return j;
-    } catch(e) { throw e.name==="AbortError" ? new Error("Sunucu cevap vermedi.") : e instanceof TypeError ? new Error(navigator.onLine===false ? "Telefonda internet yok." : "Sunucuya ulaşılamadı.") : e; } finally { clearTimeout(z); }
+    const h = {"Content-Type":"application/json"}, t0 = Date.now(); if (P.oyuncu) h["X-Oyuncu"] = P.oyuncu.id+":"+P.oyuncu.anahtar; let r, m, j;
+    try { ({r, m} = await getir(adres+yol, {method:govde?"POST":"GET", headers:h, body:govde?JSON.stringify(govde):undefined}, zaman||12000)); }
+    catch(e) { if (!agKoptu(e)) throw e; sonHata = {tur:e.name==="AbortError"?"ZAMAN":"BAGLANTI", ms:Date.now()-t0};
+      // emir iki kez işlenmesin diye yalnız okuma ve kayıt kendiliğinden yinelenir
+      if (!tekrar && await digerAdres() && (!govde || yol==="/api/v2/kayit")) return istek(yol, govde, zaman, true);
+      throw new Error(e.name==="AbortError" ? "Sunucu cevap vermedi." : navigator.onLine===false ? "Telefonda internet yok." : "Sunucuya ulaşılamadı."); }
+    try { j = JSON.parse(m); } catch(e) { sonHata = {tur:"HTTP"+r.status, ms:Date.now()-t0}; throw new Error("Sunucu şu an yoğun, biraz sonra dene."); }
+    if (r.status===401 && P.oyuncu) { P.oyuncu = null; kaydet(); } if (!r.ok) { sonHata = {tur:"HTTP"+r.status, ms:Date.now()-t0}; throw new Error(j.hata||("Sunucu hatası "+r.status)); } return j;
   }
+  /* bağlantı neden kurulamadı: internet var mı, telefon ağ hatasını nasıl adlandırıyor. Yalnız hata ekranında çalışır */
+  const AG = [[/UnknownHost|resolve host/i,"DNS"],[/SSL|Cert|handshake|trust/i,"TLS"],[/Timeout|timed out/i,"ZAMAN"],[/reset/i,"KESILDI"],[/refused|ConnectException/i,"RED"]];
+  async function tani(){ if (!sonHata) return null; const h = sonHata, var_ = async u=>{ try { await getir(u, {mode:"no-cors", cache:"no-store"}, 6000); return 1; } catch(e) { return 0; } };
+    const cihaz = async()=>{ const C = window.Capacitor; if (!C || !C.nativePromise) return "-"; try { const x = await Promise.race([C.nativePromise("CapacitorHttp","request",{url:adres+"/api/v2/", method:"GET", headers:{}, params:{}, connectTimeout:7000, readTimeout:7000}), new Promise(r=>setTimeout(()=>r({status:"BEKLEDI"}),9000))]); return String(x.status); } catch(e) { const m = (e.code||"")+" "+(e.message||e), a = AG.find(x=>x[0].test(m)); return a ? a[1] : (e.code||"HATA").slice(0,24); } };
+    const [i, c, n] = await Promise.all([var_("https://www.google.com/generate_204"), var_("https://www.cloudflare.com/cdn-cgi/trace"), cihaz()]), ag = (navigator.connection&&navigator.connection.type)||"-";
+    return {internet:i, neden:/^HTTP/.test(h.tur) ? "Sunucu hata verdi." : !i&&!c ? "Telefon şu an internete çıkamıyor." : "İnternetin çalışıyor, ama bu ağ oyunun sunucu adresini açmıyor.", kod:[h.tur, h.ms+"ms", "cihaz:"+n, "net:"+i, "cf:"+c, "ag:"+ag, "adres:"+(adres===SUNUCU_URL?1:2), "s"+(window.AKINCI_SURUM||"")].join(" ")}; }
   async function hesap(){ if (P.oyuncu || !P.ad) return P.oyuncu; const j = await istek("/api/v2/kayit", {ad:P.ad}); P.oyuncu = {id:j.id, anahtar:j.anahtar}; kaydet(); return P.oyuncu; }
   return {
-    istek, hesap,
+    istek, hesap, tani,
     sil: async()=>{ if (P.oyuncu && SUNUCU_URL) await istek("/api/v2/hesapsil", {s:Object.keys(P.cevrim||{})}, 20000); P.oyuncu = null; P.cevrim = {}; delete P.bekleyenSavas; if (P.sonMod==="cevrim") P.sonMod = "yerel"; kaydet(); },
     siralama: t=>istek("/api/v2/siralama?t="+t),
     mektupVar: ()=>sonMektup, mektupAyarla: v=>{ sonMektup = v; }
@@ -92,7 +105,8 @@ UI.EKRAN.saltanatAna = function(){
 function sunBak(){
   const D = $("sunDurum"), L = $("sunCev"); if (!D || !L) return; D.innerHTML = `<p class="bos">Bağlanılıyor…</p>`; L.classList.add("gizli");
   Net.hesap().then(()=>Net.istek("/api/v2/sunucular")).then(j=>{ if (!D.isConnected) return; D.innerHTML = ""; L.classList.remove("gizli"); j.liste.forEach(x=>{ const e = $("son_cevrim_"+x.id); if (e) e.innerHTML = `<span class="etiket">${x.tarih}</span><span class="etiket oy">${x.oyuncu} oyuncu</span>`; }); })
-    .catch(e=>{ const ben = Object.entries(P.cevrim||{}).filter(([i])=>M.SUNUCULAR[i]); if (D.isConnected) D.innerHTML = `<div class="satir dik"><div class="bas serif">Çevrim içi dünyalara ulaşılamadı</div><div class="alt">${e.message} Wi-Fi ile mobil veri arasında geçiş yapıp yeniden dene.${ben.length?`<br>Karakterin sunucuda duruyor: ${ben.map(([i,n])=>`<b style="color:#fff3d0">${sunAd(i)}, ${n.unvan} ${n.ad}</b>`).join(" • ")}`:""}<br>Aşağıdaki tek kişilik dünyalar internetsiz açılır.</div><button class="btn" data-a="sunBak" style="margin-top:10px">Yeniden dene</button></div>`; });
+    .catch(e=>{ const ben = Object.entries(P.cevrim||{}).filter(([i])=>M.SUNUCULAR[i]); if (D.isConnected) D.innerHTML = `<div class="satir dik"><div class="bas serif">Çevrim içi dünyalara ulaşılamadı</div><div class="alt">${e.message}${ben.length?`<br>Karakterin sunucuda duruyor: ${ben.map(([i,n])=>`<b style="color:#fff3d0">${sunAd(i)}, ${n.unvan} ${n.ad}</b>`).join(" • ")}`:""}<br>Aşağıdaki tek kişilik dünyalar internetsiz açılır.</div><div class="alt" id="sunKod" style="margin-top:6px;font-size:12.5px">Nedenine bakılıyor…</div><button class="btn" data-a="sunBak" style="margin-top:10px">Yeniden dene</button></div>`;
+      Net.tani().then(t=>{ const k = $("sunKod"); if (!k) return; k.innerHTML = t ? `<b style="color:#fff3d0">${t.neden}</b><br>Kod: ${t.kod.replace(/[<>&]/g,"")}` : ""; }).catch(()=>{}); });
 }
 /* ---------- dünya haritasından devlet seçimi ---------- */
 const KITA = {"Avrupa":["w_viyana",.72],"Anadolu":["w_ankara",1.3],"Asya":["w_gansu",.36],"Afrika":["w_kongo",.34],"Amerika":["w_muiska",.24],"Okyanusya":["w_arnhem",.45]};

@@ -1,15 +1,16 @@
 /* SALTANAT — oyun verileri ve oyuncu profili */
 "use strict";
 // Public builds start offline unless an operator configures a dedicated HTTPS server.
-const SUNUCU_URL = (() => {
-  const ayar = document.querySelector('meta[name="akinci-sunucu"]')?.content?.trim();
+const sunucuAdresi = ad => {
+  const ayar = document.querySelector(`meta[name="${ad}"]`)?.content?.trim();
   if (!ayar) return "";
   try {
     const u = new URL(ayar);
     if (u.protocol === "https:" && !u.username && !u.password && u.pathname === "/" && !u.search && !u.hash) return u.origin;
   } catch (_) {}
   return "";
-})();
+};
+const SUNUCU_URL = sunucuAdresi("akinci-sunucu"), YEDEK_URL = sunucuAdresi("akinci-yedek");   // aynı sunucunun ikinci adresi: ağ birini açmıyorsa öbürü denenir
 
 const NADIR = {s:{ad:"Sıradan",renk:"#9aa3b5",y:1}, e:{ad:"Ender",renk:"#3d8fe0",y:2}, d:{ad:"Destansı",renk:"#a855f7",y:3}, f:{ad:"Efsanevi",renk:"#f2b33d",y:4}};
 
