@@ -11,9 +11,10 @@ let gecmis = [];
 function ekranGoster(ad){ document.querySelectorAll(".scr").forEach(e=>e.classList.toggle("on", e.id==="scr-"+ad)); }
 function modal(h){ $("mkutu").innerHTML = h; $("modal").classList.remove("gizli"); $("mkutu").scrollTop = 0; }
 function modalKapat(){ $("modal").classList.add("gizli"); }
-function toast(t, s){ const e = $("toast"); s = Math.max(s||1600, 900+String(t).length*38); e.textContent = t; e.style.opacity = 1; clearTimeout(e._z); e._z = setTimeout(()=>e.style.opacity = 0, s||1600); }
+function toast(t, s){ const e = $("toast"); if (!t) { clearTimeout(e._z); e.style.opacity = 0; return; } s = Math.max(s||1600, 900+String(t).length*38); e.textContent = t; e.style.opacity = 1; clearTimeout(e._z); e._z = setTimeout(()=>e.style.opacity = 0, s||1600); }
 function ust(baslik, para){ return `<div class="ust"><button class="geri" data-a="geri">${Sim('geri')}</button><div class="serit">${baslik}</div>${para!==false?`<span class="pr"><i class="i-altin"></i>${fmt(P.altin)}</span>`:""}</div>`; }
-function git(fn, ...a){ gecmis.push([fn,a]); if (gecmis.length>20) gecmis.shift(); EKRAN[fn](...a); ekranGoster("ana"); ana().scrollTop=0; }
+function git(fn, ...a){ const s = gecmis[gecmis.length-1]; if (!s || s[0]!==fn || JSON.stringify(s[1])!==JSON.stringify(a)) gecmis.push([fn,a]); if (gecmis.length>20) gecmis.shift(); EKRAN[fn](...a); ekranGoster("ana"); ana().scrollTop=0; }
+const eksik = (altin, elmas) => P.altin<altin ? `${fmt(altin-P.altin)} altın daha gerek. Savaş ve görevler altın kazandırır.` : `${fmt(elmas-P.elmas)} elmas daha gerek. Görevler ve sefer yıldızları elmas kazandırır.`;
 function geri(){ gecmis.pop(); const s = gecmis.pop(); if (s) git(s[0], ...s[1]); else git("baskent"); }
 function yenile(){ const s = gecmis[gecmis.length-1]; if (s) EKRAN[s[0]](...s[1]); }
 
@@ -78,7 +79,7 @@ EKRAN.baskent = function(){
   </div>
   <div class="basLogo"><img class="logoR" src="img/logo.webp" alt="World of Empires"><div class="serif">BAŞKENT • ${P.bina.saray>=5?"DERSAADET":"PAYİTAHT"}</div></div>
   <div class="sehir"><div class="yapilar"><div class="yapiBas">Binanı yükselt, bütün savaşlarda güçlen</div>${Object.entries(BINA).map(([k,b])=>{ const sv = P.bina[k], f = binaFiyat(sv), ok = sv<10 && P.altin>=f.altin && P.elmas>=f.elmas;
-    return `<button class="yapi" data-a="bina:${k}"><b>${Sim(b.sim)}${b.ad}</b><span>${b.kisa} <em>${b.etki(sv)}</em></span><i class="${ok?"yuk":""}">Sv ${sv}${ok?Sim('oynat'):""}</i></button>`; }).join("")}</div></div>
+    return `<button class="yapi" data-a="bina:${k}"><b>${Sim(b.sim)}${b.ad}</b><span>${b.kisa} <em>${b.etki(sv)}</em></span><i class="${ok?"yuk":""}">Seviye ${sv}${ok?Sim('oynat'):""}</i></button>`; }).join("")}</div></div>
   <div class="hub">
     <button class="hubbtn genis" style="background-image:${img("kapak_cihan")}" data-a="cihanGir"><small>10 SUNUCU • BÜTÜN DÜNYA</small><span>${Sim('dunya')} CİHAN</span>${m?`<i class="nokta" style="right:10px;top:10px"></i>`:""}</button>
     <button class="hubbtn" style="background-image:${img("kapak_meydan")}" data-a="hizli"><small>HIZLI SAVAŞ</small><span>${Sim('kilic')} SAVAŞ</span></button>
@@ -97,8 +98,8 @@ function binaDetay(k){
   const b = BINA[k], sv = P.bina[k], f = binaFiyat(sv);
   modal(`<div class="ust-y">BAŞKENT</div><h3>${Sim(b.sim,"width:1.5em;height:1.5em")} ${b.ad}</h3><p>${b.ac}</p><div class="stat">Seviye <span>${sv} ${sv<10?`${Sim('oynat','width:.9em;height:.9em;vertical-align:-.1em')} <b>${sv+1}</b>`:""}</span></div><div class="stat">${b.ne} <span>${b.etki(sv)} ${sv<10?`${Sim('oynat','width:.9em;height:.9em;vertical-align:-.1em')} <b>${b.etki(sv+1)}</b>`:""}</span></div>
     ${sv<10?`<div class="odul"><span class="pr"><i class="i-altin"></i>${fmt(f.altin)}</span>${f.elmas?`<span class="pr"><i class="i-elmas"></i>${fmt(f.elmas)}</span>`:""}</div>
-    <button class="btn" id="bYuk" ${P.altin<f.altin||P.elmas<f.elmas?"disabled":""}>Yükselt</button>`:`<p>En üst seviyede.</p>`}<button class="btn koyu" onclick="UI.modalKapat()">Kapat</button>`);
-  const y = $("bYuk"); if (y) y.onclick = () => { P.altin -= f.altin; P.elmas -= f.elmas; P.bina[k]++; gorevArt("h_bina"); kaydet(); Ses.sfx("altin"); modalKapat(); toast(`${b.ad} ${P.bina[k]}. seviye!`); yenile(); };
+    <button class="btn" id="bYuk" ${P.altin<f.altin||P.elmas<f.elmas?kapali(eksik(f.altin,f.elmas)):""}>Yükselt</button>`:`<p>En üst seviyede.</p>`}<button class="btn koyu" onclick="UI.modalKapat()">Kapat</button>`);
+  const y = $("bYuk"); if (y && !y.dataset.n) y.onclick = () => { P.altin -= f.altin; P.elmas -= f.elmas; P.bina[k]++; gorevArt("h_bina"); kaydet(); Ses.sfx("altin"); modalKapat(); toast(`${b.ad} ${P.bina[k]}. seviye!`); yenile(); };
 }
 
 /* ---------------- SEFER ---------------- */
@@ -125,7 +126,7 @@ EKRAN.seferDetay = function(i){
     <button class="btn mavi" data-a="seferBasla:${i}">${Sim('kilic')} Saldırı başlat</button></div>`;
 };
 function desteOzet(){ return `<div class="bolum">Destem <button class="kbtn gr" style="float:right;font-size:12px;padding:5px 10px" data-a="git:deste">Değiştir</button></div>
-  <div class="izgara kucuk" style="grid-template-columns:repeat(7,1fr);gap:5px">${[P.deste.kahraman,...P.deste.birlik,...P.deste.guc].map(k=>kartHtml(k)).join("")}</div>`; }
+  <div class="izgara kucuk" style="grid-template-columns:repeat(7,1fr);gap:5px">${[P.deste.kahraman,...P.deste.birlik,...P.deste.guc].map(k=>kartHtml(k,{a:"kartDetay:"+k})).join("")}</div>`; }
 const KARSI_TIP = ad=>/Safev|Meml|Karaman|Akkoyun|Timur|Karesi|Germiyan|Dulkadir/i.test(ad) ? {dusTip:7} : {};
 function seferBasla(i){
   const s = SEFER[i];
@@ -199,9 +200,9 @@ function kartDetay(id){
    <div style="flex:1">${p?`<div class="stat">Seviye <span>${sv}${sv<MAX_SEVIYE?` ${Sim('oynat','width:.9em;height:.9em;vertical-align:-.1em')} <b>${sv+1}</b>`:" (en üst)"}</span></div>`:""}${st}</div></div>
    <p style="text-align:left">${Sim('rumi')} <b style="color:var(--altin)">Özel yetenek:</b> ${t.yetenek}</p>${tur==="guc"?silahSerit(id):""}
    ${!p?`<p>Bu kart henüz kilitli. Seferlerde ya da Pazar'daki sandıklarda çıkar.</p>`:sv<MAX_SEVIYE?`<div class="stat">Kopya <span>${p.kopya} / ${gerek}</span></div>
-     <button class="btn" id="kGel" ${p.kopya<gerek||P.altin<altin?"disabled":""}>Geliştir • ${fmt(altin)} altın</button>`:""}
+     <button class="btn" id="kGel" ${p.kopya<gerek?kapali(`${gerek-p.kopya} kopya daha gerek. Kopyalar Pazar'daki sandıklardan ve savaş ganimetinden çıkar.`):P.altin<altin?kapali(eksik(altin,0)):""}>Geliştir • ${fmt(altin)} altın</button>`:""}
    ${p&&!desteMi?`<button class="btn mavi" id="kDes">Desteye Al</button>`:""}<button class="btn koyu" onclick="UI.modalKapat()">Kapat</button>`);
-  const g = $("kGel"); if (g) g.onclick = () => { p.kopya -= gerek; P.altin -= altin; p.sv++; gorevArt("g_gelistir"); if (p.sv>=6) gorevAyarla("b_seviye",1); kaydet(); Ses.sfx("sandik"); toast(`${t.ad} ${p.sv}. seviye!`); kartDetay(id); yenile(); };
+  const g = $("kGel"); if (g && !g.dataset.n) g.onclick = () => { p.kopya -= gerek; P.altin -= altin; p.sv++; gorevArt("g_gelistir"); if (p.sv>=6) gorevAyarla("b_seviye",1); kaydet(); Ses.sfx("sandik"); toast(`${t.ad} ${p.sv}. seviye!`); kartDetay(id); yenile(); };
   const d = $("kDes"); if (d) d.onclick = () => { if (tur==="kahraman") { P.deste.kahraman = id; kaydet(); modalKapat(); toast("Kahraman değişti"); yenile(); } else { modalKapat(); desteDegis(id); } };
 }
 function desteDegis(id){
@@ -226,9 +227,9 @@ EKRAN.pazar = function(){
    ${SANDIK.map(s=>{ const f = s.fiyat.altin ? `<i class="i-altin"></i>${fmt(s.fiyat.altin)}` : `<i class="i-elmas"></i>${fmt(s.fiyat.elmas)}`; const yeter = s.fiyat.altin ? P.altin>=s.fiyat.altin : P.elmas>=s.fiyat.elmas;
      return `<div class="satir"><div style="width:58px;height:58px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,${s.renk}aa,${s.renk}22 72%);box-shadow:0 0 0 1.5px #c89c58,0 0 0 3px #1a0e06">${Sim(s.kahraman?'tac':'sandik','width:46px;height:46px')}</div>
        <div class="bilgi"><div class="bas">${s.ad}</div><div class="alt">${s.kart} kart${s.kahraman?" • kesin kahraman":""} • efsanevi şansı %${Math.round(s.sans.f*100)}</div></div>
-       <button class="kbtn" data-a="sandik:${s.id}" ${yeter?"":"disabled"}><span class="pr" style="background:none;box-shadow:none;padding:0">${f}</span></button></div>`; }).join("")}
+       <button class="kbtn" data-a="sandik:${s.id}" ${yeter?"":kapali(eksik(s.fiyat.altin||0,s.fiyat.elmas||0))}><span class="pr" style="background:none;box-shadow:none;padding:0">${f}</span></button></div>`; }).join("")}
    <div class="bolum">Kaynaklar</div>
-   <div class="satir"><div class="bilgi"><div class="bas">Altın kesesi</div><div class="alt">50 elmas karşılığı 2.500 altın</div></div><button class="kbtn" data-a="takas" ${P.elmas>=50?"":"disabled"}>Takas</button></div>
+   <div class="satir"><div class="bilgi"><div class="bas">Altın kesesi</div><div class="alt">50 elmas karşılığı 2.500 altın</div></div><button class="kbtn" data-a="takas" ${P.elmas>=50?"":kapali(eksik(0,50))}>Takas</button></div>
    <p class="bos">Elmas; görevlerden, seferde kazanılan yıldızlardan ve giriş ödüllerinden gelir. Oyunda gerçek parayla alışveriş yoktur.</p></div>`;
 };
 function sandikAc(s, hediye){
@@ -248,9 +249,9 @@ EKRAN.gorevler = function(t){ t = t||"gunluk"; gorevSifirla();
   const say = x => GOREV[x].filter(g=>(P.gorev.ilerle[g.id]||0)>=g.hedef&&!P.gorev.alindi[g.id]).length;
   ana().innerHTML = `${ust("Görevler")}<div class="sekmeler">${Object.keys(ad).map(k=>`<button class="sekme ${t===k?"on":""}" data-a="git:gorevler:${k}">${ad[k]}${say(k)?`<i class="nok"></i>`:""}</button>`).join("")}</div>
   <div class="icerik">${GOREV[t].map(g=>{ const v = Math.min(g.hedef, P.gorev.ilerle[g.id]||0), al = P.gorev.alindi[g.id], tam = v>=g.hedef;
-    return `<div class="satir"><div class="bilgi"><div class="bas">${g.ad}</div><div class="cubuk"><i style="width:${v/g.hedef*100}%"></i></div><div class="alt">${v} / ${g.hedef}</div></div>
+    return `<div class="satir" ${al?"":`data-a="${tam?`gorevAl:${t}:${g.id}`:g.git}"`}><div class="bilgi"><div class="bas">${g.ad}</div><div class="cubuk"><i style="width:${v/g.hedef*100}%"></i></div><div class="alt">${v} / ${g.hedef}</div></div>
       <div style="text-align:right"><div style="font-size:12px;margin-bottom:5px"><span class="pr"><i class="i-altin"></i>${fmt(g.altin)}</span> <span class="pr"><i class="i-elmas"></i>${g.elmas}</span></div>
-      ${al?`<span class="etiket oy">Alındı</span>`:`<button class="kbtn ${tam?"":"gr"}" ${tam?`data-a="gorevAl:${t}:${g.id}"`:"disabled"}>${tam?"Al":"Devam"}</button>`}</div></div>`; }).join("")}
+      ${al?`<span class="etiket oy">Alındı</span>`:`<button class="kbtn ${tam?"kz":""}" data-a="${tam?`gorevAl:${t}:${g.id}`:g.git}">${tam?"Al":"Devam"}</button>`}</div></div>`; }).join("")}
   <p class="bos">${t==="gunluk"?"Günlük görevler her gün, haftalık görevler her hafta yenilenir.":""}</p></div>`;
 };
 function gorevAl(t, id){ const g = GOREV[t].find(x=>x.id===id); if (!g || P.gorev.alindi[id] || (P.gorev.ilerle[id]||0)<g.hedef) return;
@@ -262,7 +263,7 @@ EKRAN.etkinlik = function(){
   const g = Math.floor(kalan/864e5), sa = Math.floor(kalan%864e5/36e5);
   ana().innerHTML = `${ust("Etkinlikler")}<div class="icerik">
    <div class="kusatma" style="background-image:url(img/kapak_kusatma.jpg);height:200px"><div class="kb" style="left:8px;right:auto;width:auto;max-width:70%"><b class="serif" style="font-size:19px;color:var(--altin)">İstanbul'un Fethi</b><div style="color:#fff3d0">Özel Etkinlik</div><div style="color:var(--soluk);margin-top:4px">Kalan süre: ${g}g ${sa}sa</div></div></div>
-   <div class="satir"><div class="bilgi"><div class="bas">Fetih Kuşatması</div><div class="alt">Theodosius surlarına karşı zorlu bir kuşatma. Her zafer 120 elmas ve Efsane Sandık şansı verir.${acik?"":" Açılması için seferde Varna'yı geç."}</div></div><button class="kbtn kz" data-a="etkinlikSavas" ${acik?"":"disabled"}>Katıl</button></div>
+   <div class="satir"><div class="bilgi"><div class="bas">Fetih Kuşatması</div><div class="alt">Theodosius surlarına karşı zorlu bir kuşatma. Her zafer 120 elmas ve Efsane Sandık şansı verir.${acik?"":" Açılması için seferde Varna'yı geç."}</div></div><button class="kbtn kz" data-a="etkinlikSavas" ${acik?"":kapali("Önce Sefer'de Varna aşamasını kazan.")}>Katıl</button></div>
    <div class="bolum">7 günlük giriş ödülleri</div>
    <div class="izgara" style="grid-template-columns:repeat(7,1fr);gap:5px">${GIRIS_ODUL.map((o,i)=>`<div style="text-align:center;padding:6px 0;border-radius:4px;background:${i<P.giris.seri?"rgba(20,120,90,.5)":"rgba(0,0,0,.5)"};box-shadow:inset 0 0 0 1px rgba(200,156,88,.6);font-size:11px"><b>${i+1}. gün</b><div>${Sim(o.altin?'akce':o.elmas?'elmas':'sandik','width:30px;height:30px')}</div>${o.altin||o.elmas||"Sandık"}</div>`).join("")}</div>
    <p class="bos">Her gün giriş yaparak seriyi sürdür. Seri bozulursa baştan başlar.</p></div>`;
@@ -305,8 +306,8 @@ const A = {
   sifirla:()=>{ modal(`<h3>Emin misin?</h3><p>Kartlar, altın, elmas ve sefer ilerlemen silinecek. Cihan'daki karakterin silinmez.</p><button class="btn mavi" id="sEv">Evet, sıfırla</button><button class="btn koyu" onclick="UI.modalKapat()">Vazgeç</button>`);
     $("sEv").onclick = ()=>{ const ad = P.ad, o = P.oyuncu, a = P.ayar, c = P.cevrim, sm = P.sonMod, sc = P.sonCihan; P = yeniProfil(); P.cevrim = c; P.sonMod = sm; P.sonCihan = sc; P.ad = ad; P.oyuncu = o; P.ayar = a; kaydet(); modalKapat(); gecmis = []; git("baskent"); }; }
 };
-$("app").addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; const [f, ...a] = b.dataset.a.split(":");
-  Ses.sfx("tik"); if (A[f]) A[f](...a); else if (Saltanat.A[f]) Saltanat.A[f](...a); });
+$("app").addEventListener("click", e => { const b = e.target.closest("[data-a],[data-n]"); if (!b || b.disabled) return; Ses.sfx("tik");
+  if (b.dataset.n) { toast(b.dataset.n, 2200); return; } const [f, ...a] = b.dataset.a.split(":"); if (A[f]) A[f](...a); else if (Saltanat.A[f]) Saltanat.A[f](...a); });
 // Android geri tuşu
 const durumIt = () => { try { history.pushState(null, "", location.href); } catch(e){} };
 durumIt();

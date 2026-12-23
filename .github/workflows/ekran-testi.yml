@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ne: [ savas1, savas2, savas3, savas4, savas5, savas6, denge, cihan, arayuz, modeller, cevrim, eski, harita, birlik, silah, karakter ]
+        ne: [ savas1, savas2, savas3, savas4, savas5, savas6, denge, cihan, arayuz, modeller, cevrim, eski, harita, birlik, silah, karakter, dugme1, dugme2 ]
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
