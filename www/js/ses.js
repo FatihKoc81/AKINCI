@@ -35,7 +35,11 @@ const Ses = (function(){
         case "top": filtreli(.5,"lowpass",500,.5,sfxG,t); ton(70,t,.5,"sine",.4,sfxG,35); break;
         case "yagmur": for(let i=0;i<6;i++) filtreli(.3,"highpass",2200,.08,sfxG,t+i*.06); break;
         case "mehter": for(let i=0;i<4;i++){ ton(90,t+i*.18,.3,"sine",.4,sfxG,45); } ton(440,t,.7,"sawtooth",.08,sfxG,466); break;
-        case "yildirim": filtreli(.9,"lowpass",1200,.45,sfxG,t); ton(60,t,.8,"sine",.4,sfxG,30); break;
+        case "tufek": for(let i=0;i<7;i++){ const z=t+i*.045+Math.random()*.03; filtreli(.09,"bandpass",1500,.4,sfxG,z); filtreli(.28,"lowpass",420,.22,sfxG,z); } break;
+        case "makineli": for(let i=0;i<14;i++){ const z=t+i*.075; filtreli(.05,"bandpass",1300,.42,sfxG,z); ton(120,z,.05,"square",.05,sfxG,70); } break;
+        case "mancinik": filtreli(.35,"bandpass",500,.2,sfxG,t); for(let i=0;i<4;i++) { filtreli(.35,"lowpass",320,.45,sfxG,t+.32+i*.06); ton(80,t+.32+i*.06,.3,"sine",.25,sfxG,40); } break;
+        case "tank": filtreli(1.4,"lowpass",140,.35,sfxG,t); for(let i=0;i<5;i++){ filtreli(.45,"lowpass",620,.45,sfxG,t+.25+i*.13); ton(75,t+.25+i*.13,.4,"sine",.3,sfxG,32); } break;
+        case "fuze": filtreli(.7,"bandpass",900,.3,sfxG,t); ton(420,t,.5,"sawtooth",.05,sfxG,140); for(let i=0;i<4;i++){ filtreli(1.1,"lowpass",480,.5,sfxG,t+.4+i*.09); ton(58,t+.4+i*.09,.9,"sine",.35,sfxG,26); } break;
         case "zafer": [0,4,7,12].forEach((s,i)=>ton(392*Math.pow(2,s/12),t+i*.14,.6,"triangle",.2,sfxG)); break;
         case "yenilgi": [0,-3,-7].forEach((s,i)=>ton(220*Math.pow(2,s/12),t+i*.25,.8,"sawtooth",.08,sfxG)); break;
         case "tik": ton(880,t,.06,"sine",.07,sfxG); break;

@@ -6,16 +6,16 @@ const BIRLIK = {
   solak:   {ad:"Solak Mızrakçı", resim:"u_solak",   n:"s", cls:"inf", enerji:2, can:150, hasar:12, menzil:20,  hiz:19, bekle:1.0, karsi:{cav:2.4}, r:9,  yetenek:"Süvariye karşı mızrak duvarı (×2,4)."},
   yeniceri:{ad:"Yeniçeri",       resim:"u_yeniceri",n:"e", cls:"inf", enerji:3, can:200, hasar:17, menzil:20,  hiz:20, bekle:0.95,karsi:{cav:1.5,inf:1.2}, r:10, yetenek:"Kapıkulu askeri. Dayanıklı ve güçlü."},
   akinci:  {ad:"Akıncı Okçu",    resim:"u_akinci",  n:"s", cls:"rng", enerji:3, can:85,  hasar:13, menzil:118, hiz:34, bekle:1.15,karsi:{inf:1.8}, r:9,  okcu:1, yetenek:"Atlı okçu. Piyadeye ölümcül (×1,8)."},
-  deli:    {ad:"Deli Süvari",    resim:"u_deli",    n:"d", cls:"cav", enerji:4, can:215, hasar:25, menzil:22,  hiz:52, bekle:1.0, karsi:{rng:2.3}, r:11, yetenek:"Kanatlı deliler. Okçuları dağıtır (×2,3)."},
+  deli:    {ad:"Deli Süvari",    resim:"u_deli",    n:"d", cls:"cav", enerji:4, can:215, hasar:25, menzil:22,  hiz:52, bekle:1.0, karsi:{rng:2.3}, r:11, yetenek:"Gözü kara akın süvarisi. Okçuları dağıtır (×2,3)."},
   top:     {ad:"Şahi Topu",      resim:"u_top",     n:"d", cls:"sie", enerji:5, can:210, hasar:44, menzil:150, hiz:12, bekle:2.7, karsi:{inf:1.3,kale:2.2}, r:12, okcu:1, gulle:1, alan:16, yetenek:"Kale yıkar (×2,2). Gülle çevresine de vurur."},
-  boru:    {ad:"Börü Akıncıları",resim:"u_boru",    n:"f", cls:"eli", enerji:6, can:330, hasar:31, menzil:22,  hiz:46, bekle:0.85,karsi:{}, r:12, yetenek:"Gök Börü'nün çocukları. Hızlı ve yıkıcı."}
+  boru:    {ad:"Hassa Süvarisi",resim:"u_boru",    n:"f", cls:"eli", enerji:6, can:330, hasar:31, menzil:22,  hiz:46, bekle:0.85,karsi:{}, r:12, yetenek:"Seçme atlı muhafızlar. Hızlı ve yıkıcı."}
 };
 // Güç kartları
 const GUC = {
   sancak: {ad:"Sancak Emri",       resim:"g_sancak", n:"s", enerji:2, bekle:18, yetenek:"Otağ canını %10 onarır, birliklere kalkan verir."},
   mehter: {ad:"Mehter Hücumu",     resim:"g_mehter", n:"e", enerji:3, bekle:20, yetenek:"8 sn boyunca tüm birlikler +%40 saldırı ve hız."},
-  ok:     {ad:"Ok Yağmuru",        resim:"g_ok",     n:"e", enerji:3, bekle:14, yetenek:"Seçili yoldaki düşmanlara ok yağdırır."},
-  buyruk: {ad:"Hükümdar Buyruğu",  resim:"g_buyruk", n:"f", enerji:5, bekle:28, yetenek:"En güçlü 5 düşmana yıldırım iner, düşman kalesi sarsılır."}
+  ok:     {ad:"Ok ve Tüfek",       resim:"g_ok",     n:"e", enerji:3, bekle:14, yetenek:"Seçtiğin yoldaki bütün düşmanları vurur."},
+  buyruk: {ad:"Ağır Silah",        resim:"g_top", n:"f", enerji:5, bekle:28, yetenek:"En güçlü 5 düşmanı vurur, düşman kalesini sarsar."}
 };
 // Kahramanlar (komutan kartları)
 const KAHRAMAN = {

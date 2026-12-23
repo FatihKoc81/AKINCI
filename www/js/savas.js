@@ -51,7 +51,7 @@ const OLAY={
   ates(u){ olay("ates",u); Ses.sfx(u.b.gulle?"top":"ok"); },
   vurus(u,hed){ Ses.sfx("vur"); if(hed) for(let i=0;i<3;i++) G.parca.push({x:(u.x+hed.x)/2,y:(u.y+hed.y)/2,vx:rnd(-30,30),vy:rnd(-30,30),t:.25,r:1.5,c:"#ffe9b0"}); },
   gulle(x,y){ olay("gulle",{x,y}); for(let i=0;i<10;i++) G.parca.push({x,y,vx:rnd(-50,50),vy:rnd(-50,20),t:rnd(.3,.6),r:rnd(1.5,3.5),c:i%2?"#ffb347":"#6b5a48"}); },
-  buyruk(hed){ olay("yildirim",hed); hed.forEach(u=>G.parca.push({x:u.x,y:u.y,t:.35,simsek:1,r:0,vx:0,vy:0,c:"#fff"})); },
+  buyruk(hed){ olay("silah",{tur:silahBul("buyruk",G.c.yil).tur,yol:G.yol,hed}); hed.forEach(u=>{ for(let i=0;i<16;i++) G.parca.push({x:u.x+rnd(-6,6),y:u.y+rnd(-6,6),vx:rnd(-80,80),vy:rnd(-90,10),t:rnd(.35,.8),r:rnd(2,5),c:i%3?"#ff9a3c":"#4a3e34"}); }); },
   dalga(){ UI.toast(G.c.dusman+" hücumda!",1400); Ses.sfx("boru"); }
 };
 function baslat(c){
@@ -72,11 +72,12 @@ function oyuncuCikar(tur){
 function gucKullan(k){
   if(!G||G.dur||G.bitti) return; const s=Motor.guc(G,k,G.yol);
   if(s==="bekle"){ UI.toast("Hazırlanıyor…",700); return; } if(s==="enerji"){ UI.toast("Enerji yetersiz",800); return; } if(s) return;
-  if(k==="ok"){ const yol=G.yol, lx=YOLLAR[yol]*DW; Ses.sfx("yagmur"); UI.toast("Ok Yağmuru!",900); olay("okyagmuru",yol);
+  const si=silahBul(k,G.c.yil); UI.toast(si.ad+"!",1100);
+  if(k==="ok"){ const yol=G.yol, lx=YOLLAR[yol]*DW; Ses.sfx(si.tur==="ok"?"yagmur":si.tur); if(si.tur==="ok") olay("okyagmuru",yol); else olay("silah",{tur:si.tur,yol});
     for(let i=0;i<40;i++){ const ty=rnd(G.ustY+20,G.altY-40); G.parca.push({x:lx+rnd(-26,26)-60,y:ty-140,vx:150,vy:350,t:.4+rnd(0,.25),r:1.2,c:"#f3e6c4",okp:1}); } }
-  else if(k==="mehter"){ Ses.sfx("mehter"); UI.toast("Mehter Hücumu!",1200); }
-  else if(k==="sancak"){ Ses.sfx("boru"); UI.toast("Sancak Emri!",1000); }
-  else if(k==="buyruk"){ Ses.sfx("yildirim"); UI.toast("Hükümdar Buyruğu!",1200); }
+  else if(k==="mehter"){ Ses.sfx("mehter"); }
+  else if(k==="sancak"){ Ses.sfx("boru"); }
+  else if(k==="buyruk"){ Ses.sfx(si.tur); }
   panelYenile();
 }
 function guncelle(dt){
@@ -89,7 +90,7 @@ function guncelle(dt){
 }
 function panelKur(){
   $("sBirlik").innerHTML=P.deste.birlik.map(k=>{const b=BIRLIK[k];return `<button class="skart n-${b.n}" data-b="${k}" style="background-image:${kartResmi(k)}"><span class="sen">${birimOzellik(k).enerji}</span><span class="sad">${(G&&G.c.adlar&&G.c.adlar[k])||b.ad}</span><i class="sort"></i></button>`;}).join("");
-  $("sGuc").innerHTML=P.deste.guc.map(k=>{const g=GUC[k];return `<button class="skart guc n-${g.n}" data-g="${k}" style="background-image:url(img/${g.resim}.jpg)"><span class="sen">${g.enerji}</span><span class="sad">${g.ad}</span><i class="sort"></i></button>`;}).join("");
+  $("sGuc").innerHTML=P.deste.guc.map(k=>{const g=GUC[k],si=silahBul(k,G&&G.c.yil);return `<button class="skart guc n-${g.n}" data-g="${k}" style="background-image:url(img/${si.resim}.jpg)"><span class="sen">${g.enerji}</span><span class="sad">${si.ad}</span><i class="sort"></i></button>`;}).join("");
   document.querySelectorAll("#sBirlik .skart").forEach(b=>b.onpointerdown=e=>{e.preventDefault();Ses.baslat();oyuncuCikar(b.dataset.b);});
   document.querySelectorAll("#sGuc .skart").forEach(b=>b.onpointerdown=e=>{e.preventDefault();gucKullan(b.dataset.g);});
   panelYenile();
@@ -236,7 +237,6 @@ function ciz(){
   for(const o of G.ok){ if(o.gulle){ cx.fillStyle="#1a1a1a"; cx.beginPath(); cx.arc(o.x,Y(o.y)-Math.sin(Math.min(1,o.t*1.6)*Math.PI)*10,2.6,0,7); cx.fill(); continue; }
     cx.save(); cx.translate(o.x,Y(o.y)); cx.rotate(o.a||0); cx.strokeStyle="#f5ecd0"; cx.lineWidth=1.2; cx.beginPath(); cx.moveTo(-7,0); cx.lineTo(3,0); cx.stroke(); cx.fillStyle="#bbb"; cx.beginPath(); cx.moveTo(3,-1.5); cx.lineTo(6,0); cx.lineTo(3,1.5); cx.fill(); cx.restore(); }
   for(const p of G.parca){ if(p.toz) continue;
-    if(p.simsek){ cx.strokeStyle=`rgba(220,240,255,${p.t*2.5})`; cx.lineWidth=2.5; cx.beginPath(); const py=Y(p.y); let yy=py-DH, xx=p.x; cx.moveTo(xx,yy); while(yy<py){ yy+=rnd(14,28); xx=p.x+rnd(-10,10); cx.lineTo(xx,Math.min(yy,py)); } cx.stroke(); cx.fillStyle=`rgba(200,230,255,${p.t})`; cx.beginPath(); cx.arc(p.x,py,14,0,7); cx.fill(); continue; }
     if(p.okp){ cx.strokeStyle=`rgba(245,236,208,${Math.min(1,p.t*3)})`; cx.lineWidth=1; cx.beginPath(); cx.moveTo(p.x,Y(p.y)); cx.lineTo(p.x-4,Y(p.y)-9); cx.stroke(); continue; }
     cx.globalAlpha=Math.min(1,p.t*2.5); cx.fillStyle=p.c; cx.beginPath(); cx.arc(p.x,Y(p.y),p.r,0,7); cx.fill(); }
   cx.globalAlpha=1; cx.font="bold 9px sans-serif"; cx.textAlign="center";
