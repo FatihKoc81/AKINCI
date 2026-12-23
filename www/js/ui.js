@@ -76,9 +76,9 @@ EKRAN.baskent = function(){
     <span class="pr"><i class="i-altin"></i>${fmt(P.altin)}</span><span class="pr"><i class="i-elmas"></i>${fmt(P.elmas)}</span>
     <button class="ikbtn" data-a="git:ayarlar">${Sim('disli')}</button>
   </div>
-  <div style="text-align:center;margin-top:8px"><img class="logoR" src="img/logo.webp" alt="World of Empires" style="width:min(56vw,250px)"><div class="serif" style="color:#fff3d0;font-size:13px;text-shadow:0 1px 3px #000;letter-spacing:2px">BAŞKENT • ${P.bina.saray>=5?"DERSAADET":"PAYİTAHT"}</div></div>
-  <div class="sehir"><div class="yapilar"><div class="yapiBas"><b>Yapıların</b><small>Dokun ve yükselt, bütün savaşlarda güçlen</small></div>${Object.entries(BINA).map(([k,b])=>{ const sv = P.bina[k], f = binaFiyat(sv), ok = sv<10 && P.altin>=f.altin && P.elmas>=f.elmas;
-    return `<button class="yapi" data-a="bina:${k}">${Sim(b.sim)}<b>${b.ad}</b><span>${b.ne}</span><em>${b.etki(sv)}</em><small>Seviye ${sv}</small>${ok?`<i class="yuk">Yükselt</i>`:""}</button>`; }).join("")}</div></div>
+  <div class="basLogo"><img class="logoR" src="img/logo.webp" alt="World of Empires"><div class="serif">BAŞKENT • ${P.bina.saray>=5?"DERSAADET":"PAYİTAHT"}</div></div>
+  <div class="sehir"><div class="yapilar"><div class="yapiBas">Binanı yükselt, bütün savaşlarda güçlen</div>${Object.entries(BINA).map(([k,b])=>{ const sv = P.bina[k], f = binaFiyat(sv), ok = sv<10 && P.altin>=f.altin && P.elmas>=f.elmas;
+    return `<button class="yapi" data-a="bina:${k}"><b>${Sim(b.sim)}${b.ad}</b><span>${b.kisa} <em>${b.etki(sv)}</em></span><i class="${ok?"yuk":""}">Sv ${sv}${ok?Sim('oynat'):""}</i></button>`; }).join("")}</div></div>
   <div class="hub">
     <button class="hubbtn genis" style="background-image:${img("kapak_cihan")}" data-a="cihanGir"><small>10 SUNUCU • BÜTÜN DÜNYA</small><span>${Sim('dunya')} CİHAN</span>${m?`<i class="nokta" style="right:10px;top:10px"></i>`:""}</button>
     <button class="hubbtn" style="background-image:${img("kapak_meydan")}" data-a="hizli"><small>HIZLI SAVAŞ</small><span>${Sim('kilic')} SAVAŞ</span></button>
