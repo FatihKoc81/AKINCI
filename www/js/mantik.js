@@ -1,7 +1,7 @@
 /* SALTANAT — ortak dünya mantığı (istemci + Cloudflare sunucusu aynı dosyayı kullanır) */
 (function (kok) {
 "use strict";
-const AY_MS = 10 * 60 * 1000;          // 1 oyun ayı = 10 gerçek dakika
+const AY_MS = 10 * 60 * 1000;          // 10 gerçek dakikada 1 emir dolar ve 1 oyun ayı geçer; çevrim içi dünyada d.yavas kadar dilim 1 ay eder
 const EMIR_MAX = 8;
 const AYLAR = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
 
@@ -222,17 +222,21 @@ function yeniKisi(d, dev, cins, dogum, gorev){
 function ilerlet(d, simdi){
   let n = Math.floor((simdi - d.tSon) / AY_MS);
   if (n <= 0) return 0;
-  if (n > 240) { d.tSon = simdi - 240*AY_MS; n = 240; }
-  for (let i=0;i<n;i++){ birAy(d); d.tSon += AY_MS; }
+  const y = d.yavas||1, en = 240*y; if (n > en) { d.tSon = simdi - en*AY_MS; n = en; }
+  for (let i=0;i<n;i++){ if (y === 1) birAy(d); else { emirDol(d); d.dilim = (d.dilim||0)+1; if (d.dilim >= y) { d.dilim = 0; birAy(d, true); } } d.tSon += AY_MS; }
   return n;
 }
-function birAy(d){
+// çevrim içi: yıllar yavaş akar, emir hakları aynı hızda dolar. Süren dünyada yıl ve kişiler olduğu gibi kalır
+function yavaslat(d, y){ if (d.yavas === y) return; d.yavas = y; d.dilim = 0; }
+function emirDol(d){ for (const id in d.karakterler) { const k = d.karakterler[id]; if (canli(k)) k.emir = Math.min(EMIR_MAX, (k.emir||0)+1); } }
+function ayKalan(d, simdi){ return Math.max(0, AY_MS*((d.yavas||1)-(d.dilim||0)) - (simdi - d.tSon)); }
+function birAy(d, emirsiz){
   d.ay++;
   const ks = Object.values(d.karakterler);
   const grup = {}, toprak = {}; for (const k of ks) if (canli(k)) (grup[k.devlet] = grup[k.devlet]||[]).push(k);
   for (const il in d.iller) { const s = d.iller[il].sahip; (toprak[s] = toprak[s]||[]).push(il); }
   // emir ve yaşam
-  for (const k of ks) { if (!canli(k)) continue; k.emir = Math.min(EMIR_MAX, (k.emir||0)+1);
+  for (const k of ks) { if (!canli(k)) continue; if (!emirsiz) k.emir = Math.min(EMIR_MAX, (k.emir||0)+1);
     const y = yas(d,k);
     let p = y < 45 ? 0.0006 : 0.0006 + Math.pow(y-45,2)*0.000045; if (y < 5) p = 0.003;
     if (Math.random() < p) olum(d, k, "eceliyle");
@@ -746,12 +750,12 @@ function karakterSec(d, oyuncu, kim){
 function kamu(d){ const ks = {}; for (const id in d.karakterler) { const k = d.karakterler[id]; ks[id] = k.oyuncu||k.sefer||k.olay ? Object.assign({}, k, {sefer:null, olay:null, oyuncu:k.oyuncu?{ad:k.oyuncu.ad}:null}) : k; }
   return {sunucu:d.sunucu, ad:d.ad, tarih:tarih(d), yilNow:d.yil + (d.ayBas+d.ay)/12, ay:d.ay, karakterler:ks, devletler:d.devletler, iller:d.iller, vaka:d.vaka.slice(0,80)}; }
 function ozel(d, oid, simdi){ const b = oyuncuKarakteri(d, oid), id = b ? b.id : null;
-  return {ayKalan:Math.max(0, AY_MS-((simdi||Date.now())-d.tSon)), teklifler:d.teklifler.filter(t=>t.durum==="bekliyor"&&id&&(t.karar===id||t.kimden===id)), mektup:(d.mektup[oid]||[]).slice(0,30), benim:id, kendim:b?Object.assign({}, b, {oyuncu:{ad:b.oyuncu.ad}}):null}; }
+  return {ayKalan:ayKalan(d, simdi||Date.now()), teklifler:d.teklifler.filter(t=>t.durum==="bekliyor"&&id&&(t.karar===id||t.kimden===id)), mektup:(d.mektup[oid]||[]).slice(0,30), benim:id, kendim:b?Object.assign({}, b, {oyuncu:{ad:b.oyuncu.ad}}):null}; }
 function birlestir(o, z){ const g = Object.assign({}, o, z); if (z.kendim) g.karakterler = Object.assign({}, o.karakterler, {[z.benim]:z.kendim}); delete g.kendim; return g; }
 function gorunum(d, oyuncuId){ return birlestir(kamu(d), ozel(d, oyuncuId)); }
 function ozet(d){ const ks = Object.values(d.karakterler); return {ad:d.ad, tarih:tarih(d), oyuncu:ks.filter(k=>canli(k)&&k.oyuncu).length, karakter:ks.filter(canli).length}; }
 
-const M = {kamu, ozel, birlestir, savasAyar, hata, vaka, mektup, KOKEN, YAPI, ELCI_BEDEL, gelir, imarDurum, elciDurum, OKYANUS, sinir, ISIM, rutbeler, cihanMi, AY_MS, EMIR_MAX, RUTBE, ESIK, BASLA_KOLAY, BASLA_KREDI, rutbeAd, ILLER, KOMSU, SUNUCULAR, DEVLET_TANIM, dunyaKur, ilerlet, birAy, eylem, gorunum, ozet, tarih, yas, unvan, canli, seferHedefleri, devletIlleri, oyuncuKarakteri};
+const M = {yavaslat, ayKalan, kamu, ozel, birlestir, savasAyar, hata, vaka, mektup, KOKEN, YAPI, ELCI_BEDEL, gelir, imarDurum, elciDurum, OKYANUS, sinir, ISIM, rutbeler, cihanMi, AY_MS, EMIR_MAX, RUTBE, ESIK, BASLA_KOLAY, BASLA_KREDI, rutbeAd, ILLER, KOMSU, SUNUCULAR, DEVLET_TANIM, dunyaKur, ilerlet, birAy, eylem, gorunum, ozet, tarih, yas, unvan, canli, seferHedefleri, devletIlleri, oyuncuKarakteri};
 kok.Mantik = M;
 if (typeof module !== "undefined" && module.exports) module.exports = M;
 })(typeof globalThis !== "undefined" ? globalThis : this);

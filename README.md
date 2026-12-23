@@ -16,3 +16,4 @@
 - `sunucu/` Cloudflare Worker (`derle.sh` → `worker.js`, `eski.js`): `dunya.js` on dünyayı ayrı ayrı Durable Object içinde tutar, hesap ve sıralama D1'dedir (`sema.sql`). `worker-govde.js` eski üç dünyanın kodudur. Denemeler: `test/motor.js`, `test/cevrim.js`, `test/yuk.js` (sunucu yerelde `wrangler dev` ile açılır).
 - Çevrim içi sunucunun kök adresi `www/index.html` içindeki `akinci-sunucu` alanındadır; boş bırakılırsa oyun yalnız tek kişilik çalışır. API anahtarlarını, veritabanı bağlantı bilgilerini veya özel imzalama dosyalarını istemciye ya da depoya koymayın.
 - **İmzasız Android paketi** iş akışı elle çalıştırıldığında API 36 için bir AAB üretir. Play'e yüklenebilir bir imzalı paket veya otomatik yayımlanan APK üretmez. Yayın imzası bu depodan ayrı yönetilmelidir.
+- Zaman: çevrim içi dünyalarda bir gerçek gün 3 oyun yılıdır (`YAVAS`, `sunucu/dunya.js`), emir hakkı 10 dakikada bir dolar; tek kişilikte 10 dakika bir oyun ayıdır.
