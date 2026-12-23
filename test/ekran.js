@@ -12,7 +12,8 @@ const NE = (process.env.NE||"savas1,savas2,savas3,denge").split(",");
   const gir = async p => { await p.waitForSelector("#adGir"); await p.fill("#adGir","Deneme Bey"); await p.click("#adTamam"); await p.waitForTimeout(900); await p.evaluate(()=>UI.modalKapat()); };
   // WebGL tuvalini resme çevirip çek: yazılım çiziminde ekran görüntüsü takılmaz
   const cek = async (p,ad)=>{ await p.evaluate(async()=>{ const c=document.getElementById("cv3"); document.querySelectorAll(".testres").forEach(e=>e.remove()); if(!c||!c.clientWidth&&c.style.position!=="fixed") return; Sahne3D.yenile(); const i=new Image(); i.className="testres"; i.src=c.toDataURL("image/jpeg",.93); await i.decode(); i.style.cssText=c.style.cssText; c.parentNode.insertBefore(i,c); c.style.visibility="hidden"; }); await cek0(p,ad); await p.evaluate(()=>{ const c=document.getElementById("cv3"); if(c) c.style.visibility=""; document.querySelectorAll(".testres").forEach(e=>e.remove()); }); };
-  const cek0 = async (p,ad)=>{ await p.bringToFront(); return p.screenshot({path:`ekran/${ad}.jpg`, type:"jpeg", quality:86, timeout:60000}); };
+  // yazılım çizimi yavaş kalırsa görüntü bir kez daha istenir; sayfa gerçekten donduysa ikinci deneme de düşer
+  const cek0 = async (p,ad)=>{ await p.bringToFront(); for (let i=0;;i++) try { return await p.screenshot({path:`ekran/${ad}.jpg`, type:"jpeg", quality:86, timeout:45000}); } catch(e) { const t0 = Date.now(); await p.evaluate(()=>new Promise(r=>setTimeout(r,50))); rapor.push({yavas:ad, yanit_ms:Date.now()-t0}); if (i>1) throw e; } };
   const isler = {
     async savas(k){
       const p = await ac(360,800,2.5); const t0 = Date.now(); await gir(p); rapor.push({acilis_ms:Date.now()-t0, uc:await p.evaluate(()=>window.Sahne3D&&Sahne3D.bilgi())});
