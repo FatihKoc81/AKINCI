@@ -17,3 +17,4 @@
 - Çevrim içi sunucunun kök adresi `www/index.html` içindeki `akinci-sunucu` alanındadır; boş bırakılırsa oyun yalnız tek kişilik çalışır. API anahtarlarını, veritabanı bağlantı bilgilerini veya özel imzalama dosyalarını istemciye ya da depoya koymayın.
 - **İmzasız Android paketi** iş akışı elle çalıştırıldığında API 36 için bir AAB üretir. Play'e yüklenebilir bir imzalı paket veya otomatik yayımlanan APK üretmez. Yayın imzası bu depodan ayrı yönetilmelidir.
 - Zaman: çevrim içi dünyalarda bir gerçek gün 3 oyun yılıdır (`YAVAS`, `sunucu/dunya.js`), emir hakkı 10 dakikada bir dolar; tek kişilikte 10 dakika bir oyun ayıdır.
+- Test APK'sı: `imzasiz-apk.yml` her zaman ayrı test uygulamasını derler (`com.fatihkoc.akinci.test`, "World of Empires Test", simgede TEST şeridi); Play sürümünün yanına kurulur. AAB `com.fatihkoc.akinci` kimliğiyle kalır.
