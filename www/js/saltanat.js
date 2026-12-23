@@ -33,7 +33,7 @@ const Yerel = {
 
 const Saltanat = (function(){
 const $ = id => document.getElementById(id), fmt = n => Math.floor(n).toLocaleString("tr-TR");
-let durum = {mod:null, sid:null, d:null, sekme:"harita", il:null, zam:null};
+let durum = {mod:null, sid:null, d:null, sekme:null, il:null, zam:null};
 const M = Mantik;
 
 // sunucu listesinde gösterilen kısa özet
@@ -158,7 +158,7 @@ function kSec(id){ const k = durum.d.karakterler[id], D = dev(k.devlet);
    <div class="stat">Savaş <span>${k.savas}/10</span></div><div class="stat">Siyaset <span>${k.siyaset}/10</span></div><div class="stat">Nüfuz <span>${Math.round(k.nufuz)}</span></div>
    <p style="font-size:13px">${k.gorev==="hukumdar"?"Devletin başısın: atama, azil, sancak, ferman ve sefer senin elinde.":k.gorev==="sehzade"?"Tahtın adaylarındansın. Nüfuz topla, sancağa çık; vakti gelince taht senin olabilir.":k.cins==="k"?"Harem ve divan entrikaları, siyasi evlilikler ve çocuklarının geleceği senin elinde.":"Divanda yüksel, seferlerde nam kazan."}</p>
    <button class="btn" id="kOnay">Bu karakterle oyna</button><button class="btn koyu" onclick="UI.modalKapat()">Vazgeç</button>`);
-  $("kOnay").onclick = async () => { UI.modalKapat(); try { const s = await emirVer({tur:"sec", kim:id}); UI.toast(s.mesaj, 1800); if (s.ok) { durum.sekme = "harita"; UI.git("saltanatOyun"); } else UI.yenile(); } catch(e){ UI.toast("Hata: "+e.message, 2000); } };
+  $("kOnay").onclick = async () => { UI.modalKapat(); try { const s = await emirVer({tur:"sec", kim:id}); UI.toast(s.mesaj, 1800); if (s.ok) { durum.sekme = null; UI.git("saltanatOyun"); } else UI.yenile(); } catch(e){ UI.toast("Hata: "+e.message, 2000); } };
 }
 
 /* ---------- oyun ---------- */
