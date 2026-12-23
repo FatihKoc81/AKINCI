@@ -1,0 +1,16 @@
+# Yalnız yerel ve otomatik denemeler için; gerçek sunucunun veritabanı kimliği buraya yazılmaz.
+name = "saltanat-sunucu"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+no_bundle = true
+rules = [{ type = "ESModule", globs = ["**/*.js"] }]
+[[d1_databases]]
+binding = "DB"
+database_name = "saltanat-db"
+database_id = "yerel"
+[[durable_objects.bindings]]
+name = "DUNYA"
+class_name = "Dunya"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Dunya"]

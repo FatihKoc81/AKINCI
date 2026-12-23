@@ -13,41 +13,6 @@ const SUNUCU_URL = (() => {
 
 const NADIR = {s:{ad:"Sıradan",renk:"#9aa3b5",y:1}, e:{ad:"Ender",renk:"#3d8fe0",y:2}, d:{ad:"Destansı",renk:"#a855f7",y:3}, f:{ad:"Efsanevi",renk:"#f2b33d",y:4}};
 
-// Birlik kartları
-const BIRLIK = {
-  solak:   {ad:"Solak Mızrakçı", resim:"u_solak",   n:"s", cls:"inf", enerji:2, can:150, hasar:12, menzil:20,  hiz:19, bekle:1.0, karsi:{cav:2.4}, r:9,  yetenek:"Süvariye karşı mızrak duvarı (×2,4)."},
-  yeniceri:{ad:"Yeniçeri",       resim:"u_yeniceri",n:"e", cls:"inf", enerji:3, can:200, hasar:17, menzil:20,  hiz:20, bekle:0.95,karsi:{cav:1.5,inf:1.2}, r:10, yetenek:"Kapıkulu askeri. Dayanıklı ve güçlü."},
-  akinci:  {ad:"Akıncı Okçu",    resim:"u_akinci",  n:"s", cls:"rng", enerji:3, can:85,  hasar:13, menzil:118, hiz:34, bekle:1.15,karsi:{inf:1.8}, r:9,  okcu:1, yetenek:"Atlı okçu. Piyadeye ölümcül (×1,8)."},
-  deli:    {ad:"Deli Süvari",    resim:"u_deli",    n:"d", cls:"cav", enerji:4, can:215, hasar:25, menzil:22,  hiz:52, bekle:1.0, karsi:{rng:2.3}, r:11, yetenek:"Kanatlı deliler. Okçuları dağıtır (×2,3)."},
-  top:     {ad:"Şahi Topu",      resim:"u_top",     n:"d", cls:"sie", enerji:5, can:210, hasar:44, menzil:150, hiz:12, bekle:2.7, karsi:{inf:1.3,kale:2.2}, r:12, okcu:1, gulle:1, alan:16, yetenek:"Kale yıkar (×2,2). Gülle çevresine de vurur."},
-  boru:    {ad:"Börü Akıncıları",resim:"u_boru",    n:"f", cls:"eli", enerji:6, can:330, hasar:31, menzil:22,  hiz:46, bekle:0.85,karsi:{}, r:12, yetenek:"Gök Börü'nün çocukları. Hızlı ve yıkıcı."}
-};
-// Güç kartları
-const GUC = {
-  sancak: {ad:"Sancak Emri",       resim:"g_sancak", n:"s", enerji:2, bekle:18, yetenek:"Otağ canını %10 onarır, birliklere kalkan verir."},
-  mehter: {ad:"Mehter Hücumu",     resim:"g_mehter", n:"e", enerji:3, bekle:20, yetenek:"8 sn boyunca tüm birlikler +%40 saldırı ve hız."},
-  ok:     {ad:"Ok Yağmuru",        resim:"g_ok",     n:"e", enerji:3, bekle:14, yetenek:"Seçili yoldaki düşmanlara ok yağdırır."},
-  buyruk: {ad:"Hükümdar Buyruğu",  resim:"g_buyruk", n:"f", enerji:5, bekle:28, yetenek:"En güçlü 5 düşmana yıldırım iner, düşman kalesi sarsılır."}
-};
-// Kahramanlar (komutan kartları)
-const KAHRAMAN = {
-  osman:   {ad:"Osman Gazi",            resim:"p_osman",    sinif:"h", n:"e", yetenek:"Kuruluş Ruhu: otağ canı +%20.",              b:{otag:.2}},
-  orhan:   {ad:"Orhan Gazi",            resim:"p_orhan",    sinif:"h", n:"e", yetenek:"Teşkilatçı: enerji dolumu +%12.",            b:{enerji:.12}},
-  murad:   {ad:"Murad Hüdavendigâr",    resim:"p_murad",    sinif:"h", n:"d", yetenek:"Kosova: piyade canı +%25.",                  b:{infCan:.25}},
-  yildirim:{ad:"Yıldırım Bayezid",      resim:"p_yildirim", sinif:"h", n:"d", yetenek:"Yıldırım: tüm birlikler +%18 hız.",          b:{hiz:.18}},
-  fatih:   {ad:"Fatih Sultan Mehmed",   resim:"p_fatih",    sinif:"h", n:"f", yetenek:"Fetih: Şahi Topu 1 enerji ucuz, top hasarı +%30.", b:{top:1}},
-  yavuz:   {ad:"Yavuz Sultan Selim",    resim:"p_yavuz",    sinif:"h", n:"f", yetenek:"Kılıç: tüm birliklerin saldırısı +%18.",     b:{hasar:.18}},
-  kanuni:  {ad:"Kanuni Sultan Süleyman",resim:"p_kanuni",   sinif:"h", n:"f", yetenek:"Kanun: savaşa +3 enerjiyle başla, en çok +1.", b:{basEnerji:3,maxEnerji:1}},
-  barbaros:{ad:"Barbaros Hayreddin",    resim:"p_barbaros", sinif:"k", n:"f", yetenek:"Deniz Kurdu: okçu ve top hasarı +%25.",      b:{okcu:.25}},
-  oruc:    {ad:"Oruç Reis",             resim:"p_oruc",     sinif:"k", n:"d", yetenek:"Akdeniz Aslanı: süvari canı +%25.",          b:{cavCan:.25}},
-  malkoc:  {ad:"Malkoçoğlu Bali Bey",   resim:"p_malkoc",   sinif:"k", n:"e", yetenek:"Akıncı Beyi: Akıncı ve Deli 1 enerji ucuz.",  b:{akinci:1}},
-  mihal:   {ad:"Köse Mihal",            resim:"p_mihal",    sinif:"k", n:"s", yetenek:"Gazi: düşman kulesi %35 zayıf.",            b:{kule:.35}},
-  mustafa: {ad:"Şehzade Mustafa",       resim:"p_mustafa",  sinif:"k", n:"d", yetenek:"Halkın Sevgilisi: zafer ödülü +%25, Deli +%20 hasar.", b:{odul:.25,deli:.2}},
-  kemal:   {ad:"Kemal Reis",            resim:"p_kemal",    sinif:"k", n:"e", yetenek:"Kadırga: okçu menzili +20.",                b:{menzil:20}},
-  edebali: {ad:"Şeyh Edebali",          resim:"p_edebali",  sinif:"b", n:"d", yetenek:"Bilgelik: güç kartı bekleme süresi -%30.",    b:{gucBekle:.3}},
-  halil:   {ad:"Çandarlı Halil Paşa",   resim:"p_halil",    sinif:"b", n:"e", yetenek:"Vezir: zafer altını +%30.",                 b:{odul:.3}},
-  piri:    {ad:"Piri Reis",             resim:"p_piri",     sinif:"b", n:"d", yetenek:"Haritacı: kendi kulen +%40 hasar.",         b:{bizKule:.4}}
-};
 const SINIF = {h:"Hükümdarlar", k:"Komutanlar", b:"Bilginler"};
 
 const SEVIYE_KOPYA = [0,2,4,8,12,20,30,50,80,120];
@@ -115,12 +80,7 @@ function gorevSifirla(){
 }
 function gorevArt(id, n){ gorevSifirla(); P.gorev.ilerle[id] = (P.gorev.ilerle[id]||0) + (n||1); }
 function gorevAyarla(id, v){ P.gorev.ilerle[id] = Math.max(P.gorev.ilerle[id]||0, v); }
-function carpanlar(){
-  const b = P.bina, h = KAHRAMAN[P.deste.kahraman] || KAHRAMAN.osman, hb = h.b, hs = (P.kartlar[P.deste.kahraman]||{sv:1}).sv;
-  return {can:1+(b.kisla-1)*.04, hasar:1+(b.atolye-1)*.04, otag:1+(b.karargah-1)*.06 + (hb.otag||0) + (hs-1)*.03,
-    maxEnerji:10 + Math.floor(b.saray/3) + (hb.maxEnerji||0), basEnerji:4 + (hb.basEnerji||0), enerjiHiz:1 + (hb.enerji||0),
-    altin:1+(b.hazine-1)*.08 + (hb.odul||0), gelistirIndirim:1-(b.akademi-1)*.05, h:hb};
-}
+const carpanlar = () => Motor.carpan(Motor.ordu(P));   // hesap motor.js içinde: sunucu da aynısını kullanır
 /* Kabartma simgeler (www/img/ui) */
 function Sim(ad, stil){ return `<img class="sm" src="img/ui/i_${ad}.webp" alt=""${stil?` style="${stil}"`:""}>`; }
 function Yildiz(dolu, toplam){ let s = ""; for (let i=0;i<Math.max(dolu,toplam||0);i++) s += i<dolu ? Sim("yildiz") : `<img class="sm bos_" src="img/ui/i_yildiz.webp" alt="">`; return s; }

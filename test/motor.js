@@ -1,0 +1,11 @@
+// Savaş motoru aynı hamlelerle aynı sonucu veriyor mu, hileli günlük reddediliyor mu: node test/motor.js
+const {Motor, BIRLIK} = require("../www/js/motor.js"); let n = 0; const de = (a,m)=>{ n++; if (!a) { console.error("HATA: "+m); process.exitCode = 1; } };
+let zafer = 0, ms = 0, enUzun = 0, kayit = 0; const N = 60;
+for (let i=0;i<N;i++) { const c = {can:500+i*25, guc:.8+(i%9)*.2, kale:i%2, deniz:i%7===0, arazi:i%5===0?"kar":"", vakit:["","gece","yagmur"][i%3], bizCanCarpan:1};
+  const ord = Motor.ordu({deste:{birlik:["solak","yeniceri","akinci",i%2?"top":"deli"],guc:["ok",["mehter","sancak","buyruk"][i%3]],kahraman:["fatih","kanuni","osman","malkoc"][i%4]}, kartlar:{solak:{sv:1+i%10},ok:{sv:3}}, bina:{kisla:1+i%10,saray:9}});
+  const G = Motor.kur(c, ord, i*7919), r = Math.random; let b = 0; while (!G.bitti) { if ((b += Motor.ADIM) > .9) { b = 0; const k = ord.deste.birlik[r()*4|0]; if (r()<.15) Motor.guc(G, ord.deste.guc[r()*2|0], r()*3|0); else Motor.cikar(G, k, r()*3|0); } Motor.adim(G); }
+  const J = JSON.parse(JSON.stringify({c,ord:Motor.ordu(ord),log:G.log})), t0 = performance.now(), s = Motor.oynat(J.c, J.ord, i*7919, J.log); ms += performance.now()-t0; enUzun = Math.max(enUzun, performance.now()-t0); kayit = Math.max(kayit, JSON.stringify(G.log).length);
+  de(s && s.zafer===G.zafer && s.oran===Math.max(0,G.pCan/G.pMax) && s.sure===G.t, "tekrar farklı çıktı "+i); zafer += G.zafer;
+  if (G.log.length>4) { const h = J.log.slice(); h.splice(2,0,[h[1][0],"boru",1]); de(Motor.oynat(J.c,J.ord,i*7919,h)===null, "destede olmayan birlik kabul edildi"); const g = J.log.slice(); for (let q=0;q<9;q++) g.unshift([0,"yeniceri",1]); de(Motor.oynat(J.c,J.ord,i*7919,g)===null, "enerjisiz birlik kabul edildi"); } }
+const o = Motor.ordu({deste:{birlik:["constructor","solak"],guc:"x",kahraman:"__proto__"},kartlar:{solak:{sv:999}},bina:{kisla:1e9,saray:-4,atolye:"NaN"}}); de(o.kartlar.solak.sv===10&&o.bina.kisla===10&&o.bina.saray===1&&o.bina.atolye===1&&o.deste.kahraman==="osman"&&o.deste.birlik.length===1, "ordu sınırları"); de(Motor.oynat({can:500,guc:1},o,1,[[0,"hasOwnProperty",1]])===null&&Motor.oynat({can:500,guc:1},o,1,"x")===null, "bozuk günlük");
+console.log(`${n} denetim, ${zafer}/${N} zafer, tekrar ortalama ${(ms/N).toFixed(1)} ms, en uzun ${enUzun.toFixed(0)} ms, günlük en çok ${kayit} bayt`);

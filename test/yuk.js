@@ -1,0 +1,8 @@
+// Yük ölçümü: node test/yuk.js http://localhost:8787
+const U = process.argv[2]; const ist = async (yol,o,g)=>{ const t = performance.now(), r = await fetch(U+yol, {method:g?"POST":"GET", headers:{"Content-Type":"application/json", ...(o?{"X-Oyuncu":o.id+":"+o.anahtar}:{})}, body:g?JSON.stringify(g):undefined}), m = await r.text(); return {ms:performance.now()-t, b:m.length, j:JSON.parse(m), s:r.status}; };
+const oz = l=>{ l.sort((a,b)=>a.ms-b.ms); return `ortalama ${(l.reduce((t,x)=>t+x.ms,0)/l.length).toFixed(1)} ms, %95 ${l[l.length*.95|0].ms.toFixed(1)} ms, ${(l.reduce((t,x)=>t+x.b,0)/l.length/1024).toFixed(0)} KB`; };
+(async()=>{ const os = []; for (let i=0;i<4;i++) os.push((await ist("/api/v2/kayit",null,{ad:"Yük "+i})).j); if (!os.every(o=>o.id)) throw new Error("kayıt olmadı");
+  const ilk = []; for (const s of ["s1","s4","s6","s7","s8","s10"]) ilk.push(await ist("/api/v2/dunya?s="+s, os[0])); console.log("ilk açılış:", oz(ilk));
+  const tam = [], ayni = [], em = []; let v; for (const o of os) { const d = await ist("/api/v2/dunya?s=s7",o); const dv = Object.keys(d.j.dunya.devletler)[os.indexOf(o)*7]; em.push(await ist("/api/v2/emir",o,{s:"s7",e:{tur:"kariyer",devlet:dv,rutbe:3,ad:"Yük"}})); for (let i=0;i<30;i++) { const x = await ist("/api/v2/dunya?s=s7",o); tam.push(x); v = x.j.v; } for (let i=0;i<30;i++) ayni.push(await ist("/api/v2/dunya?s=s7&v="+v,o)); for (let i=0;i<20;i++) em.push(await ist("/api/v2/emir",o,{s:"s7",e:{tur:"arz"}})); }
+  console.log("dünyayı al:", oz(tam)); console.log("değişmedi:", oz(ayni)); console.log("emir:", oz(em)); if ([...tam,...ayni,...em].some(x=>x.s!==200)) process.exitCode = 1;
+  for (const o of os) await ist("/api/v2/hesapsil",o,{s:["s7"]}); })().catch(e=>{ console.error(e); process.exit(1); });
