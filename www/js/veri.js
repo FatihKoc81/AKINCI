@@ -47,7 +47,7 @@ const BINA = {
 function binaFiyat(sv){ return {altin:600*sv*sv, elmas:sv>=3?20*sv:0}; }
 
 const GOREV = {
-  gunluk:[{id:"g_zafer",ad:"3 savaş kazan",hedef:3,altin:500,elmas:30},{id:"g_gelistir",ad:"2 kart geliştir",hedef:2,altin:800,elmas:40},{id:"g_sandik",ad:"Pazar'dan 1 sandık aç",hedef:1,altin:500,elmas:30},{id:"g_saltanat",ad:"Saltanat dünyasında 3 emir ver",hedef:3,altin:600,elmas:40}],
+  gunluk:[{id:"g_zafer",ad:"3 savaş kazan",hedef:3,altin:500,elmas:30},{id:"g_gelistir",ad:"2 kart geliştir",hedef:2,altin:800,elmas:40},{id:"g_sandik",ad:"Pazar'dan 1 sandık aç",hedef:1,altin:500,elmas:30},{id:"g_saltanat",ad:"Cihan'da 3 emir ver",hedef:3,altin:600,elmas:40}],
   haftalik:[{id:"h_zafer",ad:"15 savaş kazan",hedef:15,altin:3000,elmas:150},{id:"h_sefer",ad:"3 sefer aşaması geç",hedef:3,altin:2500,elmas:120},{id:"h_bina",ad:"Başkentte 2 bina yükselt",hedef:2,altin:2000,elmas:100}],
   basarim:[{id:"b_ilk",ad:"İlk zaferini kazan",hedef:1,altin:500,elmas:50},{id:"b_istanbul",ad:"İstanbul'u fethet",hedef:1,altin:5000,elmas:300},{id:"b_kahraman",ad:"8 kahraman topla",hedef:8,altin:3000,elmas:200},{id:"b_yildiz",ad:"Seferde 30 yıldız topla",hedef:30,altin:8000,elmas:500},{id:"b_seviye",ad:"Bir kartı 6. seviyeye çıkar",hedef:1,altin:4000,elmas:250}]
 };

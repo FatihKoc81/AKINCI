@@ -201,12 +201,12 @@ function birlik(d,k,D){
    <div class="emirKart ${sav?"savas":""}"><div class="muhur">${Sim(sav?"kilic":"ferman")}</div><div class="ust-y">${r==null?"BUGÜN SARAYDA":e.tur==="sefer"?"HÜKÜMDARIN EMRİ":"KOMUTANININ EMRİ"}</div><h4>${eBas}</h4><p>${eMet}</p>
      ${E&&!sav?`<div class="kazanc"><span>Tutma ihtimali <b>${S("emir")}</b></span>${E[5]?`<span>İtibar <b>+${E[5]}</b></span>`:`<span>Nüfuz <b>+3</b></span>`}${E[6]?`<span>Akçe <b>+${E[6]}</b></span>`:""}</div>`:""}
      <button class="btn" data-a="blk:emir" ${k.emir<(sav?2:1)?"disabled":""}>${sav?`${Sim("kilic")} Savaşa katıl (2 emir)`:"Emri yerine getir (1 emir)"}</button><button class="duzBtn" data-a="blk:baska">Başka bir iş iste (memnuniyet -4)</button></div>
-   ${ust.length>1?`<div class="bolum">Emir zinciri</div><div class="zincir">${ust.map((c,i)=>`${i?`<i>${Sim("geri")}</i>`:""}<button ${c.birlikten||c===k?"disabled":`data-a="kisi:${c.id}"`}>${yuz(c,54)}<b>${c===k?"Sen":c.ad}</b><small>${c===kom?kisiUn(b.kom,k):unvanOf(c)}</small></button>`).join("")}</div>`:""}
+   ${ust.length>1?`<div class="bolum">Emir zinciri</div><div class="zincir">${ust.map((c,i)=>`${i?`<i>${Sim("geri")}</i>`:""}<button ${c.birlikten||c===k?"disabled":`data-a="kisi:${c.id}"`}>${yuz(c,ust.length>4?46:54)}<b>${c===k?"Sen":c.ad}</b><small>${c===kom?kisiUn(b.kom,k):unvanOf(c)}</small></button>`).join("")}</div>`:""}
    <div class="bolum">${r==null||b.kom.id===D.hukumdar?"Hükümdarın":"Komutanın"}: ${kom.ad}</div>
    <div class="satir dik"><div class="ikili">${yuz(kom,64)}<div class="bilgi"><div class="alt">${kisiUn(b.kom,k)}</div>${olcek(b.kom.mem, "Senden memnuniyeti "+b.kom.mem)}<div class="alt">${b.kom.mem>=80?"Terfini kendi eliyle yazar, eşiğin düşer.":b.kom.mem>=40?"Terfi zamanı gelince seni önerir.":"Seni terfiye önermiyor. Önce gözüne gir."}</div></div></div>
      <div class="hamleler">${h("gorus","Gözüne gir","ihtimal "+S("gorus"))}${k.rutbe!=null?`<button class="hamle" data-a="hizmet:hediye" ${(k.kese||0)<hed||!var1?"disabled":""}><b>Hediye sun</b><small>${hed} akçe</small></button>`:""}${b.kom.id!==D.hukumdar?h("sikayet","Şikâyet et",b.kom.mem<45?"ihtimal "+S("sikayet"):"aranız bozulursa",b.kom.mem<45,"kz"):""}</div></div>
    <div class="bolum">Yakınındakiler</div>
-   ${b.yol.map((y,i)=>{ const c = kisiOf(y,k); return `<div class="satir dik"><div class="ikili">${yuz(c,50)}<div class="bilgi"><div class="bas">${c.ad}</div><div class="alt">${kisiUn(y,k)}${y.dost>=50?" • senin adamın":""}</div>${olcek(y.dost,"Dostluk "+y.dost, y.dost>=50?"iyi":"")}</div></div>
+   ${b.yol.map((y,i)=>{ const c = kisiOf(y,k); return `<div class="satir dik"><div class="ikili">${yuz(c,50)}<div class="bilgi"><div class="bas">${c.ad}</div><div class="alt">${kisiUn(y,k)}${y.dost>=50?" • senin adamın":""}</div>${olcek(y.dost,"Dostluk "+y.dost, y.dost>=50?"iyi":"altin")}</div></div>
      <div class="hamleler">${h("yakin:"+i,"Yanına çek","dostluk artar")}${h("omuz:"+i,"Birlikte talim","itibar, savaş")}${h("destek:"+i,"Seni övsün",y.dost>=50?"komutana":"dostluk 50 ister",y.dost>=50)}</div></div>`; }).join("")}
    ${oy.length?`<div class="bolum">Aynı saftaki oyuncular</div>${oy.map(c=>kisiSatir(c,`<button class="kbtn gr" data-a="kisi:${c.id}">Aç</button>`)).join("")}`:""}
    <div class="bolum">Rakibin: ${rak.ad}</div>
@@ -335,7 +335,7 @@ function hanedan(d,k,D){
   const cocuk = Object.values(ks).filter(c=>c.baba===k.id||c.anne===k.id).sort((a,b)=>a.dogum-b.dogum);
   const esler = k.es.map(e=>ks[e]).filter(Boolean);
   const kisa = c => `<div class="satir" style="padding:7px">${yuz(c,40)}<div class="bilgi"><div class="bas" style="font-size:14px">${c.ad}${canli(c)?"":""}</div><div class="alt">${unvanOf(c)} • ${canli(c)?yas(c)+" yaş":"vefat"}${c.es&&c.es.length?" • evli":""}</div></div>
-    ${canli(c)&&(c.baba===k.id||c.anne===k.id)&&yas(c)>=15&&!(c.cins==="k"&&c.es.some(e=>canli(ks[e])))?`<button class="kbtn gr" data-a="evlilik:${c.id}">Evlendir</button>`:""}</div>`;
+    ${canli(c)&&(c.baba===k.id||c.anne===k.id)&&yas(c)>=18&&!(c.cins==="k"&&c.es.some(e=>canli(ks[e])))?`<button class="kbtn gr" data-a="evlilik:${c.id}">Evlendir</button>`:""}</div>`;
   return `<div class="bolum">Ebeveynler</div>${[baba,anne].filter(Boolean).map(kisa).join("")||`<p class="bos" style="padding:6px">Kayıt yok.</p>`}
    <div class="bolum">Sen ve eşlerin</div>${kisa(k).replace(/<button[^>]*>Evlendir<\/button>/,"")}<div class="agac">${esler.map(kisa).join("")||`<p class="bos" style="padding:6px">Henüz evli değilsin.</p>`}</div>
    ${!(k.cins==="k"&&esler.some(canli))?`<button class="btn mavi" data-a="evlilik:${k.id}">${Sim('yuzuk')} Siyasi evlilik teklif et (1)</button>`:""}
@@ -344,7 +344,7 @@ function hanedan(d,k,D){
 }
 function evlilikSec(kimin){
   const d = durum.d, kc = d.karakterler[kimin];
-  const aday = Object.values(d.karakterler).filter(c=>canli(c)&&c.cins!==kc.cins&&yas(c)>=15&&yas(c)<=50&&!(c.cins==="k"&&c.es.some(e=>canli(d.karakterler[e])))&&c.id!==kimin&&c.baba!==kc.baba)
+  const aday = Object.values(d.karakterler).filter(c=>canli(c)&&c.cins!==kc.cins&&yas(c)>=18&&yas(c)<=50&&!(c.cins==="k"&&c.es.some(e=>canli(d.karakterler[e])))&&c.id!==kimin&&c.baba!==kc.baba)
     .sort((a,b)=>(dev(b.devlet).hukumdar===b.baba||b.gorev==="sehzade"?20:0)+b.nufuz-((dev(a.devlet).hukumdar===a.baba||a.gorev==="sehzade"?20:0)+a.nufuz)).slice(0,40);
   UI.modal(`<h3>Eş adayı seç</h3><p>${kc.ad} için. Başka devletten bir eş, on yıllık ittifak getirir.</p>
    <div class="secim">${aday.map(c=>`<button data-a="evlen:${kimin}:${c.id}">${yuz(c,38)}<div><b>${c.ad}</b><div style="font-size:12px;color:var(--soluk)">${unvanOf(c)} • ${dev(c.devlet).ad} • ${yas(c)} yaş${c.oyuncu?" • oyuncu":""}</div></div></button>`).join("")||`<p class="bos">Uygun aday yok.</p>`}</div>

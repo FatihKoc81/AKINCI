@@ -243,7 +243,7 @@ function birAy(d, emirsiz){
     if (k.gorev==="sehzade" && k.il) k.nufuz = Math.min(100, k.nufuz + 0.6);
   }
   // doğumlar
-  for (const k of ks) { if (!canli(k) || k.cins!=="k") continue; const y = yas(d,k); if (y<16||y>42) continue;
+  for (const k of ks) { if (!canli(k) || k.cins!=="k") continue; const y = yas(d,k); if (y<18||y>42) continue;
     const es = k.es.map(e=>d.karakterler[e]).find(canli); if (!es) continue;
     const ED = d.devletler[es.devlet]; const ebeveyn = es.baba && d.karakterler[es.baba];
     const onemli = es.oyuncu || k.oyuncu || es.portre || (ED && ED.hukumdar===es.id) || (ebeveyn && ED && ED.hukumdar===ebeveyn.id);
@@ -366,7 +366,7 @@ function ilDegis(d, il, yeniSahip, metin){
   for (const c of Object.values(d.karakterler)) if (canli(c)&&c.oyuncu&&c.devlet===eski) mektup(d, c.oyuncu.id, `${ILLER[il].ad} düşman eline geçti!`);
 }
 function yzEvlilik(d){
-  const bekar = Object.values(d.karakterler).filter(c=>canli(c)&&!c.oyuncu&&!c.es.some(e=>canli(d.karakterler[e]))&&yas(d,c)>=16&&yas(d,c)<=45);
+  const bekar = Object.values(d.karakterler).filter(c=>canli(c)&&!c.oyuncu&&!c.es.some(e=>canli(d.karakterler[e]))&&yas(d,c)>=18&&yas(d,c)<=45);
   const e = bekar.filter(c=>c.cins==="e"), k = bekar.filter(c=>c.cins==="k");
   if (!e.length || !k.length) return;
   const a = sec(e); const b = k.sort((x,y)=>(x.devlet===a.devlet?0:1)-(y.devlet===a.devlet?0:1) + rnd(-1,1))[0];
@@ -703,7 +703,7 @@ function emir(d, oyuncu, e, simdi){
     case "evlilik": { const kimin = e.kimin ? d.karakterler[e.kimin] : k;
       if (!kimin || !canli(kimin) || (kimin.id!==k.id && kimin.baba!==k.id && kimin.anne!==k.id)) return hata("Yalnız kendini ya da çocuğunu evlendirebilirsin.");
       if (!hedef || !canli(hedef) || hedef.cins===kimin.cins) return hata("Geçersiz eş adayı.");
-      if (yas(d,kimin)<15 || yas(d,hedef)<15) return hata("Evlilik için yaş küçük.");
+      if (yas(d,kimin)<18 || yas(d,hedef)<18) return hata("Evlilik için yaş küçük.");
       if (hedef.es.some(x=>canli(d.karakterler[x])) && hedef.cins==="k") return hata("Aday zaten evli.");
       if (kimin.es.some(x=>canli(d.karakterler[x])) && kimin.cins==="k") return hata("Zaten evli.");
       if (d.teklifler.some(t=>t.kime===hedef.id&&t.durum==="bekliyor")) return hata("Bu adaya bekleyen bir teklif var.");
