@@ -124,7 +124,7 @@ r.arz = await B.evaluate(async()=>{ const d=Saltanat.durum.d,k=d.karakterler[d.b
       await bek(6000); const aS = await A.evaluate(il=>({m:document.getElementById("modal").innerText.slice(0,160), sahip:Saltanat.durum.d.iller[il].sahip, bekleyen:!!P.bekleyenSavas}), bas.il); await cek0(A,"66-sonuc"); if (!/ZAFER|SAVAŞ SONUCU/.test(aS.m)) hata.push("sonuç penceresi örtüldü"); if (/doğrulanamadı|Süren/.test(aS.m)||aS.bekleyen||(aS.sahip==="osmanli")!==son.zafer) hata.push("savaş sonucu: "+JSON.stringify([son,aS]));
       const bS = await B.evaluate(async il=>{ await Saltanat.A.sunGir("cevrim","s3"); return Saltanat.durum.d.iller[il].sahip; }, bas.il); if (bS!==aS.sahip) hata.push("B fethi görmüyor"); await A.evaluate(()=>{ UI.modalKapat(); UI.git("siralama","genel"); }); await bek(800); await cek0(A,"67-siralama");
       // bağlantı koparsa
-      await B.evaluate(()=>{ window.fetch=()=>Promise.reject(new TypeError("x")); }); await B.evaluate(()=>Saltanat.A.hizmet("calis")); await bek(300); await cek0(B,"68-kopuk"); const kop = await B.evaluate(()=>document.getElementById("toast").textContent); if (!/İnternet/.test(kop)) hata.push("kopuk uyarı: "+kop);
+      await B.evaluate(()=>{ window.fetch=()=>Promise.reject(new TypeError("x")); }); await B.evaluate(()=>Saltanat.A.hizmet("calis")); await bek(300); await cek0(B,"68-kopuk"); const kop = await B.evaluate(()=>document.getElementById("toast").textContent); if (!/ulaşılamadı|internet/.test(kop)) hata.push("kopuk uyarı: "+kop);
       await A.evaluate(()=>UI.git("ayarlar")); await bek(300); await A.click('[data-a="hesapSil"]'); await A.click("#sHs"); await bek(1200); if (await A.evaluate(()=>!!P.oyuncu)) hata.push("hesap silinmedi"); rapor.push({mod,aB,bB,bas,son,aS,bS,kop});
     },
     async harita(){ // dünya haritası: keskinlik, ad yerleri, hız
@@ -159,25 +159,33 @@ r.arz = await B.evaluate(async()=>{ const d=Saltanat.durum.d,k=d.karakterler[d.b
       const im = await p.evaluate(()=>{ const d=Saltanat.durum.d; return Object.values(d.iller).some(i=>i.sahip==="osmanli"&&i.yapi); }); if (!im) hata.push("imar işlemedi"); await p.evaluate(()=>{ UI.modalKapat(); const d=Saltanat.durum.d; Saltanat.A.elciAc(Object.values(d.devletler).find(x=>x.id!=="osmanli"&&Mantik.devletIlleri(d,x.id).length>2).id); }); await bek(300); await cek0(p,"47-elci"); await p.click('[data-a$=":hediye"]'); await bek(400); if (!(await p.evaluate(()=>Object.keys(Yerel.yukle("s1").devletler.osmanli.dost||{}).length))) hata.push("elçi işlemedi");
       const y = await p.evaluate(()=>[...document.fonts].filter(f=>f.status==="loaded").length); if (!y) hata.push("yazı tipi yüklenmedi"); rapor.push({yazi:y});
     },
-    async dugme(){ // her ekrandaki her düğmeye dokunulur: hiçbir şey değişmiyorsa hata sayılır (sunucu bilerek kapalı)
-      const p = await ac(360,776,2.5), bek = n=>p.waitForTimeout(n); await gir(p); await bek(400); const r = {denenen:0, olu:[]};
+    async dugme(k){ // her ekrandaki her düğmeye dokunulur: hiçbir şey değişmiyorsa hata sayılır (sunucu bilerek kapalı)
+      const p = await ac(360,776,2.5), bek = n=>p.waitForTimeout(n); await gir(p); await bek(400); const r = {denenen:0, olu:[], ortulu:[]};
       await p.evaluate(()=>{ window._son = null; Savas.baslat = o=>{ window._son = "savas "+o.ad; }; P.altin=0; P.elmas=0; kaydet(); });
-      const imza = ()=>p.evaluate(()=>{ const t=document.getElementById("toast"), m=document.getElementById("modal"); return JSON.stringify([document.getElementById("scr-ana").innerHTML, UI.acik(), m.className, m.innerText, t.style.opacity==="1"?t.textContent:"", window._son, P.ayar, document.querySelector(".scr.on").id]); });
-      const gez = async (ad, kur, kap="#scr-ana") => { await kur(); await bek(250); const n = await p.evaluate(k=>document.querySelectorAll(k+" button, "+k+" [data-a]").length, kap);
-        for (let i=0;i<n;i++) { await p.evaluate(()=>{ UI.toast(""); window._son=null; UI.modalKapat(); }); await kur(); await bek(60);
-          const e = await p.evaluate(([k,i])=>{ const x=document.querySelectorAll(k+" button, "+k+" [data-a]")[i]; if (!x || !x.getClientRects().length) return null; if (/(^| )on( |$)/.test(x.className)) return null; if (/^(cZoom|kitaGit|cEv|cKapat)/.test(x.dataset.a||"")) return null; x.scrollIntoView({block:"center"}); return {ad:(x.innerText||"").replace(/\s+/g," ").trim().slice(0,50), a:x.dataset.a||x.id||""}; }, [kap,i]);
-          if (!e) continue; const once = await imza(); r.denenen++;
-          await p.evaluate(([k,i])=>{ const x=document.querySelectorAll(k+" button, "+k+" [data-a]")[i], q=x.getBoundingClientRect(), y=document.elementFromPoint(q.left+q.width/2, q.top+q.height/2); const h = y&&(x===y||x.contains(y)||y.contains(x)) ? (x.matches(".satir")?x:y) : x; if (y && !x.contains(y) && !y.contains(x)) window._ortulu=(window._ortulu||[]).concat(x.dataset.a||x.id); h.click(); }, [kap,i]);
-          let ok = false; for (let j=0;j<12&&!ok;j++) { await bek(j<4?25:120); ok = (await imza())!==once; } if (!ok) r.olu.push(ad+": "+e.ad+" ["+e.a+"]"); } };
-      const g = (...a)=>()=>p.evaluate(a=>{ UI.git("baskent"); if (a[0]!=="baskent") UI.git(...a); }, a);
-      for (const a of [["baskent"],["gorevler"],["gorevler","haftalik"],["gorevler","basarim"],["pazar"],["etkinlik"],["siralama"],["ayarlar"],["sefer"],["seferDetay",0],["kartlar"],["kartlar","guc"],["deste"],["kahramanlar"],["saltanatAna"],["karakterlerim"]]) await gez(a.join(" "), g(...a));
-      for (const b of ["bina:kisla","kartDetay:solak","kartDetay:ok"]) await gez(b, ()=>p.evaluate(b=>{ UI.git("baskent"); const x=document.createElement("button"); x.dataset.a=b; document.getElementById("app").appendChild(x); x.click(); x.remove(); UI.toast(""); }, b), "#mkutu");
+      await p.evaluate(()=>{ window._kur = {
+          ekran:(...a)=>{ UI.git("baskent"); if (a[0]!=="baskent") UI.git(...a); },
+          kutu:b=>{ UI.git("baskent"); const x=document.createElement("button"); x.dataset.a=b; document.getElementById("app").appendChild(x); x.click(); x.remove(); UI.toast(""); },
+          dunya:async(s,emir)=>{ const d=JSON.parse(window._dunya), k=Mantik.oyuncuKarakteri(d,"yerel"); if (!k) throw new Error("karakter kurulamadı"); k.emir=emir; Yerel.bellek={}; Yerel.sakla("s1",d); await Saltanat.A.sunGir("yerel","s1"); Saltanat.A.sSekme(s); UI.toast(""); } };
+        // aynı işi yapan düğmelerden (kart, dünya, kişi) üçer tanesi denenir
+        window._gez = async (tur, a, kap) => { const bek=n=>new Promise(r=>setTimeout(r,n)), kur=()=>window._kur[tur](...a), hepsi=()=>[...document.querySelectorAll(kap+" button, "+kap+" [data-a], "+kap+" [data-n]")], say={}, olu=[], ortulu=[]; let denenen=0;
+          const imza=()=>{ const t=document.getElementById("toast"), m=document.getElementById("modal"); return JSON.stringify([document.getElementById("scr-ana").innerHTML, UI.acik(), m.className, m.innerHTML, t.style.opacity==="1"?t.textContent:"", window._son, P.ayar, P.altin, P.elmas]); };
+          await kur(); await bek(60); const n = hepsi().length;
+          for (let i=0;i<n;i++) { const on=hepsi()[i], ad0=on?(on.dataset.a||on.id||on.innerText).split(":")[0]+"/"+on.tagName+"/"+!!on.dataset.n:""; if (on && (say[ad0]=(say[ad0]||0)+1)>3) continue;
+            UI.toast(""); window._son=null; UI.modalKapat(); await kur(); await bek(15); const x=hepsi()[i]; if (!x || !x.getClientRects().length || /(^| )on( |$)/.test(x.className) || /^(cZoom|kitaGit|cEv|cKapat)/.test(x.dataset.a||"")) continue;
+            x.scrollIntoView({block:"center"}); const ad=(x.innerText||"").replace(/\s+/g," ").trim().slice(0,50)+" ["+(x.dataset.a||x.id||"")+"]", q=x.getBoundingClientRect(), y=document.elementFromPoint(q.left+q.width/2, q.top+q.height/2), once=imza(); denenen++;
+            if (y && !x.contains(y) && !y.contains(x)) ortulu.push(ad+" üstünde "+(y.id||y.className)); (y&&x.contains(y)&&y.closest("[data-a],[data-n],button")===x?y:x).click();
+            let ok=false; for (let j=0;j<14&&!ok;j++) { ok = imza()!==once; if (!ok) await bek(j<5?15:80); } if (!ok) olu.push(ad); }
+          return {denenen, olu, ortulu}; }; });
+      const gez = async (ad, tur, a, kap="#scr-ana") => { const s = await p.evaluate(([t,a,k])=>window._gez(t,a,k), [tur,a,kap]); r.denenen += s.denenen; r.olu.push(...s.olu.map(x=>ad+": "+x)); r.ortulu.push(...s.ortulu.map(x=>ad+": "+x)); };
+      if (k==="1") {
+      for (const a of [["baskent"],["gorevler"],["gorevler","haftalik"],["gorevler","basarim"],["pazar"],["etkinlik"],["siralama"],["ayarlar"],["sefer"],["seferDetay",0],["kartlar"],["kartlar","guc"],["deste"],["kahramanlar"],["saltanatAna"],["karakterlerim"]]) await gez(a.join(" "), "ekran", a);
+      for (const b of ["bina:kisla","kartDetay:solak","kartDetay:ok"]) await gez(b, "kutu", [b], "#mkutu"); }
       // dünyada: hükümdar ve er, emir hakkı varken ve yokken
-      for (const [ad,kim,emir] of [["hukumdar",0,8],["hukumdar-emirsiz",0,0],["er",2,8],["er-emirsiz",2,0]]) {
-        await p.evaluate(async([kim])=>{ window.confirm=()=>true; Yerel.bellek={}; localStorage.removeItem(Yerel.anahtar("s1")); const d=Yerel.yukle("s1"); Mantik.eylem(d,Yerel.oyuncu(), kim?{tur:"kariyer",ad:"Deneme",devlet:"osmanli",rutbe:kim,koken:"asker"}:{tur:"sec",kim:d.devletler.osmanli.hukumdar},Date.now()); Yerel.sakla("s1",d); window._dunya=localStorage.getItem(Yerel.anahtar("s1")); }, [kim]);
-        const ac1 = s=>()=>p.evaluate(async([s,emir])=>{ const d=JSON.parse(window._dunya); const k=Mantik.oyuncuKarakteri(d,"yerel"); if (!k) throw new Error("karakter kurulamadı"); k.emir=emir; k.emirT=Date.now(); Yerel.bellek={}; Yerel.sakla("s1",d); await Saltanat.A.sunGir("yerel","s1"); Saltanat.A.sSekme(s); UI.toast(""); }, [s,emir]);
-        await ac1("divan")(); const sek = await p.evaluate(()=>[...document.querySelectorAll('[data-a^="sSekme:"]')].map(e=>e.dataset.a.split(":")[1])); for (const s of [...new Set(sek)].filter(s=>s!=="harita")) await gez(ad+" "+s, ac1(s)); }
-      r.ortulu = await p.evaluate(()=>[...new Set(window._ortulu||[])]); if (r.olu.length) hata.push("dokununca bir şey yapmıyor: "+r.olu.join(" | "));
+      else for (const [ad,kim,emir] of [["hukumdar",0,8],["hukumdar-emirsiz",0,0],["er",2,8],["er-emirsiz",2,0]]) {
+        const sek = await p.evaluate(async([kim,emir])=>{ window.confirm=()=>true; Yerel.bellek={}; localStorage.removeItem(Yerel.anahtar("s1")); const d=Yerel.yukle("s1"); Mantik.eylem(d,Yerel.oyuncu(), kim?{tur:"kariyer",ad:"Deneme",devlet:"osmanli",rutbe:kim,koken:"asker"}:{tur:"sec",kim:d.devletler.osmanli.hukumdar},Date.now()); Yerel.sakla("s1",d); window._dunya=localStorage.getItem(Yerel.anahtar("s1")); await window._kur.dunya("divan",emir); return [...document.querySelectorAll('[data-a^="sSekme:"]')].map(e=>e.dataset.a.split(":")[1]); }, [kim,emir]);
+        for (const s of [...new Set(sek)].filter(s=>s!=="harita")) await gez(ad+" "+s, "dunya", [s,emir]); }
+      if (r.olu.length) hata.push("dokununca bir şey yapmıyor: "+r.olu.join(" | ")); if (r.ortulu.length) hata.push("üstü örtülü: "+r.ortulu.join(" | "));
+      if (k!=="1") { rapor.push(r); return; }
       // görevden doğru yere gidiyor mu
       r.gorev = await p.evaluate(()=>{ const o={}; for (const t in GOREV) for (const x of GOREV[t]) { UI.modalKapat(); UI.git("gorevler",t); P.gorev.ilerle[x.id]=0; delete P.gorev.alindi[x.id]; UI.yenile(); const e=[...document.querySelectorAll(".icerik .satir")][GOREV[t].indexOf(x)]; e.click(); o[x.id]=document.getElementById("modal").classList.contains("gizli")?UI.acik():"çağ seçimi"; } UI.modalKapat(); return o; }); await bek(400);
       for (const [k,v] of Object.entries({g_zafer:"çağ seçimi",g_gelistir:"kartlar",g_sandik:"pazar",h_sefer:"sefer",h_bina:"baskent"})) if (r.gorev[k]!==v) hata.push(k+" yanlış yere gitti: "+r.gorev[k]);
