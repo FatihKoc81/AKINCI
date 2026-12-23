@@ -72,7 +72,7 @@ EKRAN.baskent = function(){
   const r = rozet(), m = Net.mektupVar();
   ana().innerHTML = `<div class="arka baskentArka" style="background-image:url(img/bg_baskent.jpg)"></div>
   <div class="ust">
-    <button class="profil" data-a="git:karakterlerim"><div class="portre" style="background-image:${img(KAHRAMAN[P.deste.kahraman].resim)}"></div><div style="min-width:0"><b>${P.ad}</b><small>Seviye ${seviye()} • Güç ${fmt(gucPuani())}</small><small class="kars">Karakterlerim ${Sim("oynat","width:.75em;height:.75em;vertical-align:-.05em")}</small></div></button>
+    <button class="profil" data-a="git:karakterlerim"><div class="portre" style="background-image:${img(KAHRAMAN[P.deste.kahraman].resim)}"></div><div style="min-width:0"><b>${P.ad}</b><small>Seviye ${seviye()}</small><small class="kars">Karakterlerim ${Sim("oynat","width:.75em;height:.75em;vertical-align:-.05em")}</small></div></button>
     <span class="pr"><i class="i-altin"></i>${fmt(P.altin)}</span><span class="pr"><i class="i-elmas"></i>${fmt(P.elmas)}</span>
     <button class="ikbtn" data-a="git:ayarlar">${Sim('disli')}</button>
   </div>

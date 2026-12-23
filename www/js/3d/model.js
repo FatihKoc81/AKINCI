@@ -95,10 +95,12 @@ function insan(b,o){
   // etek + gövde
   const et=o.etek??.42, ser=o.serit, gt=o.gt||1;
   if(!o.binek){ const Af=(x,y)=>[.95+oy,oz,.54*Math.min(1,Math.abs(x-ox)/.05)*Math.min(1,Math.max(0,(1.03-(y-oy))/.2)),x>ox?0:Math.PI];
-    if(o.kusak2){ Y([[0,1.02,0,.172,.135],[0,.93,0,.186,.158],[0,.84,0,.19,.17]],{c:o.kaftan,r:.9,Af},14); for(const z of [-.165,.17]) Y([[0,1.0,z*.86,.075,.012],[0,.74,z*1.06,.085,.012],[0,.55,z*1.12,.08,.01]],{c:o.kusak2,r:.95,Af},8); }
+    if(o.ceket){ Y([[0,1.05,0,.174,.137],[0,.95,0,.196,.158],[0,.85,.004,.208,.178],[0,.79,.006,.212,.184]],{c:o.kaftan,r:.95,Af},18); for(const q of [-1,1]) G(kutu(.1,.09,.02,q*.1,.93,-.163,.12,q*-.35),{c:o.kaftan,r:.95,g:.8,Af}); }
+    else if(o.kusak2){ Y([[0,1.02,0,.172,.135],[0,.93,0,.186,.158],[0,.84,0,.19,.17]],{c:o.kaftan,r:.9,Af},14); for(const z of [-.165,.17]) Y([[0,1.0,z*.86,.075,.012],[0,.74,z*1.06,.085,.012],[0,.55,z*1.12,.08,.01]],{c:o.kusak2,r:.95,Af},8); }
     else if(o.levha){ Y([[0,1.05,0,.176,.138],[0,.9,0,.2,.175]],{c:o.salvar,r:.9,Af},12); for(let i=0;i<9;i++){ const a=i/9*Math.PI*2, c=Math.sin(a), d=Math.cos(a); b.ekle(yer(new T.BoxGeometry(.135,.28,.022,1,4,1),c*.215+ox,.885+oy,d*.185+oz,-.14*d,a,0),{c:o.levha,r:.45,m:.35,Af}); } }
     else { Y([[0,1.08,0,.172,.135],[0,.95,0,.2,.17],[0,.8,.01,.235,.215],[0,.62,.015,.268,.255],[0,et+.05,.02,.292,.285]],{c:o.kaftan,r:o.kr??.92,m:o.km||0,Af},o.hd?27:24,null,[8,.085]); Y([[0,et+.055,.02,.294,.287],[0,et,.02,.297,.292]],{c:ser||o.kaftan,r:.8,Af},24,null,[8,.085,1]);
       if(ser) for(const s of [-1,1]) Y([[s*.012,1.06,-.137,.01,.006],[s*.02,.8,-.222,.012,.006],[s*.03,et+.04,-.292,.013,.006]],{c:ser,r:.5,m:.35,Af},4); }
+    if(o.ceket){ for(let i=0;i<4;i++) G(kure(.011,0,1.17+i*.075,-.137-.012*Math.sin(i),1,1,.6,6,5),{c:"#8a7a4a",r:.4,m:.7}); for(const q of [-1,1]) G(kutu(.085,.08,.018,q*.09,1.34,-.152,0,q*-.3),{c:o.kaftan,r:.95,g:.82}); }
     if(ser&&!o.gm&&!o.levha&&!o.kusak2){ Y([[0,1.46,-.126,.016,.007],[0,1.31,-.15,.018,.008],[0,1.14,-.133,.018,.008]],{c:ser,r:.5,m:.4},5); if(!uzak) for(const s of [-1,1]) for(let i=0;i<5;i++) G(kutu(.08-.006*Math.abs(i-3),.011,.01,s*.048,1.16+i*.058,-.139-.012*Math.sin(i),0,s*.18),{c:ser,r:.5,m:.4}); } }
   else for(const s of [-1,1]) Y([[s*.06,1.08,.03,.15,.13],[s*.24,.93,-.05,.165,.17],[s*.37,.78,-.1,.12,.19],[s*.41,.6,-.08,.07,.17]],{c:o.kaftan,r:.9},10);
   Y([[0,1.0,0,.168,.13],[0,1.1,0,.16,.122],[0,1.2,-.004,.176,.134],[0,1.32,-.012,.204*gt,.152],[0,1.42,-.004,.212*gt,.14],[0,1.475,.008,.165*gt,.112],[0,1.515,.012,.085,.082]],{c:o.govde||o.kaftan,r:o.gr??o.kr??.92,m:o.gm||0},o.hd?36:16);
@@ -313,7 +315,7 @@ const F={
 };
 /* giysi takımları: 1 Osmanlı, 7 öbür Türk ve İslam devletleri, -1 Avrupa, 2 Japon, 3 Çin/Kore, 4 Amerika, 5 Hint, 6 Afrika */
 /* yakın çağ ordusu: haki üniforma, çelik miğfer, süngülü tüfek; omuz şeridi devletin renginde */
-const HK="#5d5a3c", HK2="#4a4730", er=o=>({salvar:HK2,cizme:"#2a1e15",kaftan:HK,etek:.8,serit:0,kusak:"#4a3220",kemer:1,sakalsiz:1,kolluk:HK,manset:"takim",yaka:"takim",bas:"celik",kr:.95,yeni:1,...o});
+const HK="#5d5a3c", HK2="#4a4730", er=o=>({salvar:HK2,cizme:"#2a1e15",kaftan:HK,ceket:1,serit:0,kusak:"#4a3220",kemer:1,sakalsiz:1,kolluk:HK,manset:"takim",yaka:"takim",bas:"celik",kr:.95,yeni:1,...o});
 const YC={
   solak:b=>insan(b,er({silah:"tufek",sungu:1,vur:.45})),
   yeniceri:b=>insan(b,er({silah:"nisan",sungu:1,kaftan:"#565338",sakal:0})),
