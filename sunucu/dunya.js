@@ -27,9 +27,9 @@ function emirDuzelt(d, h){
   if (h.yapi != null) { if (!KENDI(M.YAPI, h.yapi)) return null; e.yapi = h.yapi; }
   if (h.koken != null && KENDI(M.KOKEN, h.koken)) e.koken = h.koken;
   for (const a of ["is","gorev","id","teklif"]) if (typeof h[a] === "string") e[a] = h[a].slice(0,40);
-  if (h.rutbe != null) e.rutbe = h.rutbe|0; if (h.secim != null) e.secim = Math.max(0, h.secim|0); if (h.kabul) e.kabul = 1;
+  if (h.rutbe != null) e.rutbe = h.rutbe|0; if (h.no != null) e.no = Math.max(0, Math.min(9, h.no|0)); if (h.secim != null) e.secim = Math.max(0, h.secim|0); if (h.kabul) e.kabul = 1;
   if (h.ad != null && h.ad !== "") { const a = adDuzelt(h.ad, e.tur==="kariyer"?18:24); if (a === null) return {kotuAd:1}; e.ad = a; }
-  if (SAVASLI.has(e.tur) || e.is === "akin" || e.tur === "olay") e.ordu = Mo.ordu(h.ordu);
+  if (SAVASLI.has(e.tur) || e.is === "akin" || e.tur === "olay" || (e.tur === "birlik" && e.is === "emir")) e.ordu = Mo.ordu(h.ordu);
   return e;
 }
 
@@ -50,7 +50,7 @@ export class Dunya extends DurableObject {
   async ozetle(sid, simdi){ const z = M.ozet(this.d), m = JSON.stringify({tarih:z.tarih, oyuncu:z.oyuncu}); if (m === this.ozetM || (simdi - this.ozetT < 3e5 && this.ozetM && JSON.parse(this.ozetM).oyuncu === z.oyuncu)) return; this.ozetM = m; this.ozetT = simdi;
     await this.env.DB.prepare("INSERT INTO dunya_ozet (sunucu, veri, guncel) VALUES (?,?,?) ON CONFLICT(sunucu) DO UPDATE SET veri=excluded.veri, guncel=excluded.guncel").bind(sid, m, simdi).run().catch(()=>{}); }
   async bak(sid, o, v){ const simdi = Date.now(); if (this.yavas(o.id, simdi)) return {s:429, m:'{"hata":"Çok hızlı istek geldi, biraz bekle"}'};
-    this.yukle(sid); if (this.koru(()=>this.zaman(simdi)) || this.surum === 1) { this.kaydet(); this.ctx.waitUntil(this.ozetle(sid, simdi)); }
+    this.yukle(sid); if (this.koru(()=>{ const z = this.zaman(simdi); return M.hazirla(this.d, o.id) || z; }) || this.surum === 1) { this.kaydet(); this.ctx.waitUntil(this.ozetle(sid, simdi)); }
     if (v && v === String(this.surum)) return {s:200, m:JSON.stringify({ayni:1, ayKalan:M.ayKalan(this.d, simdi)})};
     this.sql.exec("INSERT INTO giris (oyuncu, son) VALUES (?,?) ON CONFLICT(oyuncu) DO UPDATE SET son=excluded.son WHERE excluded.son-son>3600000", o.id, simdi); return {s:200, m:this.gorun(o.id, simdi)}; }
   koru(f){ try { return f(); } catch (e) { this.d = null; this.metin = null; throw e; } }     // yarım kalan değişiklik bellekte bırakılmaz
@@ -68,7 +68,7 @@ export class Dunya extends DurableObject {
           e.zafer = r.zafer; e.kayip = 1-r.oran; } else s.t = Math.min(s.t, simdi-15000);
         if (s.t > simdi-15000) s.t = simdi-15000;
         if (e.zafer) kazanc = s.tur; }
-      else if (k && k.sefer && e.ordu && e.tur !== "olay") { this.dagit(k, "Önceki savaşını yarıda bıraktın."); }
+      else if (k && k.sefer && e.ordu && e.tur !== "olay" && (e.tur !== "birlik" || ["akin","sefer"].includes(((k.birlik||{}).emir||{}).tur))) { this.dagit(k, "Önceki savaşını yarıda bıraktın."); }
       const s = M.eylem(d, o, e, simdi); if (e.tur === "savasSonuc") s.zafer = e.zafer; if (s.ok && e.tur === "kariyer") this.sql.exec("INSERT INTO giris (oyuncu, son, kariyer) VALUES (?,?,?) ON CONFLICT(oyuncu) DO UPDATE SET son=excluded.son, kariyer=excluded.kariyer", o.id, simdi, simdi); return s; });
     this.kaydet(); this.ctx.waitUntil(this.ozetle(sid, simdi));
     if (kazanc && sonuc.ok) this.ctx.waitUntil(this.env.DB.prepare("INSERT INTO zaferler (oyuncu, ad, zafer, fetih, guncel) VALUES (?,?,1,?,?) ON CONFLICT(oyuncu) DO UPDATE SET ad=excluded.ad, zafer=zafer+1, fetih=fetih+excluded.fetih, guncel=excluded.guncel").bind(o.id, o.ad, kazanc==="sefer"?1:0, simdi).run().catch(()=>{}));

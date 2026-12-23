@@ -1,11 +1,11 @@
 /* SALTANAT — kodla üretilen mehter müziği ve efektler */
 "use strict";
 const Ses = (function(){
-  let ac=null, muzG=null, sfxG=null, zam=null, adim=0, mod="menu", nota=3;
+  let ac=null, muzG=null, sfxG=null, zam=null, adim=0, mod="menu", nota=3, arka=false;
   // Hicaz makamı (La): La Si♭ Do♯ Re Mi Fa Sol La
   const HICAZ=[220,233.08,277.18,293.66,329.63,349.23,392,440,466.16,554.37];
   function ac_(){ if(ac) return; try{ ac=new (window.AudioContext||window.webkitAudioContext)(); const ana=ac.createGain(); ana.gain.value=.9; ana.connect(ac.destination);
-    muzG=ac.createGain(); muzG.gain.value=P.ayar.muzik?.2:0; muzG.connect(ana); sfxG=ac.createGain(); sfxG.gain.value=P.ayar.ses?.7:0; sfxG.connect(ana);}catch(e){ac=null;} }
+    ac.onstatechange=()=>{ if(arka&&ac.state==="running") ac.suspend(); }; muzG=ac.createGain(); muzG.gain.value=P.ayar.muzik?.2:0; muzG.connect(ana); sfxG=ac.createGain(); sfxG.gain.value=P.ayar.ses?.7:0; sfxG.connect(ana);}catch(e){ac=null;} }
   function gurultu(s){const b=ac.createBuffer(1,Math.max(1,ac.sampleRate*s|0),ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const n=ac.createBufferSource();n.buffer=b;return n;}
   function ton(f,t,s,tip,v,h,f2){const o=ac.createOscillator(),g=ac.createGain();o.type=tip;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+s);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+s);o.connect(g);g.connect(h);o.start(t);o.stop(t+s+.02);}
   function filtreli(s,tip,frek,v,h,t){const n=gurultu(s),g=ac.createGain(),f=ac.createBiquadFilter();f.type=tip;f.frequency.value=frek;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+s);n.connect(f);f.connect(g);g.connect(h);n.start(t);}
@@ -14,17 +14,20 @@ const Ses = (function(){
   function zurna(f,t,s,v){ const o=ac.createOscillator(),g=ac.createGain(),fl=ac.createBiquadFilter(); o.type="sawtooth"; o.frequency.setValueAtTime(f*.985,t); o.frequency.linearRampToValueAtTime(f,t+.05);
     fl.type="bandpass"; fl.frequency.value=f*3; fl.Q.value=1.2; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+.03); g.gain.setValueAtTime(v,t+s*.7); g.gain.exponentialRampToValueAtTime(.001,t+s);
     o.connect(fl); fl.connect(g); g.connect(muzG); o.start(t); o.stop(t+s+.02); }
-  function adimAt(){ if(!ac||ac.state!=="running") return; const t=ac.currentTime+.05, savas=mod==="savas";
+  function adimAt(){ if(!ac||arka||ac.state!=="running") return; const t=ac.currentTime+.05, savas=mod==="savas";
     const desen=savas?[1,0,1,0,1,0,0,1, 1,0,1,0,1,1,0,0]:[1,0,0,0,1,0,0,0, 1,0,0,0,0,0,1,0];
     if(desen[adim%16]) kos(t,(adim%8===0)?.9:.55); if(adim%4===2) zil(t,savas?.8:.4);
     if(adim%2===0 && Math.random()<(savas?.75:.5)){ nota=Math.max(0,Math.min(HICAZ.length-1,nota+((Math.random()*5|0)-2))); zurna(HICAZ[nota]*(savas?1:.5),t,savas?.28:.45,savas?.16:.12); }
     adim++; }
   return {
-    baslat(){ ac_(); if(ac&&ac.state==="suspended") ac.resume(); if(ac&&!zam) zam=setInterval(adimAt,170); },
-    mod(m){ mod=m; if(!ac) return; clearInterval(zam); zam=setInterval(adimAt,m==="savas"?130:190); },
+    baslat(){ if(arka) return; ac_(); if(ac&&ac.state!=="running") ac.resume(); if(ac&&!zam) zam=setInterval(adimAt,170); },
+    mod(m){ mod=m; if(!ac) return; clearInterval(zam); zam=arka?null:setInterval(adimAt,m==="savas"?130:190); },
     ayar(){ if(!ac) return; muzG.gain.value=P.ayar.muzik?.2:0; sfxG.gain.value=P.ayar.ses?.7:0; },
-    duraklat(x){ if(!ac) return; if(x) ac.suspend(); else ac.resume(); },
-    sfx(ad){ if(!ac||!P.ayar.ses||ac.state!=="running") return; const t=ac.currentTime;
+    duraklat(x){ if(!ac||arka) return; if(x) ac.suspend(); else ac.resume(); },
+    // oyun arka plana geçince her ses susar ve sayaç durur; dönünce kaldığı yerden sürer
+    arkaPlan(x){ if(arka===x) return; arka=x; if(!ac) return; if(x){ clearInterval(zam); zam=null; ac.suspend(); } else { ac.resume(); if(!zam) zam=setInterval(adimAt,mod==="savas"?130:190); } },
+    durum(){ return {arka, ses:ac?ac.state:"yok", sayac:!!zam}; },
+    sfx(ad){ if(!ac||arka||!P.ayar.ses||ac.state!=="running") return; const t=ac.currentTime;
       switch(ad){
         case "boru": ton(196,t,.45,"sawtooth",.1,sfxG,220); ton(294,t+.1,.4,"sawtooth",.06,sfxG); break;
         case "vur": filtreli(.08,"bandpass",1800,.18,sfxG,t); break;
@@ -40,4 +43,9 @@ const Ses = (function(){
         case "sandik": [0,3,7,10,12].forEach((s,i)=>ton(523*Math.pow(2,s/12),t+i*.08,.4,"triangle",.12,sfxG)); break;
       } }
   };
+})();
+/* arka plan: sayfanın görünürlüğü, sayfa olayları ve Android'in duraklat/devam bildirimi birlikte izlenir */
+(function(){ let yerli=false; const bak=()=>Ses.arkaPlan(yerli||document.hidden);
+  window.AkinciYasam=d=>{ yerli=!!d; bak(); };          // MainActivity onPause/onResume çağırır
+  document.addEventListener("visibilitychange",bak); window.addEventListener("pagehide",()=>Ses.arkaPlan(true)); window.addEventListener("pageshow",bak); document.addEventListener("freeze",()=>Ses.arkaPlan(true)); document.addEventListener("resume",bak);
 })();

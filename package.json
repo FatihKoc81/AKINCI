@@ -11,7 +11,9 @@
     "@capacitor/core": "^6.1.2",
     "@capacitor/android": "^6.1.2",
     "three": "0.169.0",
-    "@fontsource/alegreya": "^5.0.0"
+    "@fontsource/alegreya": "^5.0.0",
+    "@fontsource/alegreya-sans": "^5.0.0",
+    "world-atlas": "2.0.2"
   },
   "devDependencies": {
     "@capacitor/cli": "^6.1.2"

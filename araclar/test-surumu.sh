@@ -25,4 +25,4 @@ cat > $A/src/deneme/res/values/strings.xml <<'X'
     <string name="custom_url_scheme">com.fatihkoc.akinci.test</string>
 </resources>
 X
-cp -rf android-icons-test/mipmap-* $A/src/deneme/res/
+cp -rf android-icons-test/* $A/src/deneme/res/
