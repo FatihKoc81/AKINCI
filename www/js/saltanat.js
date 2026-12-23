@@ -177,7 +177,7 @@ UI.EKRAN.saltanatOyun = function(){
   clearInterval(durum.zam);
   durum.zam = setInterval(async ()=>{ if (!$("sIcerik")) { clearInterval(durum.zam); return; } if (document.hidden || $("sIcerik").offsetParent===null || !document.getElementById("modal").classList.contains("gizli")) return;
     try { durum.d = await dunyaAl(durum.mod, durum.sid); if (durum.sekme==="harita" && $("cKap") && durum.har && durum.d.benim) { const b = ben(); durum.har.guncelle({iller:durum.d.iller, devletler:durum.d.devletler, hedef:new Set(seferHedefleri(durum.d,b))}); return; } const sc = $("sIcerik").scrollTop; UI.EKRAN.saltanatOyun(); $("sIcerik").scrollTop = sc; } catch(e){} }, durum.mod==="cevrim"?45000:60000);
-  if (k.olay && sekme!=="divan") setTimeout(()=>olayGoster(), 300);
+  if (k.olay && sekme!=="divan") setTimeout(()=>{ if ($("modal").classList.contains("gizli")) olayGoster(); }, 300);
 };
 function kariyer(d,k,D){
   const R = M.rutbeler(D), r = k.rutbe|0, esik = M.ESIK[r], it = Math.floor(k.itibar||0);
