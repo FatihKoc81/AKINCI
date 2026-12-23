@@ -121,8 +121,14 @@ function kur(kap, o){
     if (anim) { const f = Math.min(1,(t-anim.t)/anim.s), k = f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2; mx = anim.x0+anim.dx*k; my = anim.y0+(anim.y1-anim.y0)*k; z = anim.z0*Math.pow(anim.z1/anim.z0,k); sinirla(); kirli = true; if (f>=1) { anim = null; sonHar = 0; } }
     if (!zemin || !genel) return; const nabiz = nabizVar() || o.ilim;
     if (!anim && !par.size && t-sonHar > 90 && (onEski || !icerde() || Math.abs(on.sc/(z*dpr)-1) > .004)) { onHazirla(); kirli = true; }
-    if ((!kirli && !nabiz) || (!kirli && t-(ciz.s||0)<45)) return; ciz.s = t; kirli = false; tuval(t); }
-  function tuval(t){ const G = cx; G.setTransform(dpr,0,0,dpr,0,0); G.fillStyle = "#1c4d68"; G.fillRect(0,0,gen,yuk); G.imageSmoothingQuality = "high";
+    if (!kirli && (!nabiz || t-(ciz.s||0)<70)) return; ciz.s = t;
+    // dururken resim bir kez saklanır, yalnız iğne ve hedef halkaları yeniden çizilir
+    if (kirli) { kirli = false; saklı = false; tuval(); } else if (saklı) { cx.setTransform(1,0,0,1,0,0); cx.drawImage(dur,0,0); } else { tuval(); if (dur.width!==cv.width||dur.height!==cv.height) { dur.width = cv.width; dur.height = cv.height; } dur.getContext("2d").drawImage(cv,0,0); saklı = true; } vurgu(t); }
+  let saklı = false, vur = []; const dur = document.createElement("canvas");
+  function vurgu(t){ const G = cx; G.setTransform(dpr,0,0,dpr,0,0); for (const [x,y,b,bas,ben,hd] of vur) {
+      if (hd) { const p = .5+.5*Math.sin(t/260); G.beginPath(); G.ellipse(x,y,b*.72+p*7,(b*.72+p*7)*.6,0,0,7); G.strokeStyle = `rgba(255,92,60,${.95-p*.6})`; G.lineWidth = 2.6; G.stroke(); }
+      if (ben) { const p = Math.sin(t/300)*3, Y = y-b*(bas?1.2:.7)-13+p; G.beginPath(); G.moveTo(x,Y+11); G.lineTo(x-7,Y); G.arc(x,Y-1.5,7.2,Math.PI*.93,Math.PI*.07); G.closePath(); G.fillStyle = "#c81e28"; G.strokeStyle = "#ffe9a8"; G.lineWidth = 2; G.fill(); G.stroke(); G.beginPath(); G.arc(x,Y-2,2.6,0,7); G.fillStyle = "#fff3cf"; G.fill(); } } }
+  function tuval(){ vur = []; const G = cx; G.setTransform(dpr,0,0,dpr,0,0); G.fillStyle = "#1c4d68"; G.fillRect(0,0,gen,yuk); G.imageSmoothingQuality = "high";
     if (!on || on.sahip!==h_ || !icerde() || on.sc < z*dpr*.3) for (const k of [-1,0,1]) { const x = gen/2+(k*W-mx)*z, y = yuk/2-my*z; if (x>gen || x+W*z<0) continue; if (genel) G.drawImage(genel,x,y,W*z,H*z); }
     if (on && on.sahip===h_) { const k = z*dpr/on.sc, w = on.w/dpr*k, h = on.h/dpr*k, [x,y] = ekr(on.mx,on.my); if (k===1) { G.setTransform(1,0,0,1,0,0); G.drawImage(on.c, Math.round((x-w/2)*dpr), Math.round((y-h/2)*dpr)); G.setTransform(dpr,0,0,dpr,0,0); } else G.drawImage(on.c, x-w/2, y-h/2, w, h); }
     const kutu = [], sig = (x,y,w,h) => { for (const b of kutu) if (x<b[0]+b[2]&&x+w>b[0]&&y<b[1]+b[3]&&y+h>b[1]) return false; return true; };
@@ -130,10 +136,10 @@ function kur(kap, o){
     // şehirler
     const sehir = z > .78, boy = kis(8+z*10, 12, 30), gorunen = []; if (z > .3 || nabizVar()) for (const v of iller) { const s = o.iller[v.id]; if (!s) continue; const D = o.devletler[s.sahip], bas = D.baskent===v.id, hd = o.hedef&&o.hedef.has(v.id), ben = v.id===o.ilim; if (!sehir && !hd && !ben && !(bas && z>.42)) continue;
       const [x,y] = ekr(yer[v.id][0], yer[v.id][1]); if (x<-30||x>gen+30||y<-30||y>yuk+30) continue; const b = sehir ? (bas?boy*1.22:boy) : bas ? 14 : 11;
-      if (hd) { const p = .5+.5*Math.sin(t/260); G.beginPath(); G.ellipse(x,y,b*.72+p*7,(b*.72+p*7)*.6,0,0,7); G.strokeStyle = `rgba(255,92,60,${.95-p*.6})`; G.lineWidth = 2.6; G.stroke(); G.beginPath(); G.ellipse(x,y,b*.62,b*.37,0,0,7); G.fillStyle = "rgba(220,40,30,.32)"; G.fill(); }
+      if (hd||ben) vur.push([x,y,b,bas,ben,hd]); if (hd) { G.beginPath(); G.ellipse(x,y,b*.62,b*.37,0,0,7); G.fillStyle = "rgba(220,40,30,.32)"; G.fill(); }
       gorunen.push([v,x,y,b,bas,ben,D]); }
     gorunen.sort((a,b)=>a[2]-b[2]); for (const [v,x,y,b,bas,ben,D] of gorunen) { const s = Math.round(b*dpr), c = kaleResmi(s, D.renk, bas), w = c.width/dpr; G.drawImage(c, x-w/2, y-w*.747, w, w); kutu.push([x-b*.5,y-b*(bas?1.05:.55),b,b*(bas?1.05:.6)]);
-      if (ben) { const p = Math.sin(t/300)*3, Y = y-b*(bas?1.2:.7)-13+p; G.beginPath(); G.moveTo(x,Y+11); G.lineTo(x-7,Y); G.arc(x,Y-1.5,7.2,Math.PI*.93,Math.PI*.07); G.closePath(); G.fillStyle = "#c81e28"; G.strokeStyle = "#ffe9a8"; G.lineWidth = 2; G.fill(); G.stroke(); G.beginPath(); G.arc(x,Y-2,2.6,0,7); G.fillStyle = "#fff3cf"; G.fill(); kutu.push([x-8,Y-10,16,22]); } }
+      if (ben) kutu.push([x-8,y-b*(bas?1.2:.7)-25,16,24]); }
     // devlet adları
     for (const e of etiket) { const f = e.f*z/e.z, [X,Y] = ekr(e.x,e.y); if (X<-200||X>gen+200||Y<-60||Y>yuk+60) continue; const kc = Math.cos(e.aci), ks = Math.sin(e.aci), hr = []; G.font = `900 ${f}px Alegreya,Georgia,serif`;
       e.satir.forEach((l,si)=>{ const gn = [...l].map(c=>G.measureText(c).width+f*.05), tp = gn.reduce((a,b)=>a+b,0), v0 = (si-(e.satir.length-1)/2)*f*1.02; let u = -tp/2; [...l].forEach((c,i)=>{ const U = u+gn[i]/2; u += gn[i]; const m = U/z, V = (e.a2*m*m+e.a1*m)*z+v0; hr.push([c, X+U*kc-V*ks, Y+U*ks+V*kc, e.aci+Math.atan(2*e.a2*m+e.a1)]); }); });
@@ -164,7 +170,7 @@ function kur(kap, o){
   function yakin(k, px, py){ const x = mx+(px-gen/2)/z, y = my+(py-yuk/2)/z; z = kis(z*k, enAz(), enCok); mx = x-(px-gen/2)/z; my = y-(py-yuk/2)/z; sinirla(); kirli = true; }
   const h_ = {o, boya, guncelle(y){ const f = ["iller","devletler","secili","benim"].some(a=>a in y && (typeof y[a]!=="object" || y[a]===null ? y[a]!==o[a] : a==="iller" ? Object.keys(y[a]).some(i=>!o[a][i]||o[a][i].sahip!==y[a][i].sahip) : Object.keys(y[a]).some(i=>!o[a][i]||o[a][i].renk!==y[a][i].renk||o[a][i].ad!==y[a][i].ad||o[a][i].baskent!==y[a][i].baskent))); Object.assign(o,y); if (f) boya(); kirli = true; }, ilGit(id,z1,s){ const v = Mantik.ILLER[id]; if (v) { if (s===0) { mx = v.x/100*W; my = v.y/100*H; z = z1||z; if (gen) sinirla(); else ilkBoy = false; onEski = true; kirli = true; } else uc(v.x/100*W, v.y/100*H, z1||Math.max(z,.75), s); } }, git:uc, artir:k=>uc(mx,my,z*k,250),
     gor:()=>({x:mx/W*100, y:my/H*100, z, etiket:etiket.map(e=>{ const [x,y] = ekr(e.x,e.y); return {id:e.id, ad:e.satir.join(" "), f:+(e.f*z/e.z).toFixed(1), x:x|0, y:y|0, toprak:sah[izgara[(kis(e.y,0,H-1)/2|0)*RW+((e.x%W+W)%W/2|0)]]===e.id}; }), sure:on&&on.ms}),
-    simdi(){ if (kap.clientWidth) { boyut(); if (anim) { mx = anim.x0+anim.dx; my = anim.y1; z = anim.z1; anim = null; } sinirla(); const t0 = performance.now(); onHazirla(); on.ms = Math.round(performance.now()-t0); tuval(0); } }, karolar:()=>Promise.all([...karo.values()].map(k=>new Promise(r=>{ let n = 0; const b = ()=>k.i||n++>100?r():setTimeout(b,50); b(); })))};
+    simdi(){ if (kap.clientWidth) { boyut(); if (anim) { mx = anim.x0+anim.dx; my = anim.y1; z = anim.z1; anim = null; } sinirla(); const t0 = performance.now(); onHazirla(); on.ms = Math.round(performance.now()-t0); kirli = false; saklı = false; tuval(); vurgu(0); } }, karolar:()=>Promise.all([...karo.values()].map(k=>new Promise(r=>{ let n = 0; const b = ()=>k.i||n++>100?r():setTimeout(b,50); b(); })))};
   h_.hazir = Promise.all([hazirla(), document.fonts ? Promise.all([["900","Alegreya"],["800","Alegreya Sans"]].map(([w,a])=>document.fonts.load(`${w} 16px "${a}"`,"AİŞĞı"))).catch(()=>{}) : 0]).then(()=>{ boya(); return h_; }); h_.hazir.catch(e=>{ console.warn("harita: "+(e&&e.message||e)); kap.insertAdjacentHTML("beforeend", `<p class="bos" style="position:absolute;left:0;right:0;top:40%">Harita yüklenemedi.</p>`); });
   requestAnimationFrame(ciz);
   return h_;

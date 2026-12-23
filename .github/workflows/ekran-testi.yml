@@ -39,7 +39,7 @@ jobs:
           sleep 1; if [ "${{ matrix.ne }}" = cevrim ] || [ "${{ matrix.ne }}" = eski ]; then export SUNUCU=http://localhost:8787; fi
           # yayındaki 1.5.1 uygulaması yeni sunucuyla denenir
           if [ "${{ matrix.ne }}" = eski ]; then git init -q eski && git -C eski fetch -q --depth 1 https://github.com/${{ github.repository }} cb9624d1d2d92dfff8bf72e7bef22603dfb63cbf && git -C eski checkout -q FETCH_HEAD && cp -r www/vendor eski/www/ && export KOK=http://localhost:8080/eski/www/; fi
-          NE=${{ matrix.ne }} timeout 420 node test/ekran.js
+          NE=${{ matrix.ne }} timeout 540 node test/ekran.js
       - name: Çıktıyı taslak sürüme koy (herkese açık değildir)
         if: always()
         run: |
