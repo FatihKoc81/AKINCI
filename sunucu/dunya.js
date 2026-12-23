@@ -9,7 +9,7 @@ const onalti = b => [...b].map(x=>x.toString(16).padStart(2,"0")).join("");
 const sha = async t => onalti(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))));
 const rastgele = n => onalti(crypto.getRandomValues(new Uint8Array(n)));
 const KENDI = (o, k) => typeof k === "string" && !!o && Object.prototype.hasOwnProperty.call(o, k);
-const DUNYALAR = M.CIHAN.sunucular, GUN = 864e5, BIRAKMA = 14*GUN, SAVAS_SURE = 30*6e4;
+const DUNYALAR = M.CIHAN.sunucular, GUN = 864e5, BIRAKMA = 14*GUN, SAVAS_SURE = 30*6e4, YAVAS = 4;      // YAVAS: 40 gerçek dakika 1 oyun ayı, bir gün 3 yıl
 
 /* adlar: işaretler atılır, küfürlü ad kabul edilmez */
 const KOTU = ["orospu","orosbu","siktir","sikis","sikici","amcik","amina","yarrak","yarak","pezevenk","gavat","ibne","kahpe","gotveren","serefsiz","fuck","nigger","bitch","hitler"];
@@ -38,9 +38,9 @@ export class Dunya extends DurableObject {
   constructor(ctx, env){ super(ctx, env); this.sql = ctx.storage.sql; this.sql.exec("CREATE TABLE IF NOT EXISTS dunya (id INTEGER PRIMARY KEY CHECK (id=1), veri TEXT NOT NULL, surum INTEGER NOT NULL)"); this.sql.exec("CREATE TABLE IF NOT EXISTS giris (oyuncu TEXT PRIMARY KEY, son INTEGER NOT NULL, kariyer INTEGER NOT NULL DEFAULT 0)"); this.d = null; this.metin = null; this.hiz = new Map(); this.ozetT = 0; this.ozetM = ""; }
   yukle(sid){ if (this.d) return this.d; const r = this.sql.exec("SELECT veri, surum FROM dunya WHERE id=1").toArray()[0];
     if (r) { this.d = JSON.parse(r.veri); this.surum = r.surum; } else { this.d = M.dunyaKur(sid, Date.now()); this.surum = 0; this.kaydet(); }
-    if (this.d.sunucu !== sid) { this.d = null; throw new Error("dünya eşleşmedi"); } return this.d; }
+    if (this.d.sunucu !== sid) { this.d = null; throw new Error("dünya eşleşmedi"); } M.yavaslat(this.d, YAVAS); return this.d; }
   kaydet(){ this.surum++; this.metin = null; this.sql.exec("INSERT INTO dunya (id, veri, surum) VALUES (1,?,?) ON CONFLICT(id) DO UPDATE SET veri=excluded.veri, surum=excluded.surum", JSON.stringify(this.d), this.surum); }
-  zaman(simdi){ const d = this.d; let n = M.ilerlet(d, simdi), deg = n > 0;
+  zaman(simdi){ const d = this.d, ay0 = d.ay; let deg = M.ilerlet(d, simdi) > 0; const n = d.ay-ay0;
     for (const k of Object.values(d.karakterler)) { if (k.sefer && k.oyuncu && simdi - k.sefer.t > SAVAS_SURE) { this.dagit(k, "Ordun komutansız kaldı ve dağıldı."); deg = true; } }
     if (n > 0 && d.ay % 6 < n) for (const k of Object.values(d.karakterler)) if (k.oyuncu) { const g = this.sql.exec("SELECT son FROM giris WHERE oyuncu=?", k.oyuncu.id).toArray()[0]; if (!g) this.sql.exec("INSERT OR IGNORE INTO giris (oyuncu, son) VALUES (?,?)", k.oyuncu.id, simdi); else if (simdi - g.son > BIRAKMA) { delete d.mektup[k.oyuncu.id]; M.vaka(d, `${k.ad} artık kendi yolunda; oyuncusu uzun süredir yok.`); k.oyuncu = null; } }
     return deg; }
@@ -51,7 +51,7 @@ export class Dunya extends DurableObject {
     await this.env.DB.prepare("INSERT INTO dunya_ozet (sunucu, veri, guncel) VALUES (?,?,?) ON CONFLICT(sunucu) DO UPDATE SET veri=excluded.veri, guncel=excluded.guncel").bind(sid, m, simdi).run().catch(()=>{}); }
   async bak(sid, o, v){ const simdi = Date.now(); if (this.yavas(o.id, simdi)) return {s:429, m:'{"hata":"Çok hızlı istek geldi, biraz bekle"}'};
     this.yukle(sid); if (this.koru(()=>this.zaman(simdi)) || this.surum === 1) { this.kaydet(); this.ctx.waitUntil(this.ozetle(sid, simdi)); }
-    if (v && v === String(this.surum)) return {s:200, m:JSON.stringify({ayni:1, ayKalan:Math.max(0, M.AY_MS-(simdi-this.d.tSon))})};
+    if (v && v === String(this.surum)) return {s:200, m:JSON.stringify({ayni:1, ayKalan:M.ayKalan(this.d, simdi)})};
     this.sql.exec("INSERT INTO giris (oyuncu, son) VALUES (?,?) ON CONFLICT(oyuncu) DO UPDATE SET son=excluded.son WHERE excluded.son-son>3600000", o.id, simdi); return {s:200, m:this.gorun(o.id, simdi)}; }
   koru(f){ try { return f(); } catch (e) { this.d = null; this.metin = null; throw e; } }     // yarım kalan değişiklik bellekte bırakılmaz
  async sil(sid, oid){ this.yukle(sid); const d = this.d; let n = 0; for (const k of Object.values(d.karakterler)) if (k.oyuncu && k.oyuncu.id === oid) { k.oyuncu = null; k.sefer = null; n++; } if (d.mektup[oid]) { delete d.mektup[oid]; n++; } this.sql.exec("DELETE FROM giris WHERE oyuncu=?", oid); if (n) this.kaydet(); return n; }

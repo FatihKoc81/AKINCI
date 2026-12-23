@@ -19,4 +19,9 @@ for (const sid of ["s1","s4","s5","s10"]) {
   // yirmi yıl akıt: dünya bozulmasın
   for (let i=0;i<240;i++) M.birAy(d); for (const x of Object.values(d.devletler)) de(Number.isFinite(x.hazine)&&Number.isFinite(x.ordu)&&x.ordu>=0, x.ad+" sayıları bozuk"); de(JSON.stringify(d).length < 1.6e6, "kayıt çok büyüdü: "+JSON.stringify(d).length);
 }
+// çevrim içi zaman: yıl sıçramaz, günde 3 yıl geçer, emir on dakikada bir dolar
+{ const t = 1e12, d = M.dunyaKur("s5", t); M.ilerlet(d, t+25*M.AY_MS); const yil = M.tarih(d), kisi = Object.keys(d.karakterler).join(), ay = d.ay; M.eylem(d, {id:"o1",ad:"x"}, {tur:"sec",kim:d.devletler.osmanli.hukumdar}, t); const k = M.oyuncuKarakteri(d,"o1"); k.emir = 0; k.dogum = 1440;
+  M.yavaslat(d, 4); const g = JSON.parse(JSON.stringify(d)); de(M.tarih(g) === yil && Object.keys(g.karakterler).join() === kisi && M.oyuncuKarakteri(g,"o1").id === k.id, "yavaşlatma dünyayı değiştirdi"); de(M.ayKalan(g, g.tSon) === 4*M.AY_MS, "kalan süre yanlış");
+  M.ilerlet(g, g.tSon+3*M.AY_MS+5); de(g.ay === ay && M.oyuncuKarakteri(g,"o1").emir === 3, "emir hızı değişti: "+M.oyuncuKarakteri(g,"o1").emir); de(M.ayKalan(g, g.tSon) === M.AY_MS, "son dilim yanlış"); M.yavaslat(g, 4); M.ilerlet(g, g.tSon+M.AY_MS); de(g.ay === ay+1 && (M.oyuncuKarakteri(g,"o1")||{emir:4}).emir === 4, "ay geçişinde emir iki kez doldu");
+  const a0 = g.ay; M.ilerlet(g, g.tSon+864e5); de(g.ay-a0 === 36, "günde 3 yıl değil: "+(g.ay-a0)); const a1 = g.ay; M.ilerlet(g, g.tSon+3*864e5); de(g.ay-a1 === 108, "üç günde 9 yıl değil"); const e = M.dunyaKur("s1", t); M.ilerlet(e, t+864e5/2); de(e.ay === 72, "tek kişilik hız değişti"); }
 console.log(n+" denetim bitti");
