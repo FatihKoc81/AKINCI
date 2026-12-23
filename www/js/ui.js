@@ -78,7 +78,7 @@ EKRAN.baskent = function(){
   </div>
   <div class="basLogo"><img class="logoR" src="img/logo.webp" alt="World of Empires"><div class="serif">BAŞKENT • ${P.bina.saray>=5?"DERSAADET":"PAYİTAHT"}</div></div>
   <div class="sehir"><div class="yapilar"><div class="yapiBas">Binanı yükselt, bütün savaşlarda güçlen</div>${Object.entries(BINA).map(([k,b])=>{ const sv = P.bina[k], f = binaFiyat(sv), ok = sv<10 && P.altin>=f.altin && P.elmas>=f.elmas;
-    return `<button class="yapi" data-a="bina:${k}"><b>${Sim(b.sim)}${b.ad}</b><span>${b.kisa} <em>${b.etki(sv)}</em></span><i class="${ok?"yuk":""}">Sv ${sv}${ok?Sim('oynat'):""}</i></button>`; }).join("")}</div></div>
+    return `<button class="yapi" data-a="bina:${k}"><b>${Sim(b.sim)}${b.ad}</b><span>${b.kisa} <em>${b.etki(sv)}</em></span><i class="${ok?"yuk":""}">Seviye ${sv}${ok?Sim('oynat'):""}</i></button>`; }).join("")}</div></div>
   <div class="hub">
     <button class="hubbtn genis" style="background-image:${img("kapak_cihan")}" data-a="cihanGir"><small>10 SUNUCU • BÜTÜN DÜNYA</small><span>${Sim('dunya')} CİHAN</span>${m?`<i class="nokta" style="right:10px;top:10px"></i>`:""}</button>
     <button class="hubbtn" style="background-image:${img("kapak_meydan")}" data-a="hizli"><small>HIZLI SAVAŞ</small><span>${Sim('kilic')} SAVAŞ</span></button>

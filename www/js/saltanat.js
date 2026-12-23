@@ -10,7 +10,7 @@ const Net = (function(){
       const r = await fetch(SUNUCU_URL+yol, {method:govde?"POST":"GET", headers:h, body:govde?JSON.stringify(govde):undefined, signal:ctl.signal});
       let j; try { j = await r.json(); } catch(e) { throw new Error("Sunucu şu an yoğun, biraz sonra dene."); }
       if (r.status===401 && P.oyuncu) { P.oyuncu = null; kaydet(); } if (!r.ok) throw new Error(j.hata||("Sunucu hatası "+r.status)); return j;
-    } catch(e) { throw e.name==="AbortError"||e instanceof TypeError ? new Error("İnternet bağlantısı kurulamadı.") : e; } finally { clearTimeout(z); }
+    } catch(e) { throw e.name==="AbortError" ? new Error("Sunucu cevap vermedi.") : e instanceof TypeError ? new Error(navigator.onLine===false ? "Telefonda internet yok." : "Sunucuya ulaşılamadı.") : e; } finally { clearTimeout(z); }
   }
   async function hesap(){ if (P.oyuncu || !P.ad) return P.oyuncu; const j = await istek("/api/v2/kayit", {ad:P.ad}); P.oyuncu = {id:j.id, anahtar:j.anahtar}; kaydet(); return P.oyuncu; }
   return {
