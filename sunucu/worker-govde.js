@@ -8,7 +8,7 @@ function temizAd(a){ return String(a||"").replace(/[<>&"'`\\]/g,"").trim().slice
 async function kimlik(req, env){
   const h = req.headers.get("X-Oyuncu")||""; const [id, anahtar] = h.split(":");
   if (!id || !anahtar) return null;
-  const r = await env.DB.prepare("SELECT id, ad, anahtar FROM oyuncular WHERE id=?").bind(id).first();
+  const r = await env.DB.prepare("SELECT id, ad, anahtar FROM oyuncular WHERE id=? AND NOT EXISTS (SELECT 1 FROM siliniyor WHERE oyuncu=?) AND NOT EXISTS (SELECT 1 FROM moderasyon_yasak WHERE oyuncu=?)").bind(id,id,id).first();
   if (!r || r.anahtar !== await sha(anahtar)) return null; return {id:r.id, ad:r.ad};
 }
 async function dunyaYukle(env, sid){

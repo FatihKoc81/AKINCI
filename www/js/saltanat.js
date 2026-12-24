@@ -10,7 +10,7 @@ const Net = (function(){
     try { const {r, m} = await getir(u+"/api/v2/sunucular", {}, 7000); if (!r.ok || !JSON.parse(m).liste.some(x=>x.id==="s1")) return false; adres = u; try { localStorage.setItem("woe_adres", u); } catch(e){} return true; } catch(e) { return false; } }
   async function istek(yol, govde, zaman, tekrar){
     if (!SUNUCU_URL) throw new Error("Çevrim içi sunucu bu derlemede yapılandırılmadı. Tek kişilik oyun kullanılabilir.");
-    const h = {"Content-Type":"application/json"}, t0 = Date.now(); if (P.oyuncu) h["X-Oyuncu"] = P.oyuncu.id+":"+P.oyuncu.anahtar; let r, m, j;
+    if(!P.onlineTerms && yol!=="/api/v2/hesapsil") throw new Error("Çevrim içi kullanım koşullarını Ayarlar bölümünden kabul et."); const h = {"Content-Type":"application/json"}, t0 = Date.now(); if (P.oyuncu) h["X-Oyuncu"] = P.oyuncu.id+":"+P.oyuncu.anahtar; let r, m, j;
     try { ({r, m} = await getir(adres+yol, {method:govde?"POST":"GET", headers:h, body:govde?JSON.stringify(govde):undefined}, zaman||12000)); }
     catch(e) { if (!agKoptu(e)) throw e; sonHata = {tur:e.name==="AbortError"?"ZAMAN":"BAGLANTI", ms:Date.now()-t0};
       // emir iki kez işlenmesin diye yalnız okuma ve kayıt kendiliğinden yinelenir
@@ -25,10 +25,12 @@ const Net = (function(){
     const cihaz = async()=>{ const C = window.Capacitor; if (!C || !C.nativePromise) return "-"; try { const x = await Promise.race([C.nativePromise("CapacitorHttp","request",{url:adres+"/api/v2/", method:"GET", headers:{}, params:{}, connectTimeout:7000, readTimeout:7000}), new Promise(r=>setTimeout(()=>r({status:"BEKLEDI"}),9000))]); return String(x.status); } catch(e) { const m = (e.code||"")+" "+(e.message||e), a = AG.find(x=>x[0].test(m)); return a ? a[1] : (e.code||"HATA").slice(0,24); } };
     const [i, c, n] = await Promise.all([var_("https://www.google.com/generate_204"), var_("https://www.cloudflare.com/cdn-cgi/trace"), cihaz()]), ag = (navigator.connection&&navigator.connection.type)||"-";
     return {internet:i, neden:/^HTTP/.test(h.tur) ? "Sunucu hata verdi." : !i&&!c ? "Telefon şu an internete çıkamıyor." : "İnternetin çalışıyor, ama bu ağ oyunun sunucu adresini açmıyor.", kod:[h.tur, h.ms+"ms", "cihaz:"+n, "net:"+i, "cf:"+c, "ag:"+ag, "adres:"+(adres===SUNUCU_URL?1:2), "s"+(window.AKINCI_SURUM||"")].join(" ")}; }
-  async function hesap(){ if (P.oyuncu || !P.ad) return P.oyuncu; const j = await istek("/api/v2/kayit", {ad:P.ad}); P.oyuncu = {id:j.id, anahtar:j.anahtar}; kaydet(); return P.oyuncu; }
+  async function hesap(){ if (!P.onlineTerms) throw new Error("Çevrim içi kullanım koşullarını Ayarlar bölümünden kabul et."); if (P.oyuncu || !P.ad) return P.oyuncu; const j = await istek("/api/v2/kayit", {ad:P.ad}); P.oyuncu = {id:j.id, anahtar:j.anahtar}; kaydet(); return P.oyuncu; }
   return {
     istek, hesap, tani,
-    sil: async()=>{ if (P.oyuncu && SUNUCU_URL) await istek("/api/v2/hesapsil", {s:Object.keys(P.cevrim||{})}, 20000); P.oyuncu = null; P.cevrim = {}; delete P.bekleyenSavas; if (P.sonMod==="cevrim") P.sonMod = "yerel"; kaydet(); },
+    guvenlik:async(hedef,islem,neden)=>{await hesap();return istek("/api/v2/guvenlik",{hedef,islem,neden});},
+    engeller:async()=>{await hesap();return istek("/api/v2/engeller");},
+    sil: async()=>{ if (P.oyuncu && SUNUCU_URL) await istek("/api/v2/hesapsil", {s:Object.keys(P.cevrim||{})}, 20000); P.oyuncu = null; P.onlineTerms=false; P.cevrim = {}; delete P.bekleyenSavas; if (P.sonMod==="cevrim") P.sonMod = "yerel"; kaydet(); },
     siralama: t=>istek("/api/v2/siralama?t="+t),
     mektupVar: ()=>sonMektup, mektupAyarla: v=>{ sonMektup = v; }
   };
@@ -56,7 +58,7 @@ function cihanNot(sid, d, k){ if (!M.cihanMi(d)) return; P.cihan = P.cihan||{}; 
 async function dunyaAl(mod, sid){
   if (mod==="yerel") { const d = Yerel.yukle(sid); const o = M.oyuncuKarakteri(d,"yerel"); if (o) M.hazirla(d,"yerel"); if (o || !M.cihanMi(d)) Yerel.sakla(sid, d); cihanNot(sid, d, o); return M.gorunum(d, "yerel"); }
   await Net.hesap(); if (P.bekleyenSavas && P.bekleyenSavas.s===sid) await bekleyenGonder().then(r=>r&&UI.toast(r.sonuc.mesaj, 3000)).catch(()=>{});
-  const v = Cev.sid===sid && Cev.ortak ? Cev.v : "", r = await Net.istek("/api/v2/dunya?s="+sid+(v?"&v="+v:"")); if (r.ayni && v) { Cev.ozel.ayKalan = r.ayKalan; return M.birlestir(Cev.ortak, Cev.ozel); } return cevAl(sid, r);
+  const v = "", r = await Net.istek("/api/v2/dunya?s="+sid+(v?"&v="+v:"")); if (r.ayni && v) { Cev.ozel.ayKalan = r.ayKalan; return M.birlestir(Cev.ortak, Cev.ozel); } return cevAl(sid, r);
 }
 /* çevrim içi dünyanın son hâli bellekte durur; değişmediyse sunucu yalnız "aynı" der */
 const Cev = {sid:null, v:"", ortak:null, ozel:null};
@@ -86,7 +88,7 @@ function yuz(k, b){ b = b||52; const D = dev(k.devlet);
     : `<div class="portre" data-yz="${Yuz.anahtar(k,D,canli(k)?yas(k):60)}" style="width:${b}px;height:${b}px;background-image:url(&quot;${Yuz(k,D,canli(k)?yas(k):60)}&quot;);background-position:center${canli(k)?"":";filter:grayscale(1)"}"></div>`; }
 function kisiSatir(k, sag){ const D = dev(k.devlet);
   return `<div class="satir">${yuz(k)}<div class="bilgi"><div class="bas">${k.ad}</div><div class="alt">${unvanOf(k)} • ${D?D.ad:""} • ${canli(k)?yas(k)+" yaş":"vefat"}</div>
-    <div>${k.oyuncu?`<span class="etiket oy">Oyuncu: ${k.oyuncu.ad}</span>`:""}<span class="etiket">Nüfuz ${Math.round(k.nufuz)}</span>${k.il?`<span class="etiket">${M.ILLER[k.il].ad} sancağı</span>`:""}</div></div>${sag||""}</div>`; }
+    <div>${k.oyuncu?`<span class="etiket oy">Oyuncu: ${k.oyuncu.ad}</span>`:""}<span class="etiket">Nüfuz ${Math.round(k.nufuz)}</span>${k.il?`<span class="etiket">${M.ILLER[k.il].ad} sancağı</span>`:""}</div></div>${durum.mod==="cevrim"?(UI.guvenlikDugmesi(k.ugcOwner||k.oyuncu?.id)+UI.icerikDugmesi(durum.sid,"k",k.id)):""}${sag||""}</div>`; }
 
 /* ---------- sunucu seçimi ---------- */
 const sunAd = id => { const s = M.SUNUCULAR[id]; return s.cihan ? `${s.no}. ${s.ad}` : s.ad.replace(" Sunucusu",""); };
@@ -133,6 +135,7 @@ function devletGoster(id, sessiz){
      <div><span class="etiket">${il.length} vilayet</span><span class="etiket">Ordu ${fmt(D.ordu)}</span><span class="etiket" style="color:${g[1]}">${g[0]}</span></div></div><button class="ikbtn" data-a="cKapat">${Sim('kapat')}</button></div>
    <div class="alt" style="font-size:12.5px;color:var(--soluk);margin-bottom:9px">Şehirler: ${il.slice(0,6).map(i=>M.ILLER[i].ad).join(", ")}${il.length>6?" …":""}</div>
    <button class="btn" data-a="git:cihanKisi:${id}">Karakterini seç</button>`;
+  if(durum.mod==="cevrim")alt.insertAdjacentHTML("beforeend",UI.guvenlikDugmesi(D.ugcOwner)+UI.icerikDugmesi(durum.sid,"d",D.id));
 }
 UI.EKRAN.cihanKisi = function(id){
   const d = durum.d; if (!d || !dev(id)) { UI.git("cihan"); return; } const D = dev(id), il = M.devletIlleri(d,id);

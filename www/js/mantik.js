@@ -852,7 +852,7 @@ function karakterSec(d, oyuncu, kim){
   return {ok:true, mesaj:`Artık ${k.ad} sensin.`};
 }
 // istemciye gönderilecek görünüm. Ortak kısım herkese aynıdır; başkasının kimliği, süren savaşı ve karar anı içinde yer almaz
-function kamu(d){ const ks = {}; for (const id in d.karakterler) { const k = d.karakterler[id]; ks[id] = k.oyuncu||k.sefer||k.olay||k.birlik||k.izin ? Object.assign({}, k, {sefer:null, olay:null, birlik:undefined, izin:undefined, arzAy:undefined, oyuncu:k.oyuncu?{ad:k.oyuncu.ad}:null}) : k; }
+function kamu(d){ const ks = {}; for (const id in d.karakterler) { const k = d.karakterler[id]; ks[id] = k.oyuncu||k.sefer||k.olay||k.birlik||k.izin ? Object.assign({}, k, {sefer:null, olay:null, birlik:undefined, izin:undefined, arzAy:undefined, oyuncu:k.oyuncu?{ad:k.oyuncu.ad,id:k.oyuncu.id}:null}) : k; }
   return {sunucu:d.sunucu, ad:d.ad, tarih:tarih(d), yilNow:d.yil + (d.ayBas+d.ay)/12, ay:d.ay, karakterler:ks, devletler:d.devletler, iller:d.iller, vaka:d.vaka.slice(0,80)}; }
 function ozel(d, oid, simdi){ const b = oyuncuKarakteri(d, oid), id = b ? b.id : null;
   return {ayKalan:ayKalan(d, simdi||Date.now()), teklifler:d.teklifler.filter(t=>t.durum==="bekliyor"&&id&&(t.karar===id||t.kimden===id)), arz:id ? (d.arz||[]).filter(a=>a.kim===id || (d.karakterler[a.kim]||{}).devlet===b.devlet && d.devletler[b.devlet].hukumdar===id) : [], mektup:(d.mektup[oid]||[]).slice(0,30), benim:id, kendim:b?Object.assign({}, b, {oyuncu:{ad:b.oyuncu.ad}}):null}; }
