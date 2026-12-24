@@ -290,7 +290,7 @@ EKRAN.ayarlar = function(){
     <div class="ayar">Müzik (mehter)<button class="anah ${P.ayar.muzik?"on":""}" data-a="ayar:muzik"></button></div>
     <div class="ayar">3D savaş<button class="anah ${P.ayar.uc!==false?"on":""}" data-a="ayar:uc"></button></div>
     <div class="ayar">Hesap<span style="font-size:12px;color:var(--soluk)">${P.oyuncu?"Sunucuya bağlı":"Çevrim dışı"}</span></div></div>
-    <button class="btn koyu" data-a="nasil">Nasıl oynanır?</button><button class="btn koyu" data-a="sifirla" style="font-size:14px">İlerlemeyi sıfırla</button>${P.oyuncu?`<button class="btn koyu" data-a="hesapSil" style="font-size:14px">Çevrim içi hesabımı sil</button>`:""}
+    <button class="btn" data-a="guncelle">Güncelle</button><button class="btn koyu" data-a="nasil">Nasıl oynanır?</button><button class="btn koyu" data-a="sifirla" style="font-size:14px">İlerlemeyi sıfırla</button>${P.oyuncu?`<button class="btn koyu" data-a="hesapSil" style="font-size:14px">Çevrim içi hesabımı sil</button>`:""}
     <p class="bos">World of Empires • sürüm ${window.AKINCI_SURUM||""}</p></div>`;
 };
 function nasil(){ modal(`<h3>Nasıl Oynanır?</h3><p style="text-align:left">${Sim('kilic')} <b>Savaş:</b> Sahada bir yola dokunarak yolu seç, alttaki kartla birliği o yola çıkar. Enerji kendiliğinden dolar. Düşman otağını ya da kalesini yık.<br><br>${Sim('kalkan')} <b>Üstünlükler:</b> Mızrakçı süvariyi, okçu piyadeyi, süvari okçuyu yener. Şahi Topu kaleyi döver. Güç kartları çağın silahıdır: ok, mancınık, tüfek, top; ileri yıllarda makineli, tank ve füze.<br><br>${Sim('dunya')} <b>Cihan:</b> Dünya haritasından bir devlet, sonra bir karakter seç ya da kendi karakterini oluştur. Her 10 dakikada 1 emir hakkı dolar. Çevrim içi dünyalarda gerçek bir günde 3 yıl geçer, tek kişilikte her 10 dakika bir aydır. Divanda atamalar, evlilikler ve entrikalarla hanedanını büyüt.<br><br>${Sim('cadir')} <b>Rütbe ve yetki:</b> Savaşa yalnız hükümdar karar verir. Er ve onbaşı komutanının emrini yerine getirir, ağalar akına çıkabilir, sancak sahipleri ile vezirler hükümdara sefer teklif eder. Komutanının gözüne girer, rakibini geçersen yükselirsin.<br><br>Diğer oyuncular da aynı dünyada başka karakterleri oynar.</p><button class="btn" onclick="UI.modalKapat()">Anladım</button>`); }
@@ -298,7 +298,7 @@ function nasil(){ modal(`<h3>Nasıl Oynanır?</h3><p style="text-align:left">${S
 /* ---------------- OLAYLAR ---------------- */
 const A = {
   geri, git:(fn,...a)=>git(fn,...a), bina:binaDetay, seferDetay:i=>git("seferDetay",+i), seferBasla:i=>seferBasla(+i), hizli:hizliSec, hizliCag:y=>{ modalKapat(); hizli(+y); }, silahDetay, kartDetay, sandik:id=>sandikAc(SANDIK.find(s=>s.id===id)),
-  kilit:()=>toast("Önceki aşamayı kazan"), gorevAl, etkinlikSavas, nasil,
+  kilit:()=>toast("Önceki aşamayı kazan"), gorevAl, etkinlikSavas, nasil, guncelle:()=>Guncelle.bak(), guncelleDur:()=>Guncelle.dur(), guncelleAc:()=>Guncelle.ac(),
   takas:()=>{ if (P.elmas<50) return; P.elmas -= 50; P.altin += 2500; kaydet(); Ses.sfx("altin"); yenile(); },
   ayar:k=>{ P.ayar[k] = !P.ayar[k]; kaydet(); Ses.ayar(); yenile(); },
   hesapSil:()=>{ modal(`<h3>Çevrim içi hesabını sil</h3><p>Sunuculardaki karakterlerini bırakırsın, zaferlerin sıralamadan ve adın hesaplardan silinir. Bu geri alınamaz. Telefonundaki kartların kalır.</p><button class="btn mavi" id="sHs">Evet, sil</button><button class="btn koyu" onclick="UI.modalKapat()">Vazgeç</button>`);

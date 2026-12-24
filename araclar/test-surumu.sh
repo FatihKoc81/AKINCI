@@ -25,3 +25,15 @@ cat > $A/src/deneme/res/values/strings.xml <<'X'
     <string name="custom_url_scheme">com.fatihkoc.akinci.test</string>
 </resources>
 X
+
+# Test uygulaması kendini yeniler: "Güncelle" eklentisi ve kurma izni YALNIZ bu derlemeye girer.
+# Play (release) derlemesinde ikisi de yoktur; orada buton Play sayfasını açar (Play kendi kendini güncelleyen uygulamaya izin vermez).
+J=$A/src/deneme/java/com/fatihkoc/akinci; mkdir -p "$J" $A/src/deneme/assets
+cp araclar/Guncelle.java "$J/Guncelle.java"
+echo '[{"pkg":"akinci-guncelle","classpath":"com.fatihkoc.akinci.Guncelle"}]' > $A/src/deneme/assets/capacitor.plugins.json
+cat > $A/src/deneme/AndroidManifest.xml <<'X'
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+</manifest>
+X
