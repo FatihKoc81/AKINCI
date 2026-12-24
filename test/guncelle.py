@@ -24,20 +24,23 @@ def bas(y): sh("shell", "input", "tap", str(y[0]), str(y[1])); time.sleep(1.2)
 def surum(): m = re.search(r"versionCode=(\d+)", sh("shell", "dumpsys", "package", PK)); return int(m[1]) if m else None
 urllib.request.urlretrieve(G["eski"]["url"], "/tmp/eski.apk"); assert hashlib.sha256(open("/tmp/eski.apk", "rb").read()).hexdigest() == G["eski"]["sha256"]
 print(sh("install", "/tmp/eski.apk", t=180)); assert surum() == G["eski"]["kod"], surum()
+def ag(ac):   # oyun canlı sunucuda deneme hesabı açmasın: ağ yalnız güncelleme sırasında açık
+    for x in ("wifi", "data"): sh("shell", "svc", x, "enable" if ac else "disable")
+    time.sleep(8 if ac else 3)
+ag(False)
 sh("shell", "monkey", "-p", PK, "-c", "android.intent.category.LAUNCHER", "1")
 bas(bekle(r"Örn\. Sefer Bey|Tarih seni hangi", 120, "ad penceresi")); e = bul(r"Örn\. Sefer Bey"); e and bas(e)
 x = agac(); m = re.search(r'class="android.widget.EditText"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x); a = list(map(int, m.groups())); bas(((a[0]+a[2])//2, (a[1]+a[3])//2))
 sh("shell", "input", "text", "DenemeBey"); time.sleep(1); sh("shell", "input", "keyevent", "111"); time.sleep(1); resim("ad")
 bas(bekle(r"^(Başla|Devam|Tamam|Yola çık|Başlayalım)", 20, "ad düğmesi")); time.sleep(4); resim("baskent")
-for _ in range(4):
-    k = bul(r"^(Teşekkürler|Al|Harika|Kapat|Tamam|Ödülü al|Topla)$"); 
-    if not k: break
-    bas(k)
-resim("acik")
-x = agac(); g = bul(r"^Ayarlar$", x)
-if not g:   # simge düğmesi: sağ üst
-    w, h = map(int, re.search(r"(\d+)x(\d+)", sh("shell", "wm", "size")).groups()); g = (int(w*.92), int(h*.075))
-bas(g); y = bekle(r"^Güncelle$", 25); resim("ayarlar"); bas(y)
+W, H = map(int, re.search(r"(\d+)x(\d+)", sh("shell", "wm", "size")).groups())
+for _ in range(8):   # başkente dön, günlük ödülü kapat
+    x = agac(); k = bul(r"^(Al|Harika|Kapat|Tamam)$", x)
+    if k: bas(k); continue
+    if bul(r"^Kartlar$", x): break
+    bas((int(W*.08), int(H*.09)))
+resim("baskentte"); bas((int(W*.915), int(H*.09)))
+y = bekle(r"^Güncelle$", 25); resim("ayarlar"); ag(True); bas(y)
 print("onaylandı mı:", bool(bekle(r"indiriliyor|indi$|Update|Settings|İzin", 40))); resim("indiriliyor")
 for _ in range(40):
     x = agac(); u = bul(r"^(Update|Güncelle)$", x) if "packageinstaller" in x else None; s = bul(r"^Settings$", x)
@@ -48,4 +51,4 @@ for _ in range(40):
 t = time.time() + 120
 while time.time() < t and surum() != G["yeni"]["kod"]: time.sleep(2)
 resim("kuruldu"); assert surum() == G["yeni"]["kod"], f"sürüm {surum()}"
-sh("shell", "am", "force-stop", PK); sh("shell", "monkey", "-p", PK, "-c", "android.intent.category.LAUNCHER", "1"); bekle(r"DenemeBey", 90, "korunan ad"); resim("yeni-surum"); print("TAMAM", surum())
+sh("shell", "am", "force-stop", PK); ag(False); sh("shell", "monkey", "-p", PK, "-c", "android.intent.category.LAUNCHER", "1"); bekle(r"DenemeBey", 90, "korunan ad"); resim("yeni-surum"); print("TAMAM", surum())
