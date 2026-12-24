@@ -1,0 +1,86 @@
+name: WOE 1.8.1 Play compliance unsigned
+on:
+  push:
+    branches: [codex/woe-1.8.1-compliance]
+    paths: [.github/workflows/woe-181-compliance-unsigned.yml]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install Android SDK 36
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+      - name: Verify frozen release parent and policy-only changes
+        run: |
+          test "$(git rev-parse HEAD^)" = b5654fb11e6f4e891cdc3e54169ad0a30b01818b
+          test "$(cat surum.txt)" = "28 1.8.1"
+          node test/uyum-yerel.mjs
+          bash sunucu/derle.sh
+          cp sunucu/worker.js /tmp/woe-worker.mjs; node --check /tmp/woe-worker.mjs
+          curl -fLsS --retry 2 https://raw.githubusercontent.com/FatihKoc81/AKINCI/fbe07d6b3775967f530f2ce43f6e6752c8f7b76f/AKINCI.apk -o "$RUNNER_TEMP/original-test.apk"
+          printf '%s  %s\n' 5a8a74ddc7f32763178fc3b69fa3a69071e30f6815f0d28b50cd4df3984abefe "$RUNNER_TEMP/original-test.apk" | sha256sum -c -
+      - name: Generate Android project from frozen game assets
+        run: |
+          npm pkg set 'dependencies.@capacitor/core=8.0.0' 'dependencies.@capacitor/android=8.0.0' 'devDependencies.@capacitor/cli=8.0.0'
+          npm install --no-audit --no-fund
+          npx --no-install cap add android
+          npx --no-install cap sync android
+          bash araclar/android-ek.sh
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
+          read -r KOD AD < surum.txt
+          [[ "$KOD" =~ ^[1-9][0-9]*$ && "$AD" =~ ^[0-9]+(\.[0-9]+){2}$ ]]
+          printf "AKINCI_VERSION=%s\n" "$AD" >> "$GITHUB_ENV"
+          sed -i -E "s/versionCode [0-9]+/versionCode $KOD/; s/versionName \"[^\"]*\"/versionName \"$AD\"/" android/app/build.gradle
+          grep -Eq 'compileSdkVersion = 36' android/variables.gradle
+          grep -Eq 'targetSdkVersion = 36' android/variables.gradle
+          grep -Eq 'applicationId "com.fatihkoc.akinci"' android/app/build.gradle
+      - name: Build unsigned release
+        working-directory: android
+        run: ./gradlew --no-daemon :app:bundleRelease
+      - name: Validate AAB does not contain signing data
+        run: |
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          test -s "$AAB"
+          if unzip -Z1 "$AAB" | grep -Ei '^META-INF/[^/]+\.(RSA|DSA|EC)$|test\.keystore'; then exit 1; fi
+          unzip -Z1 "$AAB" | grep -x 'base/assets/public/index.html'
+          cp "$AAB" "AKINCI-${AKINCI_VERSION}-play-unsigned.aab"
+          sha256sum "AKINCI-${AKINCI_VERSION}-play-unsigned.aab" > "AKINCI-${AKINCI_VERSION}-play-unsigned.sha256"
+      - name: Assert games match the exact released Test APK
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$RUNNER_TEMP/original-test.apk" | head -5
+          python3 - <<'PY'
+          import os,zipfile
+          with zipfile.ZipFile(os.environ['RUNNER_TEMP']+'/original-test.apk') as apk, zipfile.ZipFile('android/app/build/outputs/bundle/release/app-release.aab') as aab:
+              def web(z,p):
+                  return {n[len(p):]: z.read(n) for n in z.namelist() if n.startswith(p) and not n.endswith('/') and n.rsplit('/',1)[-1] not in ('cordova.js','cordova_plugins.js')}
+              expected=web(apk,'assets/public/')
+              actual=web(aab,'base/assets/public/')
+              mismatches=[k for k in set(expected)&set(actual) if expected[k]!=actual[k]]
+              assert set(mismatches)=={'js/mantik.js','js/saltanat.js','js/ui.js','js/surum.js'} and not (set(expected)^set(actual)), {'mismatch':mismatches,'missing_or_added':sorted(set(expected)^set(actual))}
+              print('Unchanged game payload files:', len(expected)-len(mismatches))
+          PY
+          ! unzip -p android/app/build/outputs/bundle/release/app-release.aab base/manifest/AndroidManifest.xml | strings | grep -q REQUEST_INSTALL_PACKAGES
+      - name: Upload unsigned AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AKINCI-${{ env.AKINCI_VERSION }}-unsigned-play
+          path: |
+            AKINCI-${{ env.AKINCI_VERSION }}-play-unsigned.aab
+            AKINCI-${{ env.AKINCI_VERSION }}-play-unsigned.sha256
+          if-no-files-found: error
+          retention-days: 7
