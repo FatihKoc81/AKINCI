@@ -44,11 +44,15 @@ y = bekle(r"^Güncelle$", 25); resim("ayarlar"); ag(True); bas(y)
 print("onaylandı mı:", bool(bekle(r"indiriliyor|indi$|Update|Settings|İzin", 40))); resim("indiriliyor")
 for _ in range(40):
     x = agac(); u = bul(r"^(Update|Güncelle)$", x) if "packageinstaller" in x else None; s = bul(r"^Settings$", x)
-    if "packageinstaller" in x and s: resim("izin-ister"); bas(s); time.sleep(2); resim("izin"); bas(bekle(r"Allow from this source", 20)); sh("shell", "input", "keyevent", "4"); time.sleep(2); continue
+    if "packageinstaller" in x and s: resim("izin-ister"); bas(s); time.sleep(2); resim("izin"); bas(bekle(r"Allow from this source", 20)); time.sleep(2); continue
+    if bul(r"Allow from this source", x):   # izin açıldı, geri dön
+        g = bul(r"^(Navigate up|Back)$", x); bas(g) if g else sh("shell", "input", "keyevent", "4"); time.sleep(2); resim("izinden-donus"); continue
     if u: resim("kurma-ekrani"); bas(u); break
+    k = bul(r"^Kurulum ekranını aç$", x)   # telefon izin verilince oyuna döndüyse
+    if k and "packageinstaller" not in x: resim("oyuna-dondu"); bas(k); time.sleep(2); continue
     if bul(r"Güncellenemedi|Bakılamadı", x): resim("hata"); sys.exit("güncellenemedi")
     time.sleep(1.5)
 t = time.time() + 120
 while time.time() < t and surum() != G["yeni"]["kod"]: time.sleep(2)
-resim("kuruldu"); assert surum() == G["yeni"]["kod"], f"sürüm {surum()}"
+resim("kuruldu"); open("cikti/son.xml", "w").write(agac()); assert surum() == G["yeni"]["kod"], f"sürüm {surum()}"
 sh("shell", "am", "force-stop", PK); ag(False); sh("shell", "monkey", "-p", PK, "-c", "android.intent.category.LAUNCHER", "1"); bekle(r"DenemeBey", 90, "korunan ad"); resim("yeni-surum"); print("TAMAM", surum())
