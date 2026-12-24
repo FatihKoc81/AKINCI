@@ -11,3 +11,6 @@ CREATE TABLE IF NOT EXISTS gizlenen (sahip TEXT NOT NULL, hedef TEXT NOT NULL, P
 CREATE TABLE IF NOT EXISTS bildirimler (sahip TEXT NOT NULL, hedef TEXT NOT NULL, neden TEXT NOT NULL, zaman INTEGER NOT NULL, PRIMARY KEY(sahip, hedef));
 CREATE TABLE IF NOT EXISTS oyuncu_dunya (oyuncu TEXT NOT NULL, sunucu TEXT NOT NULL, PRIMARY KEY(oyuncu,sunucu));
 CREATE TABLE IF NOT EXISTS moderasyon_yasak (oyuncu TEXT PRIMARY KEY, gerekce TEXT NOT NULL, zaman INTEGER NOT NULL);
+
+-- Server-safety V2: only exact opaque review pointers and hashes; no copied text.
+CREATE TABLE IF NOT EXISTS silme_inceleme (oyuncu TEXT NOT NULL, kapsam TEXT NOT NULL, sunucu TEXT NOT NULL, ref TEXT NOT NULL, ozet TEXT NOT NULL, durum TEXT NOT NULL DEFAULT 'bekle', zaman INTEGER NOT NULL, PRIMARY KEY(oyuncu,kapsam,sunucu,ref));
