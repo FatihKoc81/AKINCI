@@ -1,0 +1,10 @@
+{
+ "eski": {
+  "kod": 26,
+  "sha256": "98bfa09f6a8738927546210255022393683f41428c15fa23a7922983a0414a51",
+  "url": "https://cdn.jsdelivr.net/gh/FatihKoc81/AKINCI@8830fcd58e2786ecf1553eeeef7f4e8420954bcc/AKINCI.apk"
+ },
+ "yeni": {
+  "kod": 27
+ }
+}

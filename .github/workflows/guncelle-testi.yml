@@ -1,0 +1,33 @@
+name: Güncelleme testi
+# Sanal telefonda gerçek güncelleme: eski test APK'sı kurulur, oyundaki Güncelle'ye basılır, yenisi iner ve üstüne kurulur.
+on:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ "test/guncelle*", ".github/workflows/guncelle-testi.yml" ]
+permissions:
+  contents: write
+jobs:
+  telefon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - name: Sanal telefonu aç
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
+          S=$ANDROID_HOME/cmdline-tools/latest/bin; yes | $S/sdkmanager --licenses >/dev/null || true
+          $S/sdkmanager "emulator" "platform-tools" "system-images;android-34;google_apis;x86_64" >/dev/null
+          echo no | $S/avdmanager create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_6 --force
+          (nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 >/tmp/emu.log 2>&1 &)
+          timeout 400 bash -c "until [ \"\$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')\" = 1 ]; do sleep 4; done" || { tail -40 /tmp/emu.log; exit 1; }
+      - name: Güncelle
+        run: python3 test/guncelle.py
+      - if: always()
+        run: |
+          mkdir -p cikti; cp /tmp/emu.log cikti/ || true; (cd cikti && zip -qr ../guncelle.zip .)
+          gh release create "test-${{ github.run_id }}-guncelle" guncelle.zip --draft --title "Güncelleme testi ${{ github.run_id }}" --notes "Geçici test çıktısı" --target "$GITHUB_SHA"
+        env: { GH_TOKEN: "${{ github.token }}" }
