@@ -1,0 +1,77 @@
+name: Publish exact signed WOE 1.9.0 Test channel
+on:
+  push:
+    branches: ["candidate/woe-190-one-tap-updater"]
+    paths: [".github/workflows/woe-190-publish-test-only.yml"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPECTED: 3a0e41d478f07fb0fd91c75c19e30bf0205e883d
+      SHA256: e30a1772cbae44b05e6470ae9555d741d118163b49a6571b6f0e1708c55bbfd0
+      SIZE: "18852692"
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: woe-190-one-tap-test-signed
+          run-id: 51797781050
+          github-token: ${{ github.token }}
+          path: verified
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: android-actions/setup-android@v3
+        with: { packages: "build-tools;36.0.0" }
+      - name: Independently check exact artifact, same original Test signer
+        run: |
+          set -euo pipefail
+          F=verified/World-of-Empires-1.9.0-Test.apk
+          test "$(stat -c %s "$F")" = "$SIZE"
+          printf '%s  %s\n' "$SHA256" "$F" | sha256sum -c
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --verbose --print-certs "$F" > "$RUNNER_TEMP/cert.txt"
+          grep -Fx 'Signer #1 certificate SHA-256 digest: ac2bcccf94a5cec290644319445342443ff9a746df96ecad9cba488512cfe214' "$RUNNER_TEMP/cert.txt"
+          grep -Fx 'Number of signers: 1' "$RUNNER_TEMP/cert.txt"
+          "$BT/zipalign" -c -P 16 4 "$F"
+          "$BT/aapt2" dump badging "$F" > "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='com.fatihkoc.akinci.test' versionCode='30' versionName='1.9.0'" "$RUNNER_TEMP/badging.txt"
+          grep -F "targetSdkVersion:'36'" "$RUNNER_TEMP/badging.txt"
+      - uses: actions/checkout@v4
+        with:
+          ref: 3a0e41d478f07fb0fd91c75c19e30bf0205e883d
+          path: indir-only
+          fetch-depth: 1
+          persist-credentials: true
+      - name: Atomic fast-forward only two Test channel paths; preserve AAB and all other files
+        run: |
+          set -euo pipefail
+          cd indir-only
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git ls-remote --exit-code origin refs/heads/indir | cut -f1)" = "$EXPECTED"
+          test "$(python -c 'import json;print(json.load(open("surum.json"))["kod"])')" = "27"
+          printf '%s  %s\n' '5a8a74ddc7f32763178fc3b69fa3a69071e30f6815f0d28b50cd4df3984abefe' AKINCI.apk | sha256sum -c
+          git config user.name "FK Game Test build"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp -- ../verified/World-of-Empires-1.9.0-Test.apk AKINCI.apk
+          git add -- AKINCI.apk
+          test "$(git diff --cached --name-only)" = AKINCI.apk
+          git commit -m "World of Empires 1.9.0 signed Test APK [skip ci]"
+          export APK_COMMIT="$(git rev-parse HEAD)"
+          python - <<'PY'
+          import json,os,pathlib
+          m={"kod":30,"ad":"1.9.0","boyut":int(os.environ["SIZE"]),"sha256":os.environ["SHA256"],"url":"https://cdn.jsdelivr.net/gh/FatihKoc81/AKINCI@"+os.environ["APK_COMMIT"]+"/AKINCI.apk"}
+          pathlib.Path("surum.json").write_text(json.dumps(m,ensure_ascii=False,indent=1)+"\n")
+          PY
+          git add -- surum.json
+          test "$(git diff --cached --name-only)" = surum.json
+          git commit -m "World of Empires Test updater 1.9.0 [skip ci]"
+          diff <(git diff --name-only "$EXPECTED"..HEAD | sort) <(printf 'AKINCI.apk\nsurum.json\n')
+          test "$(git rev-parse "$EXPECTED":AKINCI.aab)" = "$(git rev-parse HEAD:AKINCI.aab)"
+          test "$(git rev-parse "$EXPECTED":README.md)" = "$(git rev-parse HEAD:README.md)"
+          test "$(git ls-remote --exit-code origin refs/heads/indir | cut -f1)" = "$EXPECTED"
+          git push origin HEAD:refs/heads/indir
+          test "$(git ls-remote --exit-code origin refs/heads/indir | cut -f1)" = "$(git rev-parse HEAD)"
+          cat surum.json
