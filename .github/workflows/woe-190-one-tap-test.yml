@@ -1,0 +1,94 @@
+name: WOE 1.9.0 candidate Test APK
+on:
+  push:
+    branches: ["candidate/woe-190-one-tap-updater"]
+    paths: [".github/workflows/woe-190-one-tap-test.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          node --check www/js/guncelle.js
+          node --check www/js/sancak.js
+          node test/one-tap-update.cjs
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python test/sancak.py
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: android-actions/setup-android@v3
+        with: { packages: "platform-tools platforms;android-36 build-tools;36.0.0" }
+      - name: Build exact Test package (no Play AAB)
+        run: |
+          set -euo pipefail
+          read -r KOD AD < surum.txt
+          test "$KOD" = "30" && test "$AD" = "1.9.0"
+          npm pkg set 'dependencies.@capacitor/core=8.0.0' 'dependencies.@capacitor/android=8.0.0' 'devDependencies.@capacitor/cli=8.0.0'
+          npm install --no-audit --no-fund
+          test -s www/vendor/three.module.min.js && test -s www/vendor/kiyi.bin
+          npx --no-install cap add android && npx --no-install cap sync android
+          bash araclar/android-ek.sh
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
+          sed -i -E "s/versionCode [0-9]+/versionCode $KOD/; s/versionName \"[^\"]*\"/versionName \"$AD\"/" android/app/build.gradle
+          grep -Eq 'applicationId "com.fatihkoc.akinci"' android/app/build.gradle
+          bash araclar/test-surumu.sh
+          cd android
+          ./gradlew --no-daemon :app:assembleDeneme
+      - name: Sign only with existing Test key and verify expected signer
+        env:
+          KEYSTORE_B64: ${{ secrets.AKINCI_TEST_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.AKINCI_TEST_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.AKINCI_TEST_KEY_PASSWORD }}
+          STORE_PASS: ${{ secrets.AKINCI_TEST_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          set +x
+          umask 077
+          : "${KEYSTORE_B64:?Missing existing Test keystore}" "${KEY_ALIAS:?Missing alias}" "${KEY_PASS:?Missing key password}" "${STORE_PASS:?Missing store password}"
+          KS="$(mktemp "$RUNNER_TEMP/woe-test.XXXXXX")"
+          trap 'rm -f "$KS"' EXIT
+          printf %s "$KEYSTORE_B64" | base64 -d > "$KS"
+          unset KEYSTORE_B64
+          F=android/app/build/outputs/apk/deneme/app-deneme-unsigned.apk
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          test -s "$F"
+          mkdir -p signed
+          "$BT/zipalign" -f -P 16 4 "$F" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out signed/World-of-Empires-1.9.0-Test.apk "$RUNNER_TEMP/aligned.apk"
+          unset KEY_ALIAS KEY_PASS STORE_PASS
+          rm -f "$KS"
+          "$BT/apksigner" verify --verbose --print-certs signed/World-of-Empires-1.9.0-Test.apk > signed/signature.txt
+          grep -F 'Signer #1 certificate SHA-256 digest: ac2bcccf94a5cec290644319445342443ff9a746df96ecad9cba488512cfe214' signed/signature.txt
+          grep -F 'Number of signers: 1' signed/signature.txt
+          "$BT/zipalign" -c -P 16 4 signed/World-of-Empires-1.9.0-Test.apk
+          "$BT/aapt2" dump badging signed/World-of-Empires-1.9.0-Test.apk > signed/badging.txt
+          grep -F "package: name='com.fatihkoc.akinci.test' versionCode='30' versionName='1.9.0'" signed/badging.txt
+          grep -F "targetSdkVersion:'36'" signed/badging.txt
+          grep -F "application-label:'World of Empires Test'" signed/badging.txt
+          unzip -p signed/World-of-Empires-1.9.0-Test.apk assets/public/js/sancak.js | cmp - www/js/sancak.js
+          unzip -p signed/World-of-Empires-1.9.0-Test.apk assets/public/js/guncelle.js | cmp - www/js/guncelle.js
+          (cd signed && sha256sum World-of-Empires-1.9.0-Test.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: woe-190-one-tap-test-signed
+          path: signed/*
+          if-no-files-found: error
+          retention-days: 7
