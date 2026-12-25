@@ -68,7 +68,7 @@ function girisOdulu(){
 }
 
 /* ---------------- BAŞKENT ---------------- */
-const EKRAN = {};
+const EKRAN = {sancak:Sancak.ekran};
 EKRAN.baskent = function(){
   const r = rozet(), m = Net.mektupVar();
   ana().innerHTML = `<div class="arka baskentArka" style="background-image:url(img/bg_baskent.jpg)"></div>
@@ -90,7 +90,7 @@ EKRAN.baskent = function(){
     <button data-a="git:kahramanlar"><span>${Sim('sarik')}</span>Kahraman</button>
     <button data-a="git:pazar"><span>${Sim('sandik')}</span>Pazar</button>
     <button data-a="git:gorevler"><span>${Sim('ferman')}</span>Görevler${r?`<i class="nokta"></i>`:""}</button>
-    <button data-a="git:etkinlik"><span>${Sim('kale')}</span>Etkinlik</button>
+    <button data-a="git:etkinlik"><span>${Sim('kale')}</span>Etkinlik${P.sancak?.gun===bugun()&&P.sancak.yol.length===3?"":'<i class="nokta"></i>'}</button>
     <button data-a="git:siralama"><span>${Sim('kupa')}</span>Sıralama</button>
   </div>`;
 };
@@ -107,6 +107,8 @@ EKRAN.sefer = function(){
   const acik = i => i===0 || P.yildiz[i-1] > 0; const sira = SEFER.findIndex((s,i)=>acik(i)&&!P.yildiz[i]);
   const yol = SEFER.map(s=>`${s.x},${s.y}`).join(" ");
   ana().innerHTML = `${ust("Sefer Haritası")}<div class="icerik">
+    ${Sancak.ozet()}
+    ${sira>=0?`<button class="ucDavet" data-a="seferDetay:${sira}">${Sim("kilic")}<b>${SEFER[sira].ad}</b><span>Sıradaki sefer ›</span></button>`:""}
     <div class="dunyaDis"><div class="dunyaKap" id="sfKap"><div class="harita"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${yol}" fill="none" stroke="#7a1218" stroke-width="3" vector-effect="non-scaling-stroke" stroke-dasharray="8 6" opacity=".8"/></svg>
     ${SEFER.map((s,i)=>`<button class="asama ${acik(i)?"":"kilitli"} ${i===sira?"siradaki":""}" style="left:${s.x}%;top:${s.y}%" data-a="${acik(i)?"seferDetay:"+i:"kilit"}">
       ${P.yildiz[i]?`<svg width="22" height="20" viewBox="0 0 22 20" style="margin-bottom:-6px"><line x1="3" y1="1" x2="3" y2="20" stroke="#3a2810" stroke-width="2"/><path d="M4 2 H20 L17 6.5 L20 11 H4 Z" fill="#a81c24"/><circle cx="11" cy="6.5" r="3" fill="#f0c45a"/><circle cx="12.2" cy="6.2" r="2.5" fill="#a81c24"/></svg>`:""}<div class="d">${acik(i)?i+1:Sim('kilit','width:20px;height:20px;vertical-align:-4px')}</div><div class="e">${s.ad}</div><div class="y">${acik(i)?Yildiz(P.yildiz[i]||0,3):s.yil}</div></button>`).join("")}</div></div></div>
@@ -116,7 +118,7 @@ EKRAN.sefer = function(){
 EKRAN.seferDetay = function(i){
   const s = SEFER[i], y = P.yildiz[i]||0, od = SEFER_ODUL[i]||[];
   ana().innerHTML = `${ust(s.kale?"Kuşatma Savaşı":"Meydan Savaşı")}<div class="icerik">
-    <div class="kusatma" style="background-image:${img(s.deniz?"kapak_deniz":s.etkinlik?"kapak_kusatma":s.kale?"kapak_kale":"kapak_meydan")}"><div class="kb"><div style="color:var(--soluk)">Hedef</div><b class="serif" style="font-size:16px;color:#fff3d0">${s.ad} • ${s.yil}</b>
+   <div class="kusatma" style="background-image:${img(s.deniz?"kapak_deniz":s.etkinlik?"kapak_kusatma":s.kale?"kapak_kale":"kapak_meydan")}"><div class="kb"><div style="color:var(--soluk)">Hedef</div><b class="serif" style="font-size:16px;color:#fff3d0">${s.ad} • ${s.yil}</b>
       <div style="color:var(--soluk);margin-top:6px">${s.kale?"Kale dayanıklılığı":"Düşman otağı"}</div><div class="bar"><i style="width:100%;background:linear-gradient(90deg,#8a1c1c,#ef5a48)"></i><span>${fmt(s.can)}</span></div>
       <div style="margin-top:6px;color:${s.renk};font-weight:800">${s.dusman}</div></div></div>
     <div class="satir"><div class="bilgi"><div class="bas serif">${s.ad}</div><div class="alt">${s.anlat}</div></div></div>
@@ -248,20 +250,28 @@ EKRAN.gorevler = function(t){ t = t||"gunluk"; gorevSifirla();
   const ad = {gunluk:"Günlük",haftalik:"Haftalık",basarim:"Başarımlar"};
   const say = x => GOREV[x].filter(g=>(P.gorev.ilerle[g.id]||0)>=g.hedef&&!P.gorev.alindi[g.id]).length;
   ana().innerHTML = `${ust("Görevler")}<div class="sekmeler">${Object.keys(ad).map(k=>`<button class="sekme ${t===k?"on":""}" data-a="git:gorevler:${k}">${ad[k]}${say(k)?`<i class="nok"></i>`:""}</button>`).join("")}</div>
-  <div class="icerik">${GOREV[t].map(g=>{ const v = Math.min(g.hedef, P.gorev.ilerle[g.id]||0), al = P.gorev.alindi[g.id], tam = v>=g.hedef;
+  <div class="icerik">${say(t)?`<button class="ucDavet" data-a="topluAl:${t}">${Sim("sandik")}<b>Hepsini al</b><span>${say(t)} ödül ›</span></button>`:""}${GOREV[t].map(g=>{ const v = Math.min(g.hedef, P.gorev.ilerle[g.id]||0), al = P.gorev.alindi[g.id], tam = v>=g.hedef;
     return `<div class="satir" ${al?"":`data-a="${tam?`gorevAl:${t}:${g.id}`:g.git}"`}><div class="bilgi"><div class="bas">${g.ad}</div><div class="cubuk"><i style="width:${v/g.hedef*100}%"></i></div><div class="alt">${v} / ${g.hedef}</div></div>
       <div style="text-align:right"><div style="font-size:12px;margin-bottom:5px"><span class="pr"><i class="i-altin"></i>${fmt(g.altin)}</span> <span class="pr"><i class="i-elmas"></i>${g.elmas}</span></div>
       ${al?`<span class="etiket oy">Alındı</span>`:`<button class="kbtn ${tam?"kz":""}" data-a="${tam?`gorevAl:${t}:${g.id}`:g.git}">${tam?"Al":"Devam"}</button>`}</div></div>`; }).join("")}
   <p class="bos">${t==="gunluk"?"Günlük görevler her gün, haftalık görevler her hafta yenilenir.":""}</p></div>`;
 };
-function gorevAl(t, id){ const g = GOREV[t].find(x=>x.id===id); if (!g || P.gorev.alindi[id] || (P.gorev.ilerle[id]||0)<g.hedef) return;
-  P.gorev.alindi[id] = 1; P.altin += g.altin; P.elmas += g.elmas; kaydet(); Ses.sfx("altin"); toast(`+${fmt(g.altin)} altın, +${g.elmas} elmas`); yenile(); }
+function gorevAl(t, id){
+  gorevSifirla();
+  const liste=GOREV[t].filter(g=>(!id||g.id===id) && !P.gorev.alindi[g.id] && (P.gorev.ilerle[g.id]||0)>=g.hedef);
+  if(!liste.length){ yenile(); return; }
+  let altin=0, elmas=0;
+  for(const g of liste){ P.gorev.alindi[g.id]=1; altin+=g.altin; elmas+=g.elmas; }
+  P.altin+=altin; P.elmas+=elmas; kaydet(); Ses.sfx("altin");
+  toast(`+${fmt(altin)} altın, +${elmas} elmas`); yenile();
+}
 
 /* ---------------- ETKİNLİK ---------------- */
 EKRAN.etkinlik = function(){
   const ist = 6, acik = P.yildiz[ist-1] > 0, simdi = new Date(), son = new Date(simdi.getFullYear(), simdi.getMonth()+1, 1), kalan = son - simdi;
   const g = Math.floor(kalan/864e5), sa = Math.floor(kalan%864e5/36e5);
   ana().innerHTML = `${ust("Etkinlikler")}<div class="icerik">
+   ${Sancak.ozet()}
    <div class="kusatma" style="background-image:url(img/kapak_kusatma.jpg);height:200px"><div class="kb" style="left:8px;right:auto;width:auto;max-width:70%"><b class="serif" style="font-size:19px;color:var(--altin)">İstanbul'un Fethi</b><div style="color:#fff3d0">Özel Etkinlik</div><div style="color:var(--soluk);margin-top:4px">Kalan süre: ${g}g ${sa}sa</div></div></div>
    <div class="satir"><div class="bilgi"><div class="bas">Fetih Kuşatması</div><div class="alt">Theodosius surlarına karşı zorlu bir kuşatma. Her zafer 120 elmas ve Efsane Sandık şansı verir.${acik?"":" Açılması için seferde Varna'yı geç."}</div></div><button class="kbtn kz" data-a="etkinlikSavas" ${acik?"":kapali("Önce Sefer'de Varna aşamasını kazan.")}>Katıl</button></div>
    <div class="bolum">7 günlük giriş ödülleri</div>
@@ -309,6 +319,7 @@ function guvenlik(id){if(!/^o[0-9a-f]{16}$/.test(id)||id===P.oyuncu?.id)return;
 async function engeller(){try{const r=await Net.engeller();modal('<h3>Engellenen oyuncular</h3><div id="engelListe"></div><button class="btn koyu" onclick="UI.modalKapat()">Kapat</button>');const box=$("engelListe");for(const id of r.liste){const b=document.createElement("button");b.className="btn koyu";b.textContent="Engeli kaldır • "+id;b.onclick=async()=>{await Net.guvenlik(id,"kaldir");engeller()};box.append(b);}if(!box.children.length)box.textContent="Engellenen oyuncu yok.";}catch(e){toast(e.message);}}
 function silmeBilgi(){if(!P.oyuncu)return;modal('<h3>Hesap silme erişim bilgileri</h3><p>Bu bilgileri güvenli sakla. Hesap erişimi sağlar, başkasıyla paylaşma. Uygulamayı kaldırdığında web sayfasından hesabını silebilirsin.</p><div id="sKimlik"></div><div id="sGuvenli"></div><button class="btn koyu" onclick="UI.modalKapat()">Kapat</button>');$("sKimlik").textContent="Hesap: "+P.oyuncu.id;$("sGuvenli").textContent="Gizli anahtar: "+P.oyuncu.anahtar;}
 const A = {
+  topluAl:t=>gorevAl(t),
   onlineKosul, guvenlik, icerikBildir, engeller, silmeBilgi,
   geri, git:(fn,...a)=>git(fn,...a), bina:binaDetay, seferDetay:i=>git("seferDetay",+i), seferBasla:i=>seferBasla(+i), hizli:hizliSec, hizliCag:y=>{ modalKapat(); hizli(+y); }, silahDetay, kartDetay, sandik:id=>sandikAc(SANDIK.find(s=>s.id===id)),
   kilit:()=>toast("Önceki aşamayı kazan"), gorevAl, etkinlikSavas, nasil, guncelle:()=>Guncelle.bak(), guncelleDur:()=>Guncelle.dur(), guncelleAc:()=>Guncelle.ac(),

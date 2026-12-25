@@ -745,16 +745,16 @@ brunei|bolkiah|Bolkiah|e|1475|hukumdar|8|7|65`}
 };
 
 /* ---------- on sunucu: her biri kendi başına ilerleyen ayrı dünya ---------- */
-const SUNUCU = `s1|Ertuğrul|1300|p_osman
-s2|Söğüt|1300|p_orhan
-s3|Cihangir|1300|p_edebali
-s4|Bozkurt|1300|p_malkoc
-s5|Konstantiniyye|1451|p_fatih
-s6|Kızıl Elma|1451|p_halil
-s7|Rumeli|1451|p_mihal
-s8|Muhteşem|1520|p_kanuni
-s9|Barbaros|1520|p_barbaros
-s10|Pîrî Reis|1520|p_piri`.split("\n").map(s=>s.split("|"));
+const SUNUCU = `s1|Atlas|1300|p_osman
+s2|Orion|1300|p_orhan
+s3|Nova|1300|p_edebali
+s4|Titan|1300|p_malkoc
+s5|Aurora|1451|p_fatih
+s6|Phoenix|1451|p_halil
+s7|Eclipse|1451|p_mihal
+s8|Zenith|1520|p_kanuni
+s9|Valhalla|1520|p_barbaros
+s10|Elysium|1520|p_piri`.split("\n").map(s=>s.split("|"));
 const CAG_YAZI = {1300:"Moğol hanları, Haçlı kralları, Mansalar… Söğüt'te küçük bir beylik doğuyor.", 1451:"Genç Mehmed tahtta, Konstantiniyye'nin surları önünde bir çağ kapanıyor.", 1520:"Süleyman, Şarlken, Babür ve İnka. Dünya birbirine açılıyor."};
 
 /* ---------- yerleştirme ---------- */

@@ -94,14 +94,23 @@ function kisiSatir(k, sag){ const D = dev(k.devlet);
 const sunAd = id => { const s = M.SUNUCULAR[id]; return s.cihan ? `${s.no}. ${s.ad}` : s.ad.replace(" Sunucusu",""); };
 UI.EKRAN.saltanatAna = function(){
   const ana = $("scr-ana"), not = P.cihan||{}, bagli = !!SUNUCU_URL, eski = Object.keys(M.SUNUCULAR).filter(i=>!M.SUNUCULAR[i].cihan && Yerel.eskiVar(i));
-  const satir = (id,mod)=>{ const s = M.SUNUCULAR[id], n = mod==="yerel" ? not[id] : (P.cevrim||{})[id]; return `<div class="satir" data-a="sunGir:${mod}:${id}"><div class="portre" style="background-image:url(img/${s.resim}.jpg)"></div><div class="bilgi"><div class="bas serif">${sunAd(id)}</div>
+  const satir = (id,mod)=>{ const s = M.SUNUCULAR[id], n = mod==="yerel" ? not[id] : (P.cevrim||{})[id]; return `<div class="satir diyar" data-yil="${s.cihan?s.yil:0}" style="--h:${(s.no||0)*47%360}" data-a="sunGir:${mod}:${id}"><div class="portre" style="background-image:url(img/${s.resim}.jpg)"></div><div class="bilgi"><div class="bas serif">${sunAd(id)}</div>
      ${n?`<div class="alt"><b style="color:#fff3d0">${n.unvan} ${n.ad}</b><br><i class="renk" style="background:${n.renk}"></i>${n.dev} • ${n.n} vilayet • ${n.t}</div>`:`<div class="alt">${s.aciklama}</div>`}<div><span class="etiket">${s.yil} yılı</span><span id="son_${mod}_${id}"></span></div></div><button class="kbtn ${n||mod==="cevrim"?"":"gr"}" data-a="sunGir:${mod}:${id}">${n?"Devam":"Gir"}</button></div>`; };
-  ana.innerHTML = `<div class="arka acik" style="background-image:url(img/bg_divan.jpg)"></div>${UI.ust("Sunucular",false)}<div class="icerik">
-   <div class="satir"><div class="bilgi"><div class="bas serif">On sunucu, on ayrı tarih</div><div class="alt">Aynı hükümdar ve aynı şehir her sunucuda ayrı yaşar. Birinde Roma'yı alırsan orada senin olur, diğerlerinde yerinde durur.</div></div></div>
-   ${bagli?`<div class="bolum">Çevrim içi • gerçek oyuncularla</div><div id="sunDurum"><p class="bos">Bağlanılıyor…</p></div><div id="sunCev">${M.CIHAN.sunucular.map(i=>satir(i,"cevrim")).join("")}</div><div class="bolum">Tek kişilik (internetsiz)</div>`:`<p class="bos" style="padding:2px 4px 10px">Bu sürümde sunucular telefonunda, tek kişilik çalışır.</p>`}
+  ana.innerHTML = `<div class="arka acik" style="background-image:url(img/bg_divan.jpg)"></div>${UI.ust("Dünyalar",false)}
+   <div class="yillar">${[0,1300,1451,1520].map(y=>`<button data-cag="${y}" aria-pressed="${!y}">${y||"Tümü"}</button>`).join("")}</div>
+   <div class="icerik diyarlar">
+   <div class="diyarBas"><b>On dünya, on ayrı tarih</b><span>Her dünyada ayrı bir hanedan kurabilirsin.</span></div>
+   ${bagli?`<div class="bolum">Çevrim içi • gerçek oyuncularla</div><div id="sunDurum"><p class="bos">Bağlanılıyor…</p></div><div id="sunCev">${M.CIHAN.sunucular.map(i=>satir(i,"cevrim")).join("")}</div><div class="bolum">Tek kişilik (internetsiz)</div>`:`<p class="bos" style="padding:2px 4px 10px">Tek kişilik · İlerlemen bu cihazda saklanır.</p>`}
    ${M.CIHAN.sunucular.map(i=>satir(i,"yerel")).join("")}
-   ${eski.length?`<div class="bolum">Önceki dünyaların</div>${eski.map(i=>satir(i,"yerel")).join("")}`:""}</div>`;
-  if (bagli) sunBak();
+   ${eski.length?`<div class="bolum" data-yil="0">Önceki dünyaların</div>${eski.map(i=>satir(i,"yerel")).join("")}`:""}</div>`;
+  const filtreler=ana.querySelectorAll("[data-cag]");
+  filtreler.forEach(b=>b.onclick=()=>{
+    const yil=b.dataset.cag;
+    filtreler.forEach(t=>t.setAttribute("aria-pressed",String(t===b)));
+    ana.querySelectorAll("[data-yil]").forEach(e=>e.hidden=yil!=="0"&&e.dataset.yil!==yil);
+    ana.querySelector(".diyarlar").scrollTop=0;
+  });
+  if (bagli && !P.onlineTerms) { $("sunCev").classList.add("gizli"); $("sunDurum").innerHTML='<button class="ucDavet" data-a="onlineKosul">Çevrim içi katılım koşullarını incele ›</button>'; } else if (bagli) sunBak();
 };
 /* çevrim içi liste yalnız sunucu cevap verince açılır; ulaşılamazsa oynanabilen tek kişilik dünyalar hemen altta kalır */
 function sunBak(){
@@ -112,9 +121,9 @@ function sunBak(){
 }
 /* ---------- dünya haritasından devlet seçimi ---------- */
 const KITA = {"Avrupa":["w_viyana",.72],"Anadolu":["w_ankara",1.3],"Asya":["w_gansu",.36],"Afrika":["w_kongo",.34],"Amerika":["w_muiska",.24],"Okyanusya":["w_arnhem",.45]};
-async function cihanGir(){ const s = P.sonCihan, m = P.sonMod==="cevrim" && SUNUCU_URL ? "cevrim" : "yerel"; if (s && ((m==="cevrim"?P.cevrim:P.cihan)||{})[s]) return sunGir(m, s); durum.sid = null; UI.git("cihan"); }
+async function cihanGir(){ const s = P.sonCihan, m = P.sonMod==="cevrim" && SUNUCU_URL && P.onlineTerms ? "cevrim" : "yerel"; if (s && ((m==="cevrim"?P.cevrim:P.cihan)||{})[s]) return sunGir(m, s); durum.sid = null; UI.git("cihan"); }
 UI.EKRAN.cihan = async function(){
-  if (!durum.sid || !M.SUNUCULAR[durum.sid].cihan) { const sid = P.sonCihan||"s1"; durum = {mod:SUNUCU_URL?"cevrim":"yerel", sid, d:null, sekme:null, il:null}; }
+  if (!durum.sid || !M.SUNUCULAR[durum.sid].cihan) { const sid = P.sonCihan||"s1"; durum = {mod:SUNUCU_URL&&P.onlineTerms?"cevrim":"yerel", sid, d:null, sekme:null, il:null}; }
   const s = M.SUNUCULAR[durum.sid], ana = $("scr-ana");
   ana.innerHTML = `<div class="cihanUst"><button class="geri" data-a="geri">${Sim('geri')}</button><div class="serif cihanBas"><b>Yıl ${s.yil}</b><small id="cMod">${durum.mod==="cevrim"?"Çevrim içi":"Tek kişilik"} • Devletini seç</small></div><button class="kbtn gr" data-a="git:saltanatAna">${sunAd(durum.sid)} </button></div>
    <div class="cihanTam" id="cKap"></div>
