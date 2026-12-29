@@ -66,7 +66,7 @@ function yeniProfil(){
   const kartlar = {}; ["solak","yeniceri","akinci","deli"].forEach(k=>kartlar[k]={sv:1,kopya:0}); ["sancak","ok"].forEach(k=>kartlar[k]={sv:1,kopya:0}); ["osman","mihal"].forEach(k=>kartlar[k]={sv:1,kopya:0});
   return {v:1, ad:"", altin:1500, elmas:120, xp:0, kartlar, deste:{birlik:["solak","yeniceri","akinci","deli"],guc:["sancak","ok"],kahraman:"osman"},
     yildiz:[], bina:{kisla:1,saray:1,atolye:1,karargah:1,hazine:1,akademi:1}, gorev:{gun:"",hafta:"",ilerle:{},alindi:{}}, giris:{gun:"",seri:0,alindi:-1},
-    ayar:{ses:true,muzik:true}, oyuncu:null, sonSunucu:null, zafer:0};
+    ayar:{ses:true,muzik:true,grafik:"dusuk"}, oyuncu:null, sonSunucu:null, zafer:0};
 }
 let P = (function(){ try { const p = JSON.parse(localStorage.getItem(PKEY)); if (p && p.v===1) { const y = yeniProfil(); for (const k in y) if (p[k]===undefined) p[k]=y[k]; return p; } } catch(e){} return yeniProfil(); })();
 function kaydet(){ try { localStorage.setItem(PKEY, JSON.stringify(P)); } catch(e){} }
