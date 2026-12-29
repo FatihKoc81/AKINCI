@@ -58,6 +58,7 @@ with sync_playwright() as p:
         page.click("#ucBasla")
         page.wait_for_selector("#scr-savas.on")
         b=ev("Sahne3D.bilgi()")
+        print("RENDER", k, b, flush=True)
         assert b["grafik"]==k and abs(b["kalite"]-r)<.001 and b["golge"]==shadow and 0<b["ot"]<=grass,b
         assert page.locator("#cv3").is_visible()
         page.click("#sDur")

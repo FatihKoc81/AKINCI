@@ -201,7 +201,6 @@ const Sahne3D={
     const pg=new T.PMREMGenerator(R), es=new T.Scene(); es.add(new T.Mesh(new T.SphereGeometry(50,24,16),new T.ShaderMaterial({side:T.BackSide,vertexShader:"varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:"varying vec3 d;void main(){vec3 n=normalize(d);vec3 c=mix(vec3(.30,.22,.14),vec3(.42,.47,.58),smoothstep(-.1,.25,n.y));c+=vec3(1.,.72,.42)*pow(max(0.,dot(n,normalize(vec3(.6,.55,.5)))),10.)*5.;c+=vec3(1.,.6,.3)*smoothstep(.25,0.,abs(n.y))*.5;gl_FragColor=vec4(c,1.);}"}))); sahne.environment=pg.fromScene(es,.02).texture; sahne.environmentIntensity=.55; pg.dispose();
     hazir=true; tipAyarla({kale:1,renk:"#7a3fa8"}); grafikUygula(); R.compile(sahne,kam); return true; },
   baslat(G){ if(!this.hazir) return false; tipAyarla(G.c); grafikUygula(); this._n=0; this._son=0; hizOrt=16; cesetler=[]; ucan=[]; atis=[]; sira=[]; if(tankO) tankO.t=99; parca.temizle(); alev.temizle(); M.isik.temizle(); seviye=0; kirik.value=[-1,-1,-1,-1,-1]; hasar.value=0; M.kapi.visible=true; bitis=0; zaferli=false; kamGec=0; sars=0; kamP.set(9,5,36); kamB.set(0,4,-20); genis=0; boy(); return true; },
-  bilgi(){ return R?{cagri:R.info.render.calls,ucgen:R.info.render.triangles,kalite,grafik:grafikAd,golge:gunes?.shadow.mapSize.x,ot:otG?.count,ms:+hizOrt.toFixed(1),hazir:this.hazir}:null; },
   kamera(){ kamMod=(kamMod+1)%2; return kamMod; }, get kamMod(){ return kamMod; },
   olay(ad,v){ if(!hazir) return;
     if(ad==="ates"){ const x=LX(v.x), z=LZ(v.y), s=v.taraf===1?-1:1; if(v.b.gulle&&(v.taraf===1?bizM:dusM)!==4){ const mz=z+s*2.1; patlamaNamlu(x,1.65,mz,s); v._geri=1; } }
@@ -230,7 +229,7 @@ const Sahne3D={
   boyu(u){ const c=u.b.cls; return filMi(u.tur,u.taraf===1?bizM:dusM)&&tip!=="deniz"?6.4:c==="cav"||c==="eli"||c==="rng"?4.6:u.tur==="top"?3.2:3.9; },
   ekran(x,y,h=0){ _o.set(LX(x),h,LZ(y)).project(kam); return [(_o.x*.5+.5)*genis,(-_o.y*.5+.5)*yuksek,_o.z<1]; },
   yolBul(px,py){ const v=_o.set(px/genis*2-1,-(py/yuksek*2-1),.5).unproject(kam).sub(kam.position).normalize(); if(v.y>-.01) return px<genis/3?0:px<genis*2/3?1:2; const t=-kam.position.y/v.y, x=kam.position.x+v.x*t; return x<-4.2?0:x<4.2?1:2; },
-  bilgi(){ return R?{cagri:R.info.render.calls,ucgen:R.info.render.triangles,kalite,ms:+hizOrt.toFixed(1),hazir:this.hazir}:null; },
+  bilgi(){ return R?{cagri:R.info.render.calls,ucgen:R.info.render.triangles,kalite,grafik:grafikAd,golge:gunes?.shadow.mapSize.x,ot:otG?.count,ms:+hizOrt.toFixed(1),hazir:this.hazir}:null; },
   ciz(G,dt){ if(!this.hazir) return; const g0=performance.now(); boy(); dt=Math.min(dt,.06); if(G.dur) dt=0; saat+=dt; zaman.value=saat; for(const k in birim) say[k]=0;
     DUS.set(G.c.renk||"#777"); if(DUS.getHSL(_h).l>.72) DUS.multiplyScalar(.8);
     // düşman hattının çöküşü
