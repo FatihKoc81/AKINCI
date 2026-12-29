@@ -1,1 +1,1 @@
-window.AKINCI_SURUM = "1.9.0";
+window.AKINCI_SURUM = "1.9.1";
