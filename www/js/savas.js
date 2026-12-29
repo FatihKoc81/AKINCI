@@ -32,7 +32,7 @@ function duraklat(){ if(!G||G.bitti) return; G.dur=true; Ses.sfx("tik");
 }
 function bitirSessiz(){ cancelAnimationFrame(dongu); G=null; Ses.mod("menu"); }
 function boyutla(){
-  dpr=Math.min(2,window.devicePixelRatio||1);
+  dpr=Math.min(WoeGrafik.ayar().dpr,window.devicePixelRatio||1);
   const w=cv.clientWidth||360,h=cv.clientHeight||600; cv.width=w*dpr; cv.height=h*dpr; olcek=w/DW; DH=h/olcek;
   const u3=uc(); if(cv3){ cv3.style.display=u3?"block":"none"; kamDugme.style.display=u3?"flex":"none"; }
   V=null; if(u3){ DH=600; return; }
@@ -253,5 +253,6 @@ function bitir(zafer){
   setTimeout(()=>{ const c=cfg; cancelAnimationFrame(dongu); G=null; Ses.mod("menu"); c.bitti(zafer,yildiz,ist); },son3?(zafer?3200:1800):1100);
 }
 // test/simülasyon için
-return {kur, ucHazirla, baslat, _g:()=>G, _guncelle:guncelle, _cikar:oyuncuCikar, _guc:gucKullan, _yol:y=>{G.yol=y;}, _ciz:()=>ciz(), _sim:true};
+function kol(ad){ if(!G||G.bitti)return false; if(ad==="start"){ if(G.dur&&$("dDevam"))$("dDevam").click(); else if(!G.dur)duraklat(); return true; } if(G.dur)return false; if(ad==="left"||ad==="right"||ad==="up"){ const y=ad==="up"?1:Math.max(0,Math.min(2,G.yol+(ad==="left"?-1:1))); if(G.yol!==y){G.yol=y;Ses.sfx("tik");} return true; } const i=["a","b","x","y"].indexOf(ad); if(i>=0){ const b=document.querySelectorAll("#sBirlik .skart")[i]; if(b)oyuncuCikar(b.dataset.b); return true; } if(ad==="l1"||ad==="r1"){ const b=document.querySelectorAll("#sGuc .skart")[ad==="l1"?0:1]; if(b)gucKullan(b.dataset.g); return true; } if(ad==="select"||ad==="l2"){ $("sHiz").click();return true; } if(ad==="r2"&&uc()&&kamDugme){kamDugme.click();return true;} return false; }
+return {kol,kur, ucHazirla, baslat, _g:()=>G, _guncelle:guncelle, _cikar:oyuncuCikar, _guc:gucKullan, _yol:y=>{G.yol=y;}, _ciz:()=>ciz(), _sim:true};
 })();
