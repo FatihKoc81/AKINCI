@@ -1,6 +1,7 @@
 """Run in actual Android emulator, preserving install identity and the local player name."""
 import subprocess, re, time, xml.etree.ElementTree as ET, pathlib
 PKG="com.fatihkoc.akinci.test"
+NAME=None
 def adb(*args):
     return subprocess.check_output(["adb",*args],text=True,stderr=subprocess.STDOUT)
 def info():
@@ -42,28 +43,33 @@ def launch():
     print("Launch:",result,flush=True)
     assert "Error" not in result and "Status: ok" in result,result
 def pad(key):
-    adb("shell","input","gamepad","keyevent",str(key))
+    adb("shell","input","gamepad","keyevent",str(key));time.sleep(.25)
 def initial():
+    global NAME
     launch()
     n=locate("Örn\\. Sefer Bey|Sefer Bey",klass="android.widget.EditText")
-    tap(n);adb("shell","input","text","QA191")
+    tap(n);time.sleep(1.3);adb("shell","input","text","woe191");time.sleep(0.5)
+    edited=next(el for el in xml().iter("node") if el.get("resource-id")=="adGir" or el.get("class")=="android.widget.EditText")
+    NAME=edited.get("text","").strip()
+    assert re.fullmatch("[A-Za-z0-9]{2,18}",NAME),repr(NAME)
+    print("Fixture chosen local nickname:",NAME,flush=True)
     adb("shell","input","keyevent","4")
     tap(locate("^Başla$"))
     # Name is committed before the optional world picker. Stop and relaunch to return to the capital.
     time.sleep(2);launch()
-    locate("QA191")
+    locate(re.escape(NAME))
     if exists("Hoş geldin"):
         tap(locate("^Al$"))
-    locate("QA191")
+    locate(re.escape(NAME))
 def exists(pat):
     try:return any(re.search(pat,(n.get('text','')+" "+n.get('content-desc','')).strip(),re.I) for n in xml().iter('node'))
     except:return False
 def home():
     launch()
-    locate("QA191")
+    locate(re.escape(NAME))
     if exists("Hoş geldin"):
         tap(locate("^Al$"))
-    locate("QA191")
+    locate(re.escape(NAME))
 old=info()
 assert old["versionCode"]=="30" and old["versionName"]=="1.9.0",old
 initial()
@@ -80,7 +86,7 @@ pad(96)
 locate("Başka bir dünyada karakter al")
 pad(97)
 locate("^Ayarlar$")
-locate("QA191")
+locate(re.escape(NAME))
 tap(locate("^Ayarlar$"))
 locate("Grafik kalitesi")
 tap(locate("^Yüksek$"))
