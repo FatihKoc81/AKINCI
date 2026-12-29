@@ -32,7 +32,7 @@ function duraklat(){ if(!G||G.bitti) return; G.dur=true; Ses.sfx("tik");
 }
 function bitirSessiz(){ cancelAnimationFrame(dongu); G=null; Ses.mod("menu"); }
 function boyutla(){
-  dpr=Math.min(2,window.devicePixelRatio||1);
+  dpr=Math.min(WoeGrafik.ayar().dpr,window.devicePixelRatio||1);
   const w=cv.clientWidth||360,h=cv.clientHeight||600; cv.width=w*dpr; cv.height=h*dpr; olcek=w/DW; DH=h/olcek;
   const u3=uc(); if(cv3){ cv3.style.display=u3?"block":"none"; kamDugme.style.display=u3?"flex":"none"; }
   V=null; if(u3){ DH=600; return; }

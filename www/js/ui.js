@@ -299,6 +299,7 @@ EKRAN.ayarlar = function(){
     <div class="ayar">Ses efektleri<button class="anah ${P.ayar.ses?"on":""}" data-a="ayar:ses"></button></div>
     <div class="ayar">Müzik (mehter)<button class="anah ${P.ayar.muzik?"on":""}" data-a="ayar:muzik"></button></div>
     <div class="ayar">3D savaş<button class="anah ${P.ayar.uc!==false?"on":""}" data-a="ayar:uc"></button></div>
+    <div style="padding:12px 0;border-top:1px solid rgba(200,156,88,.2)"><b>Grafik kalitesi</b><div class="ikiSekme" style="grid-template-columns:repeat(3,1fr);margin:8px 0 6px">${Object.entries(WoeGrafik.profiller).map(([k,g])=>`<button class="${WoeGrafik.tercih()===k?"on":""}" aria-pressed="${WoeGrafik.tercih()===k}" data-a="grafik:${k}">${g.ad}</button>`).join("")}</div><small style="color:var(--soluk)">Düşük: daha akıcı. Yüksek: daha detaylı. Sonraki savaşta uygulanır.</small></div>
     <div class="ayar">Hesap<span style="font-size:12px;color:var(--soluk)">${P.oyuncu?"Sunucuya bağlı":"Çevrim dışı"}</span></div></div>
     <button class="btn" data-a="guncelle">Güncelle</button><button class="btn koyu" data-a="onlineKosul">Çevrim içi kurallar ve gizlilik</button><button class="btn koyu" data-a="engeller">Engellenen oyuncular</button>${P.oyuncu?`<button class="btn koyu" data-a="silmeBilgi">Hesap silme erişim bilgilerim</button>`:""}<button class="btn koyu" data-a="nasil">Nasıl oynanır?</button><button class="btn koyu" data-a="sifirla" style="font-size:14px">İlerlemeyi sıfırla</button>${P.oyuncu?`<button class="btn koyu" data-a="hesapSil" style="font-size:14px">Çevrim içi hesabımı sil</button>`:""}
     <p class="bos">World of Empires • sürüm ${window.AKINCI_SURUM||""}</p></div>`;
@@ -324,6 +325,7 @@ const A = {
   geri, git:(fn,...a)=>git(fn,...a), bina:binaDetay, seferDetay:i=>git("seferDetay",+i), seferBasla:i=>seferBasla(+i), hizli:hizliSec, hizliCag:y=>{ modalKapat(); hizli(+y); }, silahDetay, kartDetay, sandik:id=>sandikAc(SANDIK.find(s=>s.id===id)),
   kilit:()=>toast("Önceki aşamayı kazan"), gorevAl, etkinlikSavas, nasil, guncelle:()=>Guncelle.bak(), guncelleDur:()=>Guncelle.dur(), guncelleAc:()=>Guncelle.ac(),
   takas:()=>{ if (P.elmas<50) return; P.elmas -= 50; P.altin += 2500; kaydet(); Ses.sfx("altin"); yenile(); },
+  grafik:k=>{if(WoeGrafik.sec(k)!==k)return; P.ayar.grafik=k; kaydet(); yenile();},
   ayar:k=>{ P.ayar[k] = !P.ayar[k]; kaydet(); Ses.ayar(); yenile(); },
   hesapSil:()=>{ modal(`<h3>Çevrim içi hesabını sil</h3><p>Sunuculardaki karakterlerini bırakırsın, zaferlerin sıralamadan ve adın hesaplardan silinir. Bu geri alınamaz. Telefonundaki kartların kalır.</p><button class="btn mavi" id="sHs">Evet, sil</button><button class="btn koyu" onclick="UI.modalKapat()">Vazgeç</button>`);
     $("sHs").onclick = async ()=>{ modalKapat(); try { await Net.sil(); toast("Hesabın silindi.", 2000); } catch(e) { toast(e.message, 2400); } git("ayarlar"); }; },

@@ -1,0 +1,127 @@
+name: WOE 1.9.2 Play33 isolated low render AAB and native verification
+on:
+  push:
+    branches: [candidate/woe-192-play33-low-render]
+    paths: ['.github/workflows/woe-192-play33-low-render.yml','test/woe192-play-*','www/js/**','www/index.html','surum.txt']
+permissions:
+  contents: read
+jobs:
+  graphics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          node --check www/js/grafik.js
+          node --check www/js/savas.js
+          node --check www/js/ui.js
+          npm install --no-audit --no-fund
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python test/woe192-play-graphics.py
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          ref: ce53147be72bb0310a32b5e6df9f5e25b32ca4ec
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platform-tools platforms;android-36 build-tools;36.0.0'}
+      - name: Build actual unsigned Play lineage 31 and candidate 33
+        shell: bash
+        run: |
+          set -euo pipefail
+          build() (
+            cd "$1"
+            KOD="$2"; AD="$3"
+            npm pkg set 'dependencies.@capacitor/core=8.0.0' 'dependencies.@capacitor/android=8.0.0' 'devDependencies.@capacitor/cli=8.0.0'
+            npm install --no-audit --no-fund
+            test -s www/vendor/three.module.min.js && test -s www/vendor/kiyi.bin
+            npx --no-install cap add android
+            npx --no-install cap sync android
+            bash araclar/android-ek.sh
+            sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
+            sed -i -E "s/versionCode [0-9]+/versionCode $KOD/; s/versionName \"[^\"]*\"/versionName \"$AD\"/" android/app/build.gradle
+            grep -Eq 'applicationId "com.fatihkoc.akinci"' android/app/build.gradle
+            grep -Eq 'targetSdkVersion = 36' android/variables.gradle
+            cd android
+            ./gradlew --no-daemon :app:bundleRelease
+          )
+          build baseline 31 1.9.0
+          build . 33 1.9.2
+          cp baseline/android/app/build/outputs/bundle/release/app-release.aab baseline-unsigned.aab
+          cp android/app/build/outputs/bundle/release/app-release.aab WOE-1.9.2-33-Play-UNSIGNED.aab
+          curl -fsSL --retry 3 https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar -o "$RUNNER_TEMP/bundletool.jar"
+          F=WOE-1.9.2-33-Play-UNSIGNED.aab
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle="$F"
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$F" > manifest.xml
+          grep -F 'package="com.fatihkoc.akinci"' manifest.xml
+          grep -F 'android:versionCode="33"' manifest.xml
+          grep -F 'android:versionName="1.9.2"' manifest.xml
+          grep -F 'android:targetSdkVersion="36"' manifest.xml
+          ! grep -F 'REQUEST_INSTALL_PACKAGES' manifest.xml
+          ! grep -F 'android:debuggable="true"' manifest.xml
+          ! grep -F 'com.fatihkoc.akinci.test' manifest.xml
+          for p in www/js/grafik.js www/js/savas.js www/js/ui.js www/js/3d/sahne.js www/index.html; do unzip -p "$F" "base/assets/public/${p#www/}" | cmp - "$p"; done
+          sha256sum "$F" > SHA256SUMS
+          # One-time fixture key is local to CI; never the actual Play upload/app signing key.
+          keytool -genkeypair -keystore "$RUNNER_TEMP/fixture.jks" -alias fixture -storepass fixturepassword -keypass fixturepassword -dname CN=WOE-CI-FIXTURE -keyalg RSA -keysize 2048 -validity 30
+          for f in baseline candidate; do
+            if [ "$f" = baseline ]; then b=baseline-unsigned.aab; else b="$F"; fi
+            java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$b" --output="$f.apks" --mode=universal --ks="$RUNNER_TEMP/fixture.jks" --ks-key-alias=fixture --ks-pass=pass:fixturepassword --key-pass=pass:fixturepassword
+            unzip -p "$f.apks" universal.apk > "$f-universal.apk"
+          done
+          rm -f "$RUNNER_TEMP/fixture.jks"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            adb shell cmd connectivity airplane-mode enable
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb install baseline-universal.apk
+            adb shell settings put system accelerometer_rotation 0
+            adb shell settings put system user_rotation 0
+            python3 test/woe192-play-native.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WOE-1.9.2-33-Play-unsigned-verified
+          path: |
+            WOE-1.9.2-33-Play-UNSIGNED.aab
+            SHA256SUMS
+            manifest.xml
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: WOE-192-native-diagnostic
+          path: |
+            native-woe-last.*
+            manifest.xml
+          if-no-files-found: ignore
+          retention-days: 1
