@@ -1,0 +1,76 @@
+name: WOE 1.9.1 native upgrade verify existing signed artifact
+on:
+  push:
+    branches: ["candidate/woe-191-graphics-controller"]
+    paths: [".github/workflows/woe-191-native-retry.yml","test/woe191-native.py"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/download-artifact@v4
+        with:
+          name: woe-191-test-signed
+          path: signed
+          run-id: 52500103886
+          github-token: ${{ github.token }}
+      - name: Get exact previously released Test APK
+        run: |
+          curl -fL --retry 3 'https://cdn.jsdelivr.net/gh/FatihKoc81/AKINCI@4657abf3ae904f0c17aac35fc07b25d5f00ba2e8/AKINCI.apk' -o previous.apk
+          echo 'e30a1772cbae44b05e6470ae9555d741d118163b49a6571b6f0e1708c55bbfd0  previous.apk' | sha256sum -c
+          (cd signed && sha256sum -c SHA256SUMS)
+          test "$(git diff --name-only f1e66b194c13f09f7cc26ef28ba9e2015ef788ac HEAD | grep -Ev '^test/woe191-native.py$|^\.github/workflows/woe-191-native-retry.yml
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            adb install previous.apk
+            adb shell settings put system accelerometer_rotation 0
+            adb shell settings put system user_rotation 0
+            python3 test/woe191-native.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: woe-191-native-evidence
+          path: native-woe-last.xml
+          if-no-files-found: ignore
+ | wc -l)" = 0
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            adb install previous.apk
+            adb shell settings put system accelerometer_rotation 0
+            adb shell settings put system user_rotation 0
+            python3 test/woe191-native.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: woe-191-native-evidence
+          path: native-woe-last.xml
+          if-no-files-found: ignore
