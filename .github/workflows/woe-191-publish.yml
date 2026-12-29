@@ -1,0 +1,103 @@
+name: Publish verified WOE 1.9.1 Test only
+on:
+  push:
+    branches: ["candidate/woe-191-graphics-controller"]
+    paths: [".github/workflows/woe-191-publish.yml"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPECTED: 19a2e6ac654b1ecced0696997b276817b1ad323d
+    steps:
+      - name: Require completed green exact build and native gate
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          set -euo pipefail
+          test "$(gh run view 52500103886 --repo FatihKoc81/AKINCI --json headSha --jq '.headSha')" = f1e66b194c13f09f7cc26ef28ba9e2015ef788ac
+          test "$(gh run view 52500103886 --repo FatihKoc81/AKINCI --json jobs --jq '[.jobs[]|select(.name=="tests" or .name=="apk")|.conclusion] | length')" = 2
+          test "$(gh run view 52500103886 --repo FatihKoc81/AKINCI --json jobs --jq '[.jobs[]|select(.name=="tests" or .name=="apk")|.conclusion] | all(.=="success")')" = true
+          test "$(gh run view 52501913703 --repo FatihKoc81/AKINCI --json headSha --jq '.headSha')" = 9d4305c401ec69c03b61b3cf270dcf8446790fe8
+          test "$(gh run view 52501913703 --repo FatihKoc81/AKINCI --json conclusion --jq '.conclusion')" = success
+      - uses: actions/download-artifact@v4
+        with:
+          name: woe-191-test-signed
+          run-id: 52500103886
+          github-token: ${{ github.token }}
+          path: verified
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: android-actions/setup-android@v3
+        with: { packages: "build-tools;36.0.0" }
+      - name: Independently check exact artifact, same original Test signer
+        run: |
+          set -euo pipefail
+          F=verified/World-of-Empires-1.9.1-Test.apk
+          (cd verified && sha256sum -c SHA256SUMS)
+          echo "SHA256=$(sha256sum "$F" | cut -d ' ' -f1)" >> "$GITHUB_ENV"
+          echo "SIZE=$(stat -c %s "$F")" >> "$GITHUB_ENV"
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          "$BT/apksigner" verify --verbose --print-certs "$F" > "$RUNNER_TEMP/cert.txt"
+          grep -Fx 'Signer #1 certificate SHA-256 digest: ac2bcccf94a5cec290644319445342443ff9a746df96ecad9cba488512cfe214' "$RUNNER_TEMP/cert.txt"
+          grep -Fx 'Number of signers: 1' "$RUNNER_TEMP/cert.txt"
+          "$BT/zipalign" -c -P 16 4 "$F"
+          "$BT/aapt2" dump badging "$F" > "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='com.fatihkoc.akinci.test' versionCode='32' versionName='1.9.1'" "$RUNNER_TEMP/badging.txt"
+          grep -F "targetSdkVersion:'36'" "$RUNNER_TEMP/badging.txt"
+      - uses: actions/checkout@v4
+        with:
+          ref: f1e66b194c13f09f7cc26ef28ba9e2015ef788ac
+          path: source-only
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Confirm exact user-facing sources
+        run: |
+          set -euo pipefail
+          test "$(git -C source-only rev-parse HEAD)" = "f1e66b194c13f09f7cc26ef28ba9e2015ef788ac"
+          F=verified/World-of-Empires-1.9.1-Test.apk
+          for p in index.html js/surum.js js/grafik.js js/kol.js js/ui.js js/savas.js js/3d/sahne.js js/veri.js js/guncelle.js; do
+            unzip -p "$F" "assets/public/$p" | cmp - "source-only/www/$p"
+          done
+      - uses: actions/checkout@v4
+        with:
+          ref: 19a2e6ac654b1ecced0696997b276817b1ad323d
+          path: indir-only
+          fetch-depth: 1
+          persist-credentials: true
+      - name: Atomic fast-forward only two Test channel paths; preserve AAB and all other files
+        run: |
+          set -euo pipefail
+          cd indir-only
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git ls-remote --exit-code origin refs/heads/indir | cut -f1)" = "$EXPECTED"
+          test "$(python -c 'import json;print(json.load(open("surum.json"))["kod"])')" = "30"
+          printf '%s  %s\n' 'e30a1772cbae44b05e6470ae9555d741d118163b49a6571b6f0e1708c55bbfd0' AKINCI.apk | sha256sum -c
+          git config user.name "FK Game Test build"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp -- ../verified/World-of-Empires-1.9.1-Test.apk AKINCI.apk
+          git add -- AKINCI.apk
+          test "$(git diff --cached --name-only)" = AKINCI.apk
+          git commit -m "World of Empires 1.9.1 signed Test APK [skip ci]"
+          export APK_COMMIT="$(git rev-parse HEAD)"
+          python - <<'PY'
+          import json,os,pathlib
+          m={"kod":32,"ad":"1.9.1","boyut":int(os.environ["SIZE"]),"sha256":os.environ["SHA256"],"url":"https://cdn.jsdelivr.net/gh/FatihKoc81/AKINCI@"+os.environ["APK_COMMIT"]+"/AKINCI.apk"}
+          pathlib.Path("surum.json").write_text(json.dumps(m,ensure_ascii=False,indent=1)+"\n")
+          PY
+          git add -- surum.json
+          test "$(git diff --cached --name-only)" = surum.json
+          git commit -m "World of Empires Test updater 1.9.1 [skip ci]"
+          diff <(git diff --name-only "$EXPECTED"..HEAD | sort) <(printf 'AKINCI.apk\nsurum.json\n')
+          test "$(git rev-parse "$EXPECTED":AKINCI.aab)" = "$(git rev-parse HEAD:AKINCI.aab)"
+          test "$(git rev-parse "$EXPECTED":README.md)" = "$(git rev-parse HEAD:README.md)"
+          test "$(git ls-remote --exit-code origin refs/heads/indir | cut -f1)" = "$EXPECTED"
+          git push origin HEAD:refs/heads/indir
+          test "$(git ls-remote --exit-code origin refs/heads/indir | cut -f1)" = "$(git rev-parse HEAD)"
+          cat surum.json
+          URL=$(python -c 'import json;print(json.load(open("surum.json"))["url"])')
+          curl -fL --retry 5 --retry-all-errors "$URL" -o "$RUNNER_TEMP/published.apk"
+          printf '%s  %s\n' "$SHA256" "$RUNNER_TEMP/published.apk" | sha256sum -c
+          echo "Verified immutable Test download: $URL"
