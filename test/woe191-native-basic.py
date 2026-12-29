@@ -1,5 +1,5 @@
 """Independent Android native upgrade gate, exact existing signed APK, synthetic emulator only."""
-import subprocess, re, time, pathlib, json
+import subprocess, re, time, pathlib, json, shlex
 P="com.fatihkoc.akinci.test"
 def adb(*args):
     return subprocess.check_output(["adb",*args],text=True,stderr=subprocess.STDOUT)
@@ -31,7 +31,7 @@ def storage():
     result=adb("shell","find",root,"-type","f").splitlines()
     paths=sorted(p for p in result if "/Local Storage/leveldb/" in p and p.endswith((".ldb",".log","CURRENT","MANIFEST-000001")))
     assert paths,"No real WebView local-storage database opened"
-    return {p:adb("shell","sha256sum",p).split()[0] for p in paths}
+    return {p:adb("shell","sha256sum "+shlex.quote(p)).split()[0] for p in paths}
 adb("root");adb("wait-for-device")
 assert "uid=0" in adb("shell","id"),"Synthetic emulator root unavailable"
 old=info();print("OLD",old,flush=True)
@@ -43,7 +43,7 @@ print("Old WebView local-storage file count:",len(old_db),flush=True)
 # Keep a marker in the local package data; actual WebView local-storage hashes also verified.
 marker="/data/user/0/"+P+"/files/woe-qa-keep"
 adb("shell","mkdir","-p","/data/user/0/"+P+"/files")
-adb("shell","sh","-c",f"printf woe-qa-sentinel > {marker} && chown {old['uid']}:{old['uid']} {marker}")
+adb("shell",f"printf woe-qa-sentinel > {marker} && chown {old['uid']}:{old['uid']} {marker}")
 assert adb("shell","cat",marker)=="woe-qa-sentinel"
 assert "Success" in adb("install","-r","signed/World-of-Empires-1.9.1-Test.apk")
 new=info();print("NEW",new,flush=True)
@@ -51,7 +51,7 @@ assert new["code"]=="32" and new["name"]=="1.9.1",new
 assert (new["uid"],new["first"])==(old["uid"],old["first"]),(old,new)
 assert adb("shell","cat",marker)=="woe-qa-sentinel"
 for p,h in old_db.items():
-    assert adb("shell","sha256sum",p).split()[0]==h,"WebView local-storage file changed during install"
+    assert adb("shell","sha256sum "+shlex.quote(p)).split()[0]==h,"WebView local-storage file changed during install"
 pid=start();snap("new-launch")
 adb("shell","input","gamepad","keyevent","22")
 adb("shell","input","gamepad","keyevent","96")
