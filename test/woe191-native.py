@@ -70,29 +70,45 @@ def home():
     if exists("Hoş geldin"):
         tap(locate("^Al$"))
     locate(re.escape(NAME))
-old=info()
-assert old["versionCode"]=="30" and old["versionName"]=="1.9.0",old
-initial()
-install=adb("install","-r","signed/World-of-Empires-1.9.1-Test.apk")
-assert "Success" in install,install
-new=info()
-assert new["versionCode"]=="32" and new["versionName"]=="1.9.1",new
-assert (old["userId"],old["firstInstallTime"])==(new["userId"],new["firstInstallTime"]),(old,new)
-home()
-# Source=GAMEPAD: real Android dispatcher, no test-only bridge. First directional selects profile,
-# A opens it, B navigates back. The old profile name is still present after upgrade.
-pad(22)
-pad(96)
-locate("Başka bir dünyada karakter al")
-pad(97)
-locate("^Ayarlar$")
-locate(re.escape(NAME))
-tap(locate("^Ayarlar$"))
-locate("Grafik kalitesi")
-tap(locate("^Yüksek$"))
-locate("^Yüksek$")
-home()
-tap(locate("^Ayarlar$"))
-locate("Grafik kalitesi")
-# Genuine same package, original data and user-facing settings are reachable.
-print("PASS: signed 30 -> 32 same UID and install time, saved profile, Android GAMEPAD A/B and new settings")
+def main():
+    old=info()
+    assert old["versionCode"]=="30" and old["versionName"]=="1.9.0",old
+    initial()
+    adb("logcat","-c")
+    install=adb("install","-r","signed/World-of-Empires-1.9.1-Test.apk")
+    assert "Success" in install,install
+    new=info()
+    assert new["versionCode"]=="32" and new["versionName"]=="1.9.1",new
+    assert (old["userId"],old["firstInstallTime"])==(new["userId"],new["firstInstallTime"]),(old,new)
+    home()
+    # Source=GAMEPAD: real Android dispatcher, no test-only bridge. First directional selects profile,
+    # A opens it, B navigates back. The old profile name is still present after upgrade.
+    pad(22)
+    pad(96)
+    locate("Başka bir dünyada karakter al")
+    pad(97)
+    locate("^Ayarlar$")
+    locate(re.escape(NAME))
+    tap(locate("^Ayarlar$"))
+    locate("Grafik kalitesi")
+    tap(locate("^Yüksek$"))
+    locate("^Yüksek$")
+    home()
+    tap(locate("^Ayarlar$"))
+    locate("Grafik kalitesi")
+    # Genuine same package, original data and user-facing settings are reachable.
+    print("PASS: signed 30 -> 32 same UID and install time, saved profile, Android GAMEPAD A/B and new settings")
+
+try:
+    main()
+except Exception:
+    print("DIAGNOSTIC foreground:",flush=True)
+    try: print(adb("shell","dumpsys","activity","exit-info",PKG),flush=True)
+    except Exception as exc: print(exc)
+    try:
+        lg=adb("logcat","-d","-v","threadtime")
+        lines=[l for l in lg.splitlines() if PKG in l or any(t in l for t in ("AndroidRuntime","FATAL EXCEPTION","chromium","lmkd","ActivityManager","am_crash","am_kill","DEBUG   :","OutOfMemory","libc    : Fatal signal"))]
+        print("\n".join(lines[-400:]),flush=True)
+        pathlib.Path("native-woe-last.log").write_text("\n".join(lines))
+    except Exception as exc: print(exc)
+    raise
