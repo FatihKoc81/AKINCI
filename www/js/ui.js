@@ -75,7 +75,7 @@ EKRAN.baskent = function(){
   <div class="ust">
     <button class="profil" data-a="git:karakterlerim"><div class="portre" style="background-image:${img(KAHRAMAN[P.deste.kahraman].resim)}"></div><div style="min-width:0"><b>${P.ad}</b><small>Seviye ${seviye()}</small><small class="kars">Karakterlerim ${Sim("oynat","width:.75em;height:.75em;vertical-align:-.05em")}</small></div></button>
     <span class="pr"><i class="i-altin"></i>${fmt(P.altin)}</span><span class="pr"><i class="i-elmas"></i>${fmt(P.elmas)}</span>
-    <button class="ikbtn" data-a="git:ayarlar">${Sim('disli')}</button>
+    <button class="ikbtn" aria-label="Ayarlar" data-a="git:ayarlar">${Sim('disli')}</button>
   </div>
   <div class="basLogo"><img class="logoR" src="img/logo.webp" alt="World of Empires"><div class="serif">BAŞKENT • ${P.bina.saray>=5?"DERSAADET":"PAYİTAHT"}</div></div>
   <div class="sehir"><div class="yapilar"><div class="yapiBas">Binanı yükselt, bütün savaşlarda güçlen</div>${Object.entries(BINA).map(([k,b])=>{ const sv = P.bina[k], f = binaFiyat(sv), ok = sv<10 && P.altin>=f.altin && P.elmas>=f.elmas;
@@ -299,8 +299,10 @@ EKRAN.ayarlar = function(){
     <div class="ayar">Ses efektleri<button class="anah ${P.ayar.ses?"on":""}" data-a="ayar:ses"></button></div>
     <div class="ayar">Müzik (mehter)<button class="anah ${P.ayar.muzik?"on":""}" data-a="ayar:muzik"></button></div>
     <div class="ayar">3D savaş<button class="anah ${P.ayar.uc!==false?"on":""}" data-a="ayar:uc"></button></div>
+    <div style="padding:12px 0;border-top:1px solid rgba(200,156,88,.2)"><b>Grafik kalitesi</b><div class="ikiSekme" style="grid-template-columns:repeat(3,1fr);margin:8px 0 6px">${Object.entries(WoeGrafik.profiller).map(([k,g])=>`<button class="${WoeGrafik.tercih()===k?"on":""}" aria-pressed="${WoeGrafik.tercih()===k}" data-a="grafik:${k}">${g.ad}</button>`).join("")}</div><small style="color:var(--soluk)">Düşük: daha akıcı. Yüksek: daha detaylı. Sonraki savaşta uygulanır.</small></div>
     <div class="ayar">Hesap<span style="font-size:12px;color:var(--soluk)">${P.oyuncu?"Sunucuya bağlı":"Çevrim dışı"}</span></div></div>
     <button class="btn" data-a="guncelle">Güncelle</button><button class="btn koyu" data-a="onlineKosul">Çevrim içi kurallar ve gizlilik</button><button class="btn koyu" data-a="engeller">Engellenen oyuncular</button>${P.oyuncu?`<button class="btn koyu" data-a="silmeBilgi">Hesap silme erişim bilgilerim</button>`:""}<button class="btn koyu" data-a="nasil">Nasıl oynanır?</button><button class="btn koyu" data-a="sifirla" style="font-size:14px">İlerlemeyi sıfırla</button>${P.oyuncu?`<button class="btn koyu" data-a="hesapSil" style="font-size:14px">Çevrim içi hesabımı sil</button>`:""}
+    <button class="btn koyu" data-a="kolYardim">Oyun kolu tuşları</button>
     <p class="bos">World of Empires • sürüm ${window.AKINCI_SURUM||""}</p></div>`;
 };
 function nasil(){ modal(`<h3>Nasıl Oynanır?</h3><p style="text-align:left">${Sim('kilic')} <b>Savaş:</b> Sahada bir yola dokunarak yolu seç, alttaki kartla birliği o yola çıkar. Enerji kendiliğinden dolar. Düşman otağını ya da kalesini yık.<br><br>${Sim('kalkan')} <b>Üstünlükler:</b> Mızrakçı süvariyi, okçu piyadeyi, süvari okçuyu yener. Şahi Topu kaleyi döver. Güç kartları çağın silahıdır: ok, mancınık, tüfek, top; ileri yıllarda makineli, tank ve füze.<br><br>${Sim('dunya')} <b>Cihan:</b> Dünya haritasından bir devlet, sonra bir karakter seç ya da kendi karakterini oluştur. Her 10 dakikada 1 emir hakkı dolar. Çevrim içi dünyalarda gerçek bir günde 3 yıl geçer, tek kişilikte her 10 dakika bir aydır. Divanda atamalar, evlilikler ve entrikalarla hanedanını büyüt.<br><br>${Sim('cadir')} <b>Rütbe ve yetki:</b> Savaşa yalnız hükümdar karar verir. Er ve onbaşı komutanının emrini yerine getirir, ağalar akına çıkabilir, sancak sahipleri ile vezirler hükümdara sefer teklif eder. Komutanının gözüne girer, rakibini geçersen yükselirsin.<br><br>Diğer oyuncular da aynı dünyada başka karakterleri oynar.</p><button class="btn" onclick="UI.modalKapat()">Anladım</button>`); }
@@ -324,7 +326,9 @@ const A = {
   geri, git:(fn,...a)=>git(fn,...a), bina:binaDetay, seferDetay:i=>git("seferDetay",+i), seferBasla:i=>seferBasla(+i), hizli:hizliSec, hizliCag:y=>{ modalKapat(); hizli(+y); }, silahDetay, kartDetay, sandik:id=>sandikAc(SANDIK.find(s=>s.id===id)),
   kilit:()=>toast("Önceki aşamayı kazan"), gorevAl, etkinlikSavas, nasil, guncelle:()=>Guncelle.bak(), guncelleDur:()=>Guncelle.dur(), guncelleAc:()=>Guncelle.ac(),
   takas:()=>{ if (P.elmas<50) return; P.elmas -= 50; P.altin += 2500; kaydet(); Ses.sfx("altin"); yenile(); },
-  ayar:k=>{ P.ayar[k] = !P.ayar[k]; kaydet(); Ses.ayar(); yenile(); },
+  grafik:k=>{ if(WoeGrafik.sec(k)!==k)return; P.ayar.grafik=k; kaydet(); yenile(); },
+  kolYardim:()=>modal(`<h3>Oyun kolu</h3><p>Menü: yön tuşları veya sol kol ile seç, A ile aç, B ile geri dön.</p><p>Savaş: sol/sağ ile yol seç, yukarı ile orta yol. A/B/X/Y dört birlik kartı, L1/R1 güç kartları, START mola, SELECT savaş hızı, R2 kamera.</p><p>Desteklenen standart Android oyun kolları ve klavye ok/Enter/Esc tuşlarıyla çalışır.</p><button class="btn" onclick="UI.modalKapat()">Kapat</button>`),
+  ayar:k=>{ if(!["ses","muzik","uc"].includes(k))return; P.ayar[k] = !P.ayar[k]; kaydet(); Ses.ayar(); yenile(); },
   hesapSil:()=>{ modal(`<h3>Çevrim içi hesabını sil</h3><p>Sunuculardaki karakterlerini bırakırsın, zaferlerin sıralamadan ve adın hesaplardan silinir. Bu geri alınamaz. Telefonundaki kartların kalır.</p><button class="btn mavi" id="sHs">Evet, sil</button><button class="btn koyu" onclick="UI.modalKapat()">Vazgeç</button>`);
     $("sHs").onclick = async ()=>{ modalKapat(); try { await Net.sil(); toast("Hesabın silindi.", 2000); } catch(e) { toast(e.message, 2400); } git("ayarlar"); }; },
   sifirla:()=>{ modal(`<h3>Emin misin?</h3><p>Kartlar, altın, elmas ve sefer ilerlemen silinecek. Cihan'daki karakterin silinmez.</p><button class="btn mavi" id="sEv">Evet, sıfırla</button><button class="btn koyu" onclick="UI.modalKapat()">Vazgeç</button>`);
