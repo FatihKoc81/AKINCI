@@ -5,11 +5,15 @@ def adb(*args):
     return subprocess.check_output(["adb",*args],text=True,stderr=subprocess.STDOUT)
 def info():
     x=adb("shell","dumpsys","package",PKG)
-    vals={}
-    for key in ("userId","versionCode","versionName","firstInstallTime"):
+    uid=adb("shell","pm","list","packages","-U",PKG)
+    u=re.search(r"\buid:(\d+)",uid)
+    assert u,uid
+    vals={"userId":u.group(1)}
+    for key in ("versionCode","versionName","firstInstallTime"):
         m=re.search(r"\b"+key+r"=([^\r\n]+)",x)
         assert m,key
         vals[key]=m.group(1).strip().split(" ")[0] if key=="versionCode" else m.group(1).strip()
+    print("Package info:",vals,flush=True)
     return vals
 def xml():
     adb("shell","uiautomator","dump","/sdcard/woe-qa.xml")
