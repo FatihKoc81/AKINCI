@@ -19,29 +19,33 @@ def xml():
     adb("shell","uiautomator","dump","/sdcard/woe-qa.xml")
     t=adb("shell","cat","/sdcard/woe-qa.xml")
     return ET.fromstring(t[t.index("<?xml"):])
-def locate(pattern,seconds=90):
+def locate(pattern,seconds=90,klass=None):
     until=time.monotonic()+seconds
     while time.monotonic()<until:
         try:
             last=xml()
             for n in last.iter('node'):
                 desc=(n.get('text','')+" "+n.get('content-desc','')).strip()
-                if re.search(pattern,desc,re.I): return n
+                if re.search(pattern,desc,re.I) or (klass and n.get("class")==klass): return n
         except Exception: pass
         time.sleep(1)
-    pathlib.Path("native-woe-last.xml").write_text(ET.tostring(last,encoding='unicode') if 'last' in locals() else "No UI")
+    pathlib.Path("native-woe-last.xml").write_text(ET.tostring(last,encoding="unicode") if "last" in locals() else "No UI")
+    if "last" in locals(): print("UI nodes:",[(n.get("class"),n.get("text"),n.get("content-desc"),n.get("bounds")) for n in last.iter("node")],flush=True)
+    pathlib.Path("native-woe-last.png").write_bytes(subprocess.check_output(["adb","exec-out","screencap","-p"]))
     raise AssertionError("Not present: "+pattern)
 def tap(n):
     x1,y1,x2,y2=map(int,re.findall(r'\d+',n.get('bounds')))
     adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
 def launch():
     adb("shell","am","force-stop",PKG)
-    adb("shell","monkey","-p",PKG,"-c","android.intent.category.LAUNCHER","1")
+    result=adb("shell","am","start","-W","-n",PKG+"/com.fatihkoc.akinci.MainActivity")
+    print("Launch:",result,flush=True)
+    assert "Error" not in result and "Status: ok" in result,result
 def pad(key):
     adb("shell","input","gamepad","keyevent",str(key))
 def initial():
     launch()
-    n=locate("Örn\\. Sefer Bey|Sefer Bey")
+    n=locate("Örn\\. Sefer Bey|Sefer Bey",klass="android.widget.EditText")
     tap(n);adb("shell","input","text","QA191")
     adb("shell","input","keyevent","4")
     tap(locate("^Başla$"))
@@ -73,8 +77,9 @@ home()
 # A opens it, B navigates back. The old profile name is still present after upgrade.
 pad(22)
 pad(96)
-locate("^Karakterlerim$")
+locate("Başka bir dünyada karakter al")
 pad(97)
+locate("^Ayarlar$")
 locate("QA191")
 tap(locate("^Ayarlar$"))
 locate("Grafik kalitesi")
