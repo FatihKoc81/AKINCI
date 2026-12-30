@@ -75,7 +75,7 @@ EKRAN.baskent = function(){
   <div class="ust">
     <button class="profil" data-a="git:karakterlerim"><div class="portre" style="background-image:${img(KAHRAMAN[P.deste.kahraman].resim)}"></div><div style="min-width:0"><b>${P.ad}</b><small>Seviye ${seviye()}</small><small class="kars">Karakterlerim ${Sim("oynat","width:.75em;height:.75em;vertical-align:-.05em")}</small></div></button>
     <span class="pr"><i class="i-altin"></i>${fmt(P.altin)}</span><span class="pr"><i class="i-elmas"></i>${fmt(P.elmas)}</span>
-    <button class="ikbtn" data-a="git:ayarlar">${Sim('disli')}</button>
+    <button class="ikbtn" data-a="git:ayarlar" aria-label="Ayarlar">${Sim('disli')}</button>
   </div>
   <div class="basLogo"><img class="logoR" src="img/logo.webp" alt="World of Empires"><div class="serif">BAŞKENT • ${P.bina.saray>=5?"DERSAADET":"PAYİTAHT"}</div></div>
   <div class="sehir"><div class="yapilar"><div class="yapiBas">Binanı yükselt, bütün savaşlarda güçlen</div>${Object.entries(BINA).map(([k,b])=>{ const sv = P.bina[k], f = binaFiyat(sv), ok = sv<10 && P.altin>=f.altin && P.elmas>=f.elmas;
