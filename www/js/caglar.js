@@ -45,9 +45,20 @@ function render(){
  }});
  };
 }
-function connect(){
+function connect(opts){
  close();point=0;
- const host=document.querySelector('meta[name="cephe"]')?.content||location.origin;
+ const native=location.hostname==="appassets.androidplatform.net"||location.hostname==="localhost"&&location.protocol==="https:";
+ let host=document.querySelector('meta[name="cephe"]')?.content||localStorage.getItem("woeFrontHost")||location.origin;
+ if(native&&!document.querySelector('meta[name="cephe"]')?.content&&!opts?.confirmed){
+ UI.modal('<h3>Ortak cephe</h3><p>Test sunucusunun HTTPS adresini gir. Yalnızca güvendiğin oyun sunucusuna bağlan. Bu cephe için ayrı bir cihaz kimliği kullanılır.</p><input id="frontHost" class="girdi" placeholder="https://…" type="url"><button class="btn" id="joinFront">Bağlan</button><button class="btn koyu" onclick="UI.modalKapat()">Kapat</button>');
+ $("frontHost").value=localStorage.getItem("woeFrontHost")||"";
+ $("joinFront").onclick=()=>{try{
+ const u=new URL($("frontHost").value.trim());
+ if(u.protocol!=="https:"||u.username||u.password||u.pathname!=="/"||u.search||u.hash||u.hostname===location.hostname)throw Error();
+ localStorage.setItem("woeFrontHost",u.origin);UI.modalKapat();connect({confirmed:true})
+ }catch{UI.toast("Geçerli bir HTTPS sunucu adresi gir.")}};
+ return;
+ }
  if(host.includes("appassets.")||!/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(host)){UI.toast("Bu pakette ortak cephe sunucusu bağlı değil.");return}
  const id="cephe:"+host;
  let token=localStorage.getItem(id);if(!token){token=Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,"0")).join("");localStorage.setItem(id,token)}
