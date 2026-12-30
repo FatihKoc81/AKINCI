@@ -1,4 +1,4 @@
-name: WOE Test33 exact signed offline consent screen validation
+name: WOE Test33 exact signed offline consent screen validation / actual map back navigation
 on:
   push:
     branches: ["candidate/woe-presence33-native-consent"]

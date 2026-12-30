@@ -34,7 +34,11 @@ for n in xml().iter('node'):
   if xy:adb('shell','input','tap',*xy);adb('shell','input','text','QAFixture');adb('shell','input','keyevent','4');time.sleep(2);break
 assert tap({'Başla'}),'Actual onboarding Başla button missing'
 time.sleep(4);snapshot('02-home')
-assert tap({'Ayarlar','AYARLAR'}),'Actual settings entry missing after synthetic offline onboarding'
+if not tap({'Ayarlar','AYARLAR'}):
+ # Exact first-run map is observed on screenshot and source red back control data-a=geri returns to Başkent.
+ adb('shell','input','tap','86','156');time.sleep(5);snapshot('02b-returned-capital')
+ if tap({'Al'}):time.sleep(2)
+ assert tap({'Ayarlar','AYARLAR'}),'Actual settings entry missing after returning from first-run map'
 snapshot('03-settings')
 found=False
 for _ in range(5):
