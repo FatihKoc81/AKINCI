@@ -81,7 +81,8 @@ EKRAN.baskent = function(){
   <div class="sehir"><div class="yapilar"><div class="yapiBas">Binanı yükselt, bütün savaşlarda güçlen</div>${Object.entries(BINA).map(([k,b])=>{ const sv = P.bina[k], f = binaFiyat(sv), ok = sv<10 && P.altin>=f.altin && P.elmas>=f.elmas;
     return `<button class="yapi" data-a="bina:${k}"><b>${Sim(b.sim)}${b.ad}</b><span>${b.kisa} <em>${b.etki(sv)}</em></span><i class="${ok?"yuk":""}">Seviye ${sv}${ok?Sim('oynat'):""}</i></button>`; }).join("")}</div></div>
   <div class="hub">
-    <button class="hubbtn genis" style="background-image:${img("kapak_cihan")}" data-a="cihanGir"><small>10 SUNUCU • BÜTÜN DÜNYA</small><span>${Sim('dunya')} CİHAN</span>${m?`<i class="nokta" style="right:10px;top:10px"></i>`:""}</button>
+    <button class="hubbtn agegate" style="background-image:${img("kapak_cihan")}" data-a="cihanGir"><small>10 DÜNYA</small><span>${Sim('dunya')} CİHAN</span>${m?`<i class="nokta" style="right:10px;top:10px"></i>`:""}</button>
+    <button class="hubbtn agegate" style="background-image:${img("kapak_deniz")}" data-a="git:caglar"><small>8 DÜNYA • 24 LİDER</small><span>ÇAĞLAR</span></button>
     <button class="hubbtn" style="background-image:${img("kapak_meydan")}" data-a="hizli"><small>HIZLI SAVAŞ</small><span>${Sim('kilic')} SAVAŞ</span></button>
     <button class="hubbtn" style="background-image:${img("harita_dunya")}" data-a="git:sefer"><small>${P.yildiz.filter(Boolean).length}/${SEFER.length} ŞEHİR FETHEDİLDİ</small><span>${Sim('kale')} FETİH</span></button>
   </div>
@@ -319,3 +320,4 @@ addEventListener("popstate", () => { durumIt();
 setTimeout(yukle, 50);
 return {acik:()=>gecmis.length&&gecmis[gecmis.length-1][0], ekranGoster, modal, modalKapat, toast, git, geri, yenile, EKRAN, kartHtml, fmt, ust, oduller, sonuc};
 })();
+
