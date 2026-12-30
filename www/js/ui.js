@@ -304,6 +304,15 @@ EKRAN.ayarlar = function(){
     <button class="btn" data-a="guncelle">Güncelle</button><button class="btn koyu" data-a="onlineKosul">Çevrim içi kurallar ve gizlilik</button><button class="btn koyu" data-a="engeller">Engellenen oyuncular</button>${P.oyuncu?`<button class="btn koyu" data-a="silmeBilgi">Hesap silme erişim bilgilerim</button>`:""}<button class="btn koyu" data-a="nasil">Nasıl oynanır?</button><button class="btn koyu" data-a="sifirla" style="font-size:14px">İlerlemeyi sıfırla</button>${P.oyuncu?`<button class="btn koyu" data-a="hesapSil" style="font-size:14px">Çevrim içi hesabımı sil</button>`:""}
     <button class="btn koyu" data-a="kolYardim">Oyun kolu tuşları</button>
     <p class="bos">World of Empires • sürüm ${window.AKINCI_SURUM||""}</p></div>`;
+  // Optional native TEST-only presence. No web identity/payload and no default consent.
+  const fkP = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FkPresence;
+  if (fkP && typeof fkP.available === "function") {
+    const row = document.createElement("button");
+    row.type = "button"; row.className = "btn koyu"; row.textContent = "İsteğe bağlı test ölçümü";
+    row.addEventListener("click", () => { if(row.isConnected) fkP.showConsent().catch(()=>{}); });
+    const target = ana().querySelector(".icerik");
+    fkP.available().then(r => { if(r && r.available === true && target && target.isConnected) target.insertBefore(row,target.querySelector("p.bos")); }).catch(()=>{});
+  }
 };
 function nasil(){ modal(`<h3>Nasıl Oynanır?</h3><p style="text-align:left">${Sim('kilic')} <b>Savaş:</b> Sahada bir yola dokunarak yolu seç, alttaki kartla birliği o yola çıkar. Enerji kendiliğinden dolar. Düşman otağını ya da kalesini yık.<br><br>${Sim('kalkan')} <b>Üstünlükler:</b> Mızrakçı süvariyi, okçu piyadeyi, süvari okçuyu yener. Şahi Topu kaleyi döver. Güç kartları çağın silahıdır: ok, mancınık, tüfek, top; ileri yıllarda makineli, tank ve füze.<br><br>${Sim('dunya')} <b>Cihan:</b> Dünya haritasından bir devlet, sonra bir karakter seç ya da kendi karakterini oluştur. Her 10 dakikada 1 emir hakkı dolar. Çevrim içi dünyalarda gerçek bir günde 3 yıl geçer, tek kişilikte her 10 dakika bir aydır. Divanda atamalar, evlilikler ve entrikalarla hanedanını büyüt.<br><br>${Sim('cadir')} <b>Rütbe ve yetki:</b> Savaşa yalnız hükümdar karar verir. Er ve onbaşı komutanının emrini yerine getirir, ağalar akına çıkabilir, sancak sahipleri ile vezirler hükümdara sefer teklif eder. Komutanının gözüne girer, rakibini geçersen yükselirsin.<br><br>Diğer oyuncular da aynı dünyada başka karakterleri oynar.</p><button class="btn" onclick="UI.modalKapat()">Anladım</button>`); }
 
