@@ -22,3 +22,13 @@ python sunucu/cephe/load_test.py
 ```
 
 Yerel ölçümlerde 3000 istemci ortak sonucu iki ayrı koşuda 0,60 ve 1,70 saniyede aldı. Bu kısa test internet kapasitesi veya 3000 kişilik gerçek zamanlı 3B savaş ölçümü değildir. Sefer testi gerçek motoru çalıştırır, kayıt kontrollerinde zafer geri çağrısını taklit eder.
+
+
+## 2.0.1 • Sunucu seçimi
+
+Her tarih için S001–S1000 aynı süreçte çalışan, ayrı harita ve puanları olan mantıksal sunuculardır. Dünya anahtarı tarih dizini + 8 × (sunucu numarası − 1) olduğundan eski haritalar S001'de kalır. Eski bağlantılar birlik üyesi olarak oynar. Yeni istemci lobby=true gönderir, onarlı sayfalarda komutan durumunu ve önerilen sunucuyu görür. server=0 ilk uygun yere otomatik giriş, soldier=true aynı tarafta komutanlık almadan giriş sağlar.
+
+SQLite benzersizlik kuralları her tarih ve saatlik turda cihaz başına bir komutan, sunucu ve ülke başına bir oyuncu komutan tanımlar. Kimlik yerel depolamaya bağlıdır. Saat başında haklar yenilenir. Aynı turda bağlantısı kopan oyuncunun yeri saklanır. 1000 mantıksal sunucu kapasite garantisi değildir.
+
+Boş veritabanıyla ayrı çalıştırın  
+`python sunucu/cephe/slots.py`
