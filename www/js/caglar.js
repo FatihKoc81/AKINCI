@@ -29,7 +29,7 @@ function render(){
  <div class="skill">${role[0]}　·　${role[1]}</div>
  <div class="route">${cities().map((x,i)=>`<span class="${i<n?'won':i===n?'now':''}"><b>${i<n?"✓":i+1}</b>${x}</span>`).join("")}</div>
  ${n<5?`<h4>${cities()[n].toLocaleUpperCase("tr")}　 /　 ${l[0].toLocaleUpperCase("tr")}</h4><div class="tac">${["Tahkimat|Otağ +%20","Pusu|Düşman canı −%15"].map((x,i)=>`<button data-t="${i}" class="${i===stance?'pick':''}">${x.replace("|","<br>")}</button>`).join("")}</div><button id="march" class="btn">Sefere çık　·　+${100+50*n} altın</button>`:'<div class="skill">Bu ülkenin seferi tamamlandı. Başka bir bayrak seç.</div>'}
- <button class="btn koyu" id="front">Ortak cephe　·　Çevrim içi</button><small>Her ülkenin seferi ayrı kaydedilir. Çevrim içi cephede üç ülke aynı beş bölge için savaşır.</small></section>`;
+ <button class="btn koyu" id="front">Sunucu seç　·　Ortak cephe</button><small>Her ülkenin seferi ayrı kaydedilir. Komutan doluysa aynı tarihte başka bir sunucu seçebilirsin.</small></section>`;
  const box=$("ages"); box.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{w=+b.dataset.w;f=stance=0;P.cagSon=w;kaydet();render()});
  box.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{f=+b.dataset.f;render()});
  box.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{stance=+b.dataset.t;let y=box.scrollTop;render();$("ages").scrollTop=y});
@@ -44,6 +44,26 @@ function render(){
  render();if(!stats?.cekildi)UI.modal(`<h3>${win?cities()[n]+" fethedildi":"Geri çekildin"}</h3><p>${win?"+"+(100+n*50)+" altın"+(n===4?" · +40 elmas":stance?" · Sonraki düşman gücü −0,035":" · Sonraki otağ canı +%6"):"Farklı bir taktik deneyebilirsin."}</p><button class="btn" onclick="UI.modalKapat()">Devam</button>`);
  }});
  };
+}
+function lobby(z){
+ if(UI.acik()!=="caglar")return;
+ const send=o=>{if(sock?.readyState===1)sock.send(JSON.stringify(o))};
+ const {page,pages,rec,mine,slots}=z;
+ const labels={open:"Boş",taken:"Dolu",mine:"Senin",locked:"Kilitli",full:"Tam dolu"};
+ const num=n=>"S"+String(n).padStart(3,"0");
+ $("ages").innerHTML=`<div class="era" style="background-image:linear-gradient(0deg,#100e0e,transparent),url(img/kapak_cihan.jpg)"><small>${date(w)}　·　${team(f)[0]}</small><h2>${team(f)[1]}</h2>Sunucu seç</div>
+ <p>Her sunucuda aynı komutanı yalnızca bir kişi yönetir. Yeriniz saat başına kadar korunur. Arkadaşlarınla aynı sunucuda asker olarak da oynayabilirsin.</p>
+ ${rec?`<button id="suggest" class="btn">${mine?"Devam et":"Uygun sunucu"} · ${num(rec)}</button>`:`<p>${mine?"Komutanın "+team(mine[1])[1]+" · "+num(mine[0]):"Bu komutan için boş yer kalmadı."}</p>`}
+ <div class="tac">${slots.map(([n,state,count])=>`<div><button style="width:100%" data-slot="${n}" class="${n===rec?"pick":""}" ${["open","mine"].includes(state)?"":"disabled"}>${num(n)} · ${labels[state]}<br>${count} çevrim içi</button><button style="width:100%;color:#99e2cc" data-army="${n}">Asker olarak gir</button></div>`).join("")}</div>
+ <div class="tac"><button id="earlier" ${page?"":"disabled"}>‹ Önceki</button><button id="later" ${page+1<pages?"":"disabled"}>Sonraki ›</button></div>
+ <button class="btn koyu" id="exitLobby">Geri dön</button>`;
+ $("ages").scrollTop=0;
+ if(rec)$("suggest").onclick=()=>send({server:0});
+ $("ages").querySelectorAll("[data-slot]").forEach(b=>b.onclick=()=>send({server:+b.dataset.slot}));
+ $("ages").querySelectorAll("[data-army]").forEach(b=>b.onclick=()=>send({server:+b.dataset.army,soldier:true}));
+ $("earlier").onclick=()=>send({page:page-1});
+ $("later").onclick=()=>send({page:page+1});
+ $("exitLobby").onclick=render;
 }
 function connect(opts){
  close();point=0;
@@ -63,16 +83,19 @@ function connect(opts){
  const id="cephe:"+host;
  let token=localStorage.getItem(id);if(!token){token=Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,"0")).join("");localStorage.setItem(id,token)}
  const s=sock=new WebSocket(host.replace(/^http/,"ws")+"/cephe/"+w);UI.toast("Cepheye bağlanılıyor…");
- s.onopen=()=>s.send(JSON.stringify({token,f}));
+ s.onopen=()=>s.send(JSON.stringify({token,f,lobby:true}));
  s.onclose=()=>{close();if(UI.acik()==="caglar"){render();UI.toast("Bağlantı kesildi. Cepheye tekrar girebilirsin.")}};
- s.onmessage=e=>{let z=JSON.parse(e.data);if(z.error){UI.toast(z.error);return}live=z;board()};
+ s.onmessage=e=>{let z=JSON.parse(e.data);if(z.error){UI.toast(z.error);return}if(z.lobby){lobby(z);return}
+ if(!z.server){render();UI.toast("Sunucu seçimi için güncel sunucu gerekli.");return}
+ if(!live)$("ages").scrollTop=0;
+ live=z;board()};
  watch=setInterval(()=>{if(UI.acik()!=="caglar")close()},500);
 }
 function board(){
  if(!live||UI.acik()!=="caglar")return;
  let {side,counts,scores,online,round}=live;
  let y=$("ages").scrollTop;
- $("ages").innerHTML=`<div class="era" style="background-image:linear-gradient(0deg,#100e0e,transparent),url(img/kapak_cihan.jpg)"><small>${online} BAĞLI　·　${date(w)}</small><h2>${ages[w][1]}</h2>Bayrağın　·　${team(side)[0]}</div>
+ $("ages").innerHTML=`<div class="era" style="background-image:linear-gradient(0deg,#100e0e,transparent),url(img/kapak_cihan.jpg)"><small>S${String(live.server).padStart(3,"0")}　·　${online} BAĞLI　·　${date(w)}</small><h2>${ages[w][1]}</h2>${team(side)[0]} · ${live.leader?team(side)[1]:"Asker"}</div>
  <p>Her 5 saniyede bir emir ver. En yüksek nüfuza sahip ülke bölgeyi tutar. Her bölge 5 saniyede 1 puan kazandırır. Eşitlikte puan verilmez. Saat başında yeni tur başlar ve ülke seçimi açılır.</p>
  <div class="lords">${scores.map((v,i)=>`<div style="color:${colors[i]}">${team(i)[0]}<br><b>${v} puan</b></div>`).join("")}</div>
  ${counts.map((row,j)=>`<button data-point="${j}" class="zone ${j===point?'pick':''}">${cities()[j]}${row.map((v,i)=>`<b style="color:${colors[i]}">${v}</b>`).join("")}</button>`).join("")}
@@ -83,3 +106,4 @@ function board(){
 }
 UI.EKRAN.caglar=render;
 })();
+
