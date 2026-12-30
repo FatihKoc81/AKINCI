@@ -1,0 +1,42 @@
+name: WOE Test33 exact signed offline consent screen validation
+on:
+  push:
+    branches: ["candidate/woe-presence33-native-consent"]
+    paths: [".github/workflows/woe-presence33-native-consent.yml"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          name: woe-192-test-configured-private-validation
+          run-id: 52791712687
+          github-token: ${{ github.token }}
+          path: signed
+      - name: Verify exact signed Test33
+        run: |
+          echo 'd8a39dad446cfafacbd746d97ca9341893e7f2f4e81a4e5998373bef7a2657f5  signed/World-of-Empires-1.9.2-Test-CONFIGURED.apk' | sha256sum -c
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: python3 test/woe192-consent-native.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: woe-192-native-consent-screens
+          path: proof/*
+          retention-days: 7
