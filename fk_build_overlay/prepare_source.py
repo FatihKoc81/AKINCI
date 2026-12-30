@@ -14,6 +14,11 @@ def apply(slug,root):
   f=root/'www/js/ui.js';s=f.read_text()
   old='    <p class="bos">World of Empires • sürüm ${window.AKINCI_SURUM||""}</p></div>`;\n};'
   s=repl(s,old,old[:-2]+(BASE/'woe/ui-hook.js').read_text()+'};')
+  # Keep existing authenticated game terms and account-deletion URL exactly.
+  # Additional general policy link is enabled only in the final approved production candidate.
+  if __import__('os').environ.get('FK_PLAY_APPROVED_PUBLIC_POLICY')=='1':
+   anchor='<a href="${SUNUCU_URL}/gizlilik" target="_blank" rel="noopener noreferrer">Gizlilik ve hesap silme</a>'
+   s=repl(s,anchor,anchor+'<br><a href="https://fk-game-gizlilik.bluechipmunk4.chatgpt.site/akinci/" target="_blank" rel="noopener noreferrer">Genel gizlilik ve isteğe bağlı kullanım ölçümü</a>')
   f.write_text(s)
   f=root/'araclar/android-ek.sh';s=f.read_text()
   s=repl(s,'public class MainActivity extends BridgeActivity {','''public class MainActivity extends BridgeActivity {
