@@ -1,7 +1,7 @@
-name: WOE Play34 exact config-free native fixture
+name: WOE Play34 exact configured sideload native fixture
 on:
   push:
-    branches: [candidate/woe-play-presence34-native]
+    branches: [candidate/woe-play-presence34-configured-native]
     paths: ['.github/workflows/woe-play-presence34-native.yml']
 permissions:
   contents: read
@@ -26,8 +26,8 @@ jobs:
         with: {packages: 'platform-tools platforms;android-36 build-tools;36.0.0'}
       - uses: actions/download-artifact@v4
         with:
-          name: woe-play34-config-free-compile-only
-          run-id: 52798113387
+          name: woe-play34-configured-unsigned
+          run-id: 52801742724
           github-token: ${{ github.token }}
           path: exact
       - name: Build actual unsigned Play lineage 31 and candidate 33
@@ -52,8 +52,8 @@ jobs:
           )
           build baseline 31 1.9.0
           cp baseline/android/app/build/outputs/bundle/release/app-release.aab baseline-unsigned.aab
-          cp exact/WOE-Play34-COMPILE-ONLY.aab candidate.aab
-          expected=$(cut -d' ' -f1 exact/SHA256SUMS)
+          cp exact/WOE-1.9.3-34-Play-UNSIGNED.aab candidate.aab
+          expected=698392b8f27831d42a87e818ec9c817e73e0d4a2c2f08514b7cb448353a7996f
           echo "$expected  candidate.aab" | sha256sum -c
           curl -fsSL --retry 3 https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar -o "$RUNNER_TEMP/bundletool.jar"
           F=candidate.aab

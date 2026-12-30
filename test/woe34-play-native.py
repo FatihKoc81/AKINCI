@@ -92,8 +92,8 @@ def main():
     home()
     tap(locate("^Ayarlar$"))
     locate("^Düşük$")
-    assert not exists("Kullanım ölçümü"),"Config-free fixture must not offer live measurement"
-    print("PASS: Android actual Play AAB-derived 31 -> 34 test-signed upgrade, UID/name retained, quality controls and relaunch. Fixture keys are not Play upload/app-signing keys.")
+    assert not exists("Kullanım ölçümü"),"Configured sideload must not offer live measurement; Play installer and actual attestation required"
+    print("PASS: Android actual Play AAB-derived 31 -> 34 test-signed upgrade, UID/name retained, quality controls and relaunch. Configured sideload correctly has no usage control; no Play identity spoof, fixture keys not upload/app-signing.")
 
 try:
     main()
