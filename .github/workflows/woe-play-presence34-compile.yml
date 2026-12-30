@@ -1,0 +1,65 @@
+name: World of Empires Play34 config-free compile only
+on:
+  push:
+    branches: [candidate/woe-play-presence34-compile]
+    paths: ['.github/workflows/woe-play-presence34-compile.yml']
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: 'platform-tools platforms;android-36 build-tools;36.0.0'}
+      - name: Prepare Play variant without production config or Test-only updater
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 fk_build_overlay/prepare_source.py empires .
+          npm pkg set 'dependencies.@capacitor/core=8.0.0' 'dependencies.@capacitor/android=8.0.0' 'devDependencies.@capacitor/cli=8.0.0'
+          npm install --no-audit --no-fund
+          node --check www/js/ui.js
+          node --check www/js/saltanat.js
+          node --check www/js/veri.js
+          test -s www/vendor/three.module.min.js && test -s www/vendor/kiyi.bin
+          npx --no-install cap add android
+          npx --no-install cap sync android
+          bash araclar/android-ek.sh
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
+          sed -i -E 's/versionCode [0-9]+/versionCode 34/; s/versionName "[^"]*"/versionName "1.9.3"/' android/app/build.gradle
+          grep -Eq 'applicationId "com.fatihkoc.akinci"' android/app/build.gradle
+          grep -Eq 'targetSdkVersion = 36' android/variables.gradle
+          FK_PLAY_PRESENCE_BUILD=1 FK_PLAY_PRESENCE_COMPILE_ONLY=1 python3 fk_play_presence/patch_generated.py empires android
+          (cd android; ./gradlew --no-daemon :app:bundleRelease)
+          mkdir -p out
+          cp android/app/build/outputs/bundle/release/app-release.aab out/WOE-Play34-COMPILE-ONLY.aab
+          curl -fsSL --retry 3 https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar -o "$RUNNER_TEMP/bundletool.jar"
+          A=out/WOE-Play34-COMPILE-ONLY.aab
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle="$A"
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$A" > out/manifest.xml
+          python3 - <<'PY'
+          import zipfile,xml.etree.ElementTree as E,re
+          r=E.parse('out/manifest.xml').getroot();a='{http://schemas.android.com/apk/res/android}';v=r.find('uses-sdk')
+          assert (r.get('package'),r.get(a+'versionCode'),r.get(a+'versionName'),v.get(a+'minSdkVersion'),v.get(a+'targetSdkVersion'))==('com.fatihkoc.akinci','34','1.9.3','24','36')
+          p=[e.get(a+'name') for e in r.findall('uses-permission')]
+          assert 'android.permission.REQUEST_INSTALL_PACKAGES' not in p and 'android.permission.INTERNET' in p
+          assert r.find('application').get(a+'debuggable')!='true'
+          with zipfile.ZipFile('out/WOE-Play34-COMPILE-ONLY.aab') as z:
+           assert not any('fk-play-presence.json' in n for n in z.namelist())
+           assert not any(re.fullmatch(r'META-INF/(?:MANIFEST\.MF|[^/]+\.(?:SF|RSA|DSA|EC))',n,re.I) for n in z.namelist())
+           assert any(b'Lcom/fk/playpresence/FkPlayPresence;' in z.read(n) for n in z.namelist() if re.fullmatch(r'base/dex/classes[0-9]*\.dex',n))
+          print('PASS package SDK unsigned no config native adapter compiled')
+          PY
+          sha256sum "$A" > out/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: woe-play34-config-free-compile-only
+          path: out/
+          retention-days: 2
