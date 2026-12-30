@@ -1,0 +1,24 @@
+#ages{flex:1;min-height:0;overflow:auto;text-align:center;background:radial-gradient(ellipse at 50% 25%,#39261e,#110e11 75%);padding:0 14px 22px;color:#e9d9ba;font:500 16px "Alegreya Sans",sans-serif;touch-action:pan-y}
+#ages .era{margin:0 -14px;padding:42px 10px 12px;background:center 42%/cover;text-shadow:0 2px 3px #000;color:#fff6dc}
+#ages h2{font:850 32px/1.12 var(--bas);margin:3px;color:#ffe5a6}
+#ages h4,#ages small{font:700 13px "Alegreya Sans";letter-spacing:1px;margin:12px 0 7px;color:#eaca92}
+#ages .years,#ages .lords,#ages .tac{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+#ages .lords{grid-template-columns:repeat(3,1fr)}
+#ages .tac{grid-template-columns:repeat(2,1fr)}
+#ages button:not(.btn){background:#20191a;border:1px solid #624938;color:#f4e5c6;border-radius:8px;padding:8px 1px;font:700 15px "Alegreya Sans";min-height:38px}
+#ages button.pick{border-color:#f4c86f;background:linear-gradient(#773329,#421519);box-shadow:inset 0 0 0 2px #30170f,0 0 9px #ffb34728;color:#ffdc97}
+#ages .lords button{font-size:13px;display:flex;align-items:center;flex-direction:column;gap:3px}
+#ages .lords i{display:block;width:60px;height:60px;border:2px solid;border-radius:50%;background:center/cover}
+#ages .lords b{font:800 16px var(--bas)}
+#ages .skill{color:#99e2cc;font-weight:700}
+#ages .route{display:flex;position:relative;margin:17px 0;background:linear-gradient(#796548,#796548) center 14px / 80% 2px no-repeat}
+#ages .route span{flex:1;font-size:13px;min-width:0;overflow-wrap:anywhere}
+#ages .route b{display:block;margin:0 auto 5px;border-radius:50%;width:30px;line-height:28px;background:#211d1c;border:1px solid #987d54}
+#ages .now b{background:#903321;border-color:#fcda79}
+#ages .won b{background:#116450}
+#ages .zone{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;width:100%;margin:8px 0}
+#ages .btn{width:100%;margin:4px 0}
+#ages p{line-height:1.35}
+.hub .hubbtn.agegate{grid-column:auto;height:80px}
+.hub .agegate span{font-size:21px}
+.hub .agegate small{font-size:11px}
