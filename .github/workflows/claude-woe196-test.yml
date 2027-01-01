@@ -1,0 +1,123 @@
+name: World of Empires 1.9.6 (37) Test APK - Play 37 ile aynı oyun kodu, Test anahtarı, Play yok
+on:
+  push:
+    branches: [claude/woe-196-test]
+    paths: ['.github/workflows/claude-woe196-test.yml']
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: android-actions/setup-android@v3
+        with: { packages: "platform-tools platforms;android-36 build-tools;36.0.0" }
+      - name: Test paketini derle (com.fatihkoc.akinci.test, Play yok)
+        run: |
+          set -euo pipefail
+          KOD=37; AD=1.9.6
+          npm pkg set 'dependencies.@capacitor/core=8.0.0' 'dependencies.@capacitor/android=8.0.0' 'devDependencies.@capacitor/cli=8.0.0'
+          npm install --no-audit --no-fund
+          test -s www/vendor/three.module.min.js && test -s www/vendor/kiyi.bin
+          npx --no-install cap add android && npx --no-install cap sync android
+          bash araclar/android-ek.sh
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
+          sed -i -E "s/versionCode [0-9]+/versionCode $KOD/; s/versionName \"[^\"]*\"/versionName \"$AD\"/" android/app/build.gradle
+          grep -Eq 'applicationId "com.fatihkoc.akinci"' android/app/build.gradle
+          bash araclar/test-surumu.sh
+          cd android
+          ./gradlew --no-daemon :app:assembleDeneme
+      - name: Mevcut Test anahtarıyla imzala ve doğrula
+        env:
+          KEYSTORE_B64: ${{ secrets.AKINCI_TEST_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.AKINCI_TEST_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.AKINCI_TEST_KEY_PASSWORD }}
+          STORE_PASS: ${{ secrets.AKINCI_TEST_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          set +x
+          umask 077
+          : "${KEYSTORE_B64:?Missing existing Test keystore}" "${KEY_ALIAS:?Missing alias}" "${KEY_PASS:?Missing key password}" "${STORE_PASS:?Missing store password}"
+          KS="$(mktemp "$RUNNER_TEMP/woe-test.XXXXXX")"
+          trap 'rm -f "$KS"' EXIT
+          printf %s "$KEYSTORE_B64" | base64 -d > "$KS"
+          unset KEYSTORE_B64
+          F=android/app/build/outputs/apk/deneme/app-deneme-unsigned.apk
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          test -s "$F"
+          mkdir -p signed
+          "$BT/zipalign" -f -P 16 4 "$F" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$KS" --ks-key-alias "$KEY_ALIAS" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out signed/World-of-Empires-1.9.6-Test.apk "$RUNNER_TEMP/aligned.apk"
+          unset KEY_ALIAS KEY_PASS STORE_PASS
+          rm -f "$KS"
+          "$BT/apksigner" verify --verbose --print-certs signed/World-of-Empires-1.9.6-Test.apk > signed/signature.txt
+          grep -F 'Signer #1 certificate SHA-256 digest: ac2bcccf94a5cec290644319445342443ff9a746df96ecad9cba488512cfe214' signed/signature.txt
+          "$BT/aapt2" dump badging signed/World-of-Empires-1.9.6-Test.apk > signed/badging.txt
+          grep -F "package: name='com.fatihkoc.akinci.test' versionCode='37' versionName='1.9.6'" signed/badging.txt
+          grep -F "application-label:'World of Empires Test'" signed/badging.txt
+          unzip -p signed/World-of-Empires-1.9.6-Test.apk assets/public/js/saltanat.js | cmp - www/js/saltanat.js
+          (cd signed && sha256sum World-of-Empires-1.9.6-Test.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with: { name: woe-196-test-signed, path: signed/*, if-no-files-found: error, retention-days: 7 }
+  native:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: woe-196-test-signed, path: signed }
+      - name: Önceki 1.9.1 Test APK'sını al
+        run: |
+          curl -fL --retry 3 'https://cdn.jsdelivr.net/gh/FatihKoc81/AKINCI@c285cedd016e30dc4fa4ce499af33bd2d8cc3e3a/AKINCI.apk' -o previous.apk
+          echo '46e417cbce93168a0e302047ebb8748d1a1a42a7e1ab000167f86f5063670dfe  previous.apk' | sha256sum -c
+          (cd signed && sha256sum -c SHA256SUMS)
+          cat > run.sh <<'SH'
+          set -eux
+          adb install previous.apk
+          adb shell dumpsys package com.fatihkoc.akinci.test | grep -F versionCode=32
+          adb install -r signed/World-of-Empires-1.9.6-Test.apk
+          adb shell dumpsys package com.fatihkoc.akinci.test | grep -F versionCode=37
+          adb logcat -c
+          adb shell monkey -p com.fatihkoc.akinci.test -c android.intent.category.LAUNCHER 1
+          sleep 40
+          adb shell pidof com.fatihkoc.akinci.test
+          adb exec-out screencap -p > open.png
+          adb logcat -d -b crash > crash.txt
+          if grep -F com.fatihkoc.akinci crash.txt; then exit 1; fi
+          echo PASS 1.9.1 ustune kuruldu, acildi, 40 sn calisti
+          SH
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: woe-196-test-kanit
+          path: |
+            open.png
+            crash.txt
+          if-no-files-found: ignore
+      - name: Ön sürüm (en son yayın olarak işaretlenmez)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          set -euo pipefail
+          S=$(cut -d' ' -f1 signed/SHA256SUMS)
+          gh release create woe-test-1.9.6-37 signed/World-of-Empires-1.9.6-Test.apk --repo ${{ github.repository }} --prerelease --latest=false --target ${{ github.sha }} \
+            --title "World of Empires Test 1.9.6 (37)" --notes "Yalnız test. com.fatihkoc.akinci.test 37/1.9.6, mevcut Test anahtarı (1.9.1 ile aynı), 1.9.1 Test'in üstüne ve Play sürümünün yanına kurulur. Oyun kodu Play 37 ile aynı; anonim sayım yalnız Play sürümünde çalışır. Sanal telefonda 1.9.1 üstüne kuruldu ve açıldı; gerçek telefonda denenmedi. Play'e dokunulmadı. SHA-256: $S"
