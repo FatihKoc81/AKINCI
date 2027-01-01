@@ -3,6 +3,7 @@ on:
   push:
     branches: [candidate/woe-play-presence34-configured, 'claude/sayim-izinsiz']
     paths: ['.github/workflows/woe-play-presence34-compile.yml']
+# claude/sayim-izinsiz: Play Integrity proje numarası düzeltmesi de bu denetimle derlenir.
 permissions:
   contents: read
 jobs:
