@@ -1,7 +1,7 @@
-name: World of Empires Play35 (sayım düzeltmeli) configured unsigned AAB - imza ve Play yok
+name: World of Empires Play36 (ilk açılışta sayım izni) configured unsigned AAB - imza ve Play yok
 on:
   push:
-    branches: [candidate/woe-play-presence34-configured, 'claude/sayim-izinsiz']
+    branches: [candidate/woe-play-presence34-configured, 'claude/sayim-izinsiz', 'claude/izin-secimi']
     paths: ['.github/workflows/woe-play-presence34-compile.yml']
 # claude/sayim-izinsiz: Play Integrity proje numarası düzeltmesi de bu denetimle derlenir.
 permissions:
@@ -34,25 +34,25 @@ jobs:
           npx --no-install cap sync android
           bash araclar/android-ek.sh
           sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
-          sed -i -E 's/versionCode [0-9]+/versionCode 35/; s/versionName "[^"]*"/versionName "1.9.4"/' android/app/build.gradle
+          sed -i -E 's/versionCode [0-9]+/versionCode 36/; s/versionName "[^"]*"/versionName "1.9.5"/' android/app/build.gradle
           grep -Eq 'applicationId "com.fatihkoc.akinci"' android/app/build.gradle
           grep -Eq 'targetSdkVersion = 36' android/variables.gradle
           FK_PLAY_PRESENCE_BUILD=1 python3 fk_play_presence/patch_generated.py empires android --config fk_build_overlay/approved-production-client.json
           (cd android; ./gradlew --no-daemon :app:bundleRelease)
           mkdir -p out
-          cp android/app/build/outputs/bundle/release/app-release.aab out/WOE-1.9.4-35-Play-UNSIGNED.aab
+          cp android/app/build/outputs/bundle/release/app-release.aab out/WOE-1.9.5-36-Play-UNSIGNED.aab
           curl -fsSL --retry 3 https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar -o "$RUNNER_TEMP/bundletool.jar"
-          A=out/WOE-1.9.4-35-Play-UNSIGNED.aab
+          A=out/WOE-1.9.5-36-Play-UNSIGNED.aab
           java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle="$A"
           java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle="$A" > out/manifest.xml
           python3 - <<'PY'
           import zipfile,xml.etree.ElementTree as E,re
           r=E.parse('out/manifest.xml').getroot();a='{http://schemas.android.com/apk/res/android}';v=r.find('uses-sdk')
-          assert (r.get('package'),r.get(a+'versionCode'),r.get(a+'versionName'),v.get(a+'minSdkVersion'),v.get(a+'targetSdkVersion'))==('com.fatihkoc.akinci','35','1.9.4','24','36')
+          assert (r.get('package'),r.get(a+'versionCode'),r.get(a+'versionName'),v.get(a+'minSdkVersion'),v.get(a+'targetSdkVersion'))==('com.fatihkoc.akinci','36','1.9.5','24','36')
           p=[e.get(a+'name') for e in r.findall('uses-permission')]
           assert 'android.permission.REQUEST_INSTALL_PACKAGES' not in p and 'android.permission.INTERNET' in p
           assert r.find('application').get(a+'debuggable')!='true'
-          with zipfile.ZipFile('out/WOE-1.9.4-35-Play-UNSIGNED.aab') as z:
+          with zipfile.ZipFile('out/WOE-1.9.5-36-Play-UNSIGNED.aab') as z:
            names=[n for n in z.namelist() if n.endswith('/fk-play-presence.json')]
            assert len(names)==1
            import json,pathlib
@@ -66,6 +66,6 @@ jobs:
           sha256sum "$A" > out/SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: woe-play35-configured-unsigned
+          name: woe-play36-izin-unsigned
           path: out/
-          retention-days: 2
+          retention-days: 7
