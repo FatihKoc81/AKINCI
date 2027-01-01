@@ -1,7 +1,7 @@
 name: World of Empires Play34 configured unsigned AAB validation
 on:
   push:
-    branches: [candidate/woe-play-presence34-configured]
+    branches: [candidate/woe-play-presence34-configured, 'claude/sayim-izinsiz']
     paths: ['.github/workflows/woe-play-presence34-compile.yml']
 permissions:
   contents: read
